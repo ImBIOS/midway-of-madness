@@ -50,8 +50,13 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+function redactUrl(url) {
+  return String(url).replace(/(api_key=)[^&\s]+/gi, '$1REDACTED');
+}
+
 async function fetchWithRetry(url, { json = false, retries = 6, delayMs = 3000, headers = {} } = {}) {
-  let lastErr = new Error(`Failed to fetch ${url}`);
+  const safeUrl = redactUrl(url);
+  let lastErr = new Error(`Failed to fetch ${safeUrl}`);
   for (let attempt = 1; attempt <= retries; attempt++) {
     try {
       const res = await fetch(url, {
@@ -65,17 +70,18 @@ async function fetchWithRetry(url, { json = false, retries = 6, delayMs = 3000, 
       if (res.status === 429 || res.status >= 500) {
         const retryAfterSec = Number(res.headers.get('retry-after') || 0);
         const wait = retryAfterSec > 0 ? retryAfterSec * 1000 : Math.min(60_000, delayMs * attempt * 2.5);
-        lastErr = new Error(`HTTP ${res.status} for ${url.slice(0, 120)}`);
+        lastErr = new Error(`HTTP ${res.status} for ${safeUrl.slice(0, 120)}`);
         console.warn(`[retry ${attempt}/${retries}] HTTP ${res.status}, waiting ${Math.round(wait)}ms`);
         await sleep(wait);
         continue;
       }
       if (!res.ok) {
-        throw new Error(`HTTP ${res.status} for ${url}`);
+        throw new Error(`HTTP ${res.status} for ${safeUrl}`);
       }
       return json ? await res.json() : await res.text();
     } catch (err) {
-      lastErr = err instanceof Error ? err : new Error(String(err));
+      const msg = err instanceof Error ? redactUrl(err.message) : redactUrl(String(err));
+      lastErr = new Error(msg);
       if (attempt < retries) {
         await sleep(delayMs * attempt);
       }
@@ -749,12 +755,36 @@ async function main() {
 
   for (const [id, data] of Object.entries(affixesKV)) {
     if (!data || typeof data !== 'object' || String(data.AffixDropDisabled) === '1') continue;
-    const values = flattenAbilityValues(data.AbilityValues);
+    const rawAv = data.AbilityValues && typeof data.AbilityValues === 'object' ? data.AbilityValues : {};
+    const values = flattenAbilityValues(rawAv);
+    let supportAbility = typeof data.AffixSupportAbility === 'string' ? data.AffixSupportAbility : null;
+    for (const [avKey, avVal] of Object.entries(rawAv)) {
+      if (avVal && typeof avVal === 'object' && avVal.value === undefined) {
+        if (!supportAbility) supportAbility = avKey;
+        for (const [subK, subV] of Object.entries(avVal)) {
+          if (typeof subV === 'string' || typeof subV === 'number') {
+            values[subK] = String(subV);
+          } else if (subV && typeof subV === 'object' && subV.value !== undefined) {
+            values[subK] = String(subV.value);
+          }
+        }
+      }
+    }
     const rawName = addonLoc.get(`DOTA_Tooltip_Ability_${id}`) ?? humanizeKey(id);
     const rawDesc = addonLoc.get(`DOTA_Tooltip_ability_${id}_Description`) ?? '';
+    const statSummary = Object.entries(values)
+      .filter(([, v]) => v && v !== '0')
+      .map(([k, v]) => `${k.replace(/_/g, ' ')}: ${v.trim().replace(/\s+/g, ' / ')}`)
+      .join(' · ');
+    const abilityPrefix = supportAbility
+      ? `${supportAbility.replace(/^item_/, '').replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())} — `
+      : '';
     let heroInternalName = null;
     for (const h of heroes) {
-      if (id.includes(`_${h.slug}_`) || (typeof data.AffixSupportAbility === 'string' && data.AffixSupportAbility.startsWith(`${h.slug}_`))) {
+      if (
+        id.includes(`_${h.slug}_`) ||
+        (typeof supportAbility === 'string' && supportAbility.startsWith(`${h.slug}_`))
+      ) {
         heroInternalName = h.internalName;
         break;
       }
@@ -762,12 +792,12 @@ async function main() {
     augments.push({
       id,
       name: formatTooltipText(rawName, values),
-      description: formatTooltipText(rawDesc, values),
+      description: formatTooltipText(rawDesc, values) || (statSummary ? `${abilityPrefix}${statSummary}` : humanizeKey(id)),
       category: heroInternalName ? 'hero' : 'general',
       heroInternalName,
       souvenirId: null,
-      pool: String(data.AffixPool ?? 'General'),
-      supportAbility: typeof data.AffixSupportAbility === 'string' ? data.AffixSupportAbility : null,
+      pool: String(data.AffixPool ?? (heroInternalName ? 'Hero' : 'General')),
+      supportAbility,
       maxUpgradeLevel: Number(data.MaxUpgradeLevel ?? 5),
       isEldritchCapable: Boolean(data.EldritchModifier),
       values,
@@ -868,19 +898,36 @@ async function main() {
       allItemIds.add(id);
     }
   }
-  for (const id of [...allItemIds]) {
+  const queue = [...allItemIds];
+  while (queue.length > 0) {
+    const id = queue.shift();
+    if (!id) continue;
     const customRecs = recipesByResult.get(id) ?? [];
     for (const r of customRecs) {
-      for (const c of r.components) allItemIds.add(c);
+      for (const c of r.components) {
+        if (c && !allItemIds.has(c)) {
+          allItemIds.add(c);
+          queue.push(c);
+        }
+      }
     }
     const od = odItemByFullKey.get(id);
-    if (od?.components) {
-      for (const c of od.components) allItemIds.add(`item_${c}`);
+    if (Array.isArray(od?.components)) {
+      for (const rawComp of od.components) {
+        const clean = typeof rawComp === 'string' ? rawComp.trim() : '';
+        if (!clean) continue;
+        const cid = clean.startsWith('item_') ? clean : `item_${clean}`;
+        if (!allItemIds.has(cid)) {
+          allItemIds.add(cid);
+          queue.push(cid);
+        }
+      }
     }
   }
 
   const itemMap = new Map();
   for (const id of allItemIds) {
+    if (!id || id === 'item_') continue;
     const custom = customItemsKV[id];
     const od = odItemByFullKey.get(id);
     const values = flattenAbilityValues(custom?.AbilityValues);
@@ -895,9 +942,12 @@ async function main() {
     const customRecipes = recipesByResult.get(id) ?? [];
     let components = [];
     if (customRecipes.length > 0) {
-      components = customRecipes[0].components;
+      components = customRecipes[0].components.filter((c) => Boolean(c) && c !== 'item_');
     } else if (Array.isArray(od?.components) && od.components.length > 0) {
-      components = od.components.map((c) => `item_${c}`);
+      components = od.components
+        .map((c) => (typeof c === 'string' ? c.trim() : ''))
+        .filter(Boolean)
+        .map((c) => (c.startsWith('item_') ? c : `item_${c}`));
     }
 
     let cost = Number(custom?.ItemCost ?? od?.cost ?? 0);
@@ -1001,17 +1051,30 @@ async function main() {
   const roundNameTokens = Array.isArray(act2.m_vecRoundNameLocTokens) ? act2.m_vecRoundNameLocTokens : [];
   const rawRounds = Array.isArray(act2.m_vecRounds) ? act2.m_vecRounds : [];
   const rounds = rawRounds.slice(0, 15).map((r, idx) => {
-    const tokenKey = typeof roundNameTokens[idx] === 'string' ? roundNameTokens[idx].replace(/^#/, '') : '';
+    const tokenKey =
+      idx > 0 && typeof roundNameTokens[idx - 1] === 'string'
+        ? roundNameTokens[idx - 1].replace(/^#/, '')
+        : '';
     const locName = tokenKey ? dcLoc.get(tokenKey) : null;
     const airlocks = Array.isArray(r.m_vecAirlockEventNPCs) ? r.m_vecAirlockEventNPCs.map((x) => x.m_sEventNPCName) : [];
     const encounters = Array.isArray(r.m_vecEncounterNames) ? r.m_vecEncounterNames : [];
     const isBoss = idx === 4 || idx === 9 || idx === 14;
     const isBonus = idx === 5 || idx === 10;
     const act = idx <= 4 ? 1 : idx <= 9 ? 2 : 3;
+    const fallbackName =
+      idx === 0
+        ? 'Starting Room (Door Prize)'
+        : idx === 4
+          ? 'Act 1 Boss'
+          : idx === 9
+            ? 'Act 2 Boss'
+            : idx === 14
+              ? 'Cogliacci (Final Boss)'
+              : `Round ${idx}`;
     return {
       round: idx,
       act,
-      name: locName || (idx === 0 ? 'Starting Room' : idx === 14 ? 'Cogliacci' : `Round ${idx}`),
+      name: idx === 0 ? 'Starting Room (Door Prize)' : locName || fallbackName,
       isBoss,
       isBonus,
       perPlayerGoldPool: Number(r.m_nPerPlayerGoldPool ?? 0),
@@ -1199,9 +1262,10 @@ async function main() {
           : Array.isArray(sched?.m_vecRounds)
             ? sched.m_vecRounds.map(Number)
             : [];
+    const vipPoolCount = Math.max(1, (act2.m_vecOptionalObjectiveVIPs ?? []).length);
     const spawnChancePct =
       bp.spawnType === 'vip_objective'
-        ? 100
+        ? Number(((3 / vipPoolCount) * 100).toFixed(1))
         : bp.spawnType === 'boss_reward'
           ? 100
           : groupNpcSet.has(bp.internalId)
@@ -1251,7 +1315,7 @@ async function main() {
     const descRaw = dcLoc.get(`DOTA_LabyrinthBlessing_${bid}_Desc:f`) ?? dcLoc.get(`DOTA_LabyrinthBlessing_${bid}_Desc`) ?? '';
     const descClean = descRaw
       .replace(/\{s:instance_amount\}/g, 'X')
-      .replace(/\{[^}]*plural[^}]*one\{([^}]+)\}\s*other\{([^}]+)\}\}/g, '$1/$2');
+      .replace(/\{[^}]*plural[^}]*(?:one|=1)\{([^}]+)\}\s*other\{([^}]+)\}\}/g, '$1 / $2');
     blessings.push({
       id: bid,
       name: v,

@@ -119,6 +119,31 @@ describe('Valve-Exact Shop Advisor Engine', () => {
     expect(report.actions.some((a) => a.id === 'lto-souvenir' && a.verdict === 'BUY_NOW')).toBe(true);
     expect(report.actions.some((a) => a.id === 'pin-target-item_dc_apex' && a.verdict === 'PIN')).toBe(true);
   });
+
+  it('does not inflate componentless items with fake 12x bait and honors custom LTO item cost', () => {
+    const lc = dataset.heroes.find((h) => h.slug === 'legion_commander')!;
+    const shard = analyzeTargetItemOdds(dataset, lc, makeContext({ round: 7, gold: 3000 }), 'item_aghanims_shard', []);
+    expect(shard).not.toBeNull();
+    expect(shard!.totalComponents).toBe(0);
+    expect(shard!.weightWithBait).toBe(shard!.weightWithoutBait);
+    expect(shard!.chanceWithBaitPct).toBe(shard!.chanceNormalShopPct);
+
+    const customLto = evaluateShopSituation(
+      dataset,
+      makeContext({ round: 7, gold: 1000, lives: 3, maxLives: 3 }),
+      {
+        targetItemIds: ['item_force_staff'],
+        ownedComponentIds: [],
+        offeredSlotItemIds: [],
+        discountedItemId: null,
+        ltoType: 'item',
+        ltoItemId: 'item_force_staff',
+        ltoCost: 900,
+        scrollWorthBuying: false,
+      }
+    );
+    expect(customLto.actions.some((a) => a.id === 'lto-item' && a.verdict === 'BUY_NOW' && a.metricBadge.includes('900g'))).toBe(true);
+  });
 });
 
 describe('Context-Aware Event NPC Advisor', () => {

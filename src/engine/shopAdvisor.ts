@@ -75,7 +75,7 @@ export interface ShopSituationReport {
 }
 
 export function getRoundConfig(dataset: MidwayDataset, round: number): RoundConfig {
-  const clamped = Math.max(1, Math.min(round, dataset.rounds.length - 1));
+  const clamped = Math.max(0, Math.min(round, dataset.rounds.length - 1));
   return dataset.rounds[clamped] ?? dataset.rounds[1];
 }
 
@@ -146,11 +146,25 @@ function computeSingleItemWeight(
   return w;
 }
 
-function multiSlotHitProbability(itemWeight: number, totalPoolWeight: number, slots: number): number {
-  if (itemWeight <= 0 || totalPoolWeight <= 0) return 0;
-  const pSingle = Math.min(1, itemWeight / totalPoolWeight);
-  const pAtLeastOne = 1 - Math.pow(1 - pSingle, slots);
-  return Number((pAtLeastOne * 100).toFixed(1));
+function multiSlotHitProbability(
+  itemWeight: number,
+  totalPoolWeight: number,
+  poolSize: number,
+  slots: number
+): number {
+  if (itemWeight <= 0 || totalPoolWeight <= 0 || poolSize <= 0) return 0;
+  const effectiveSlots = Math.min(slots, poolSize);
+  const otherWeight = Math.max(0, totalPoolWeight - itemWeight);
+  const otherCount = Math.max(1, poolSize - 1);
+  const avgOtherWeight = otherWeight / otherCount;
+
+  let probMissAll = 1;
+  for (let s = 0; s < effectiveSlots; s++) {
+    const remainingTotal = Math.max(itemWeight, totalPoolWeight - s * avgOtherWeight);
+    const pHit = Math.min(1, itemWeight / remainingTotal);
+    probMissAll *= 1 - pHit;
+  }
+  return Number(((1 - probMissAll) * 100).toFixed(1));
 }
 
 export function analyzeTargetItemOdds(
@@ -199,6 +213,7 @@ export function analyzeTargetItemOdds(
     );
   }, 0);
 
+  const canBait = comps.length > 0;
   const weightWithoutBait = computeSingleItemWeight(item, cfg, {
     gold: ctx.gold,
     hasBait: false,
@@ -208,14 +223,14 @@ export function analyzeTargetItemOdds(
 
   const weightWithBait = computeSingleItemWeight(item, cfg, {
     gold: ctx.gold,
-    hasBait: true,
+    hasBait: canBait,
     isReroll: false,
     skippedAffordable: false,
   });
 
   const weightOnReroll = computeSingleItemWeight(item, cfg, {
     gold: ctx.gold,
-    hasBait: true,
+    hasBait: canBait,
     isReroll: true,
     skippedAffordable: false,
   });
@@ -229,7 +244,7 @@ export function analyzeTargetItemOdds(
 
   const totalWithBait = Math.max(weightWithBait, baselinePoolWeight - weightWithoutBait + weightWithBait);
   const totalReroll = eligiblePoolItems.reduce((sum, it) => {
-    const itHasBait = it.id === item.id ? true : it.components.some((c) => ownedSet.has(c));
+    const itHasBait = it.id === item.id ? canBait : it.components.some((c) => ownedSet.has(c));
     return (
       sum +
       computeSingleItemWeight(it, cfg, {
@@ -242,12 +257,19 @@ export function analyzeTargetItemOdds(
   }, 0);
 
   const slots = cfg.maxRegularItems;
+  const poolSize = eligiblePoolItems.length;
   const chanceNormalShopPct =
-    inHeroPool && eligibleThisRound ? multiSlotHitProbability(weightWithoutBait, baselinePoolWeight, slots) : 0;
+    inHeroPool && eligibleThisRound
+      ? multiSlotHitProbability(weightWithoutBait, baselinePoolWeight, poolSize, slots)
+      : 0;
   const chanceWithBaitPct =
-    inHeroPool && eligibleThisRound ? multiSlotHitProbability(weightWithBait, totalWithBait, slots) : 0;
+    inHeroPool && eligibleThisRound
+      ? multiSlotHitProbability(weightWithBait, totalWithBait, poolSize, slots)
+      : 0;
   const chanceOnRerollWithBaitPct =
-    inHeroPool && eligibleThisRound ? multiSlotHitProbability(weightOnReroll, totalReroll, slots) : 0;
+    inHeroPool && eligibleThisRound
+      ? multiSlotHitProbability(weightOnReroll, totalReroll, poolSize, slots)
+      : 0;
 
   const missingComponents = comps
     .filter((c) => !ownedSet.has(c))
@@ -409,7 +431,10 @@ export function evaluateShopSituation(
     });
   } else if (input.ltoType === 'item' && input.ltoItemId) {
     const ltoItem = itemById.get(input.ltoItemId);
-    const discountedCost = Math.round((ltoItem?.cost ?? input.ltoCost) * (1 - cfg.limitedTimeDiscountPct / 100));
+    const discountedCost =
+      input.ltoCost > 0
+        ? input.ltoCost
+        : Math.round((ltoItem?.cost ?? 0) * (1 - cfg.limitedTimeDiscountPct / 100));
     const upgradesToId = hero.limitedTimeUpgrades[input.ltoItemId];
     const upgradesTo = upgradesToId ? itemById.get(upgradesToId) : null;
     const isTarget = input.targetItemIds.includes(input.ltoItemId);

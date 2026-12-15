@@ -147,9 +147,9 @@ export function RunContextBar({ dataset, ctx, activeHero, onChange }: Props) {
             onChange={(e) => onChange({ round: Number(e.target.value), rerollsUsedThisRound: 0 })}
             className="bg-transparent font-mono-num font-semibold text-[#f3ece1] focus:outline-none"
           >
-            {dataset.rounds.slice(1, 14).map((r) => (
+            {dataset.rounds.map((r) => (
               <option key={r.round} value={r.round} className="bg-[#15101c] text-[#f3ece1]">
-                R{r.round} · Act {r.act} (Cap {r.shopMaxItemCost >= 1000 ? `${r.shopMaxItemCost / 1000}k` : r.shopMaxItemCost})
+                R{r.round} · {r.name} (Cap {r.shopMaxItemCost >= 1000 ? `${r.shopMaxItemCost / 1000}k` : r.shopMaxItemCost})
               </option>
             ))}
           </select>

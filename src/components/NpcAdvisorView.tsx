@@ -63,7 +63,8 @@ export function NpcAdvisorView({ dataset, ctx, activeHero }: Props) {
             Tailored live to <strong className="text-[#f3ece1]">{activeHero.name}</strong> ({activeHero.attackType},{' '}
             {activeHero.primaryAttr.toUpperCase()}), Round {ctx.round}, {ctx.lives}/{ctx.maxLives} lives,{' '}
             {ctx.hasEldritchCurse ? 'Eldritch Cursed' : 'No Curse'}. VIP Gold payout this Act:{' '}
-            <strong className="font-mono-num text-[#e2b154]">{vipGold}g</strong>.
+            <strong className="font-mono-num text-[#e2b154]">{vipGold}g</strong>. Verdicts combine Valve vdata offer
+            numbers with community meta heuristics (OpenDota public_matches does not expose per-NPC picks).
           </p>
         </div>
 

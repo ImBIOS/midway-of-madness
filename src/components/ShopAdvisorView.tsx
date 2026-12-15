@@ -411,15 +411,33 @@ export function ShopAdvisorView({
                 </div>
               </div>
 
-              {discountedId && (
-                <button
-                  type="button"
-                  onClick={() => setDiscountedId(null)}
-                  className="text-xs text-[#a69bb0] underline"
-                >
-                  Clear discounted slot
-                </button>
-              )}
+              <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
+                <label className="flex flex-1 items-center gap-2">
+                  <span className="shrink-0 text-[#a69bb0]">-{cfg.priceDiscountPct}% Discounted Slot:</span>
+                  <select
+                    aria-label="Discounted shop item"
+                    value={discountedId ?? ''}
+                    onChange={(e) => setDiscountedId(e.target.value || null)}
+                    className="flex-1 rounded-lg border border-white/15 bg-[#0e0b13] px-2.5 py-1.5 text-xs text-[#f3ece1]"
+                  >
+                    <option value="">None selected</option>
+                    {[...heroAntiques, ...heroCoreItems, ...relevantComponents].map((it) => (
+                      <option key={it.id} value={it.id}>
+                        {it.name} ({Math.round(it.cost * (1 - cfg.priceDiscountPct / 100))}g)
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {discountedId && (
+                  <button
+                    type="button"
+                    onClick={() => setDiscountedId(null)}
+                    className="rounded-md border border-white/15 px-2 py-1 text-[11px] text-[#a69bb0] hover:text-[#f3ece1]"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         </div>
@@ -468,8 +486,9 @@ export function ShopAdvisorView({
               Valve Exact Roll-Weight &amp; Component Bait Math
             </h3>
             <p className="mt-1 text-xs text-[#a69bb0]">
-              Calculated across {activeHero.name}&apos;s eligible Round {ctx.round} pool (max{' '}
-              {report.roundConfig.shopMaxItemCost.toLocaleString()}g, {cfg.maxRegularItems} shop slots).
+              Relative weight across {activeHero.name}&apos;s finished item and antique pool for Round {ctx.round} (max{' '}
+              {report.roundConfig.shopMaxItemCost.toLocaleString()}g, {cfg.maxRegularItems} slots sampled without
+              replacement).
             </p>
 
             <div className="mt-4 space-y-3">
@@ -518,8 +537,12 @@ export function ShopAdvisorView({
                       <div className="mt-0.5 font-semibold text-[#f3ece1]">{t.weightWithoutBait}</div>
                     </div>
                     <div className="rounded-lg bg-[#2dd4bf]/10 p-2">
-                      <div className="text-[#5eead4]">1-Comp Bait</div>
-                      <div className="mt-0.5 font-semibold text-[#99f6e4]">{t.weightWithBait}</div>
+                      <div className="text-[#5eead4]">
+                        {t.totalComponents > 0 ? '1-Comp Bait' : 'No Components'}
+                      </div>
+                      <div className="mt-0.5 font-semibold text-[#99f6e4]">
+                        {t.totalComponents > 0 ? t.weightWithBait : `${t.weightWithoutBait} (no bait)`}
+                      </div>
                     </div>
                     <div className="rounded-lg bg-[#f43f5e]/10 p-2">
                       <div className="text-[#fda4af]">If Skipped Afford.</div>

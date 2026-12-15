@@ -49,7 +49,8 @@ jobs:
           if ! git diff --quiet public/data/midway-data.json; then
             git add public/data/midway-data.json
             git commit -m "chore(data): daily Midway of Madness telemetry and Valve vdata sync"
-            git push
+            git pull --rebase origin main
+            git push origin main
           fi
 
       - name: Verify data integrity and run engine tests

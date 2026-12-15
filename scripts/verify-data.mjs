@@ -27,25 +27,58 @@ async function main() {
     assert(h.games > 0, `hero ${h.name} has 0 games`);
   }
 
-  const linkedSouvenirs = data.souvenirs.filter((s) => s.augmentIds.length > 0).length;
-  assert(linkedSouvenirs >= 80, `expected >= 80 souvenirs linked to augments, got ${linkedSouvenirs}`);
-
   assert(Array.isArray(data.synergies) && data.synergies.length >= 200, `expected >= 200 pair synergies, got ${data.synergies?.length}`);
   assert(Array.isArray(data.topTeams) && data.topTeams.length >= 5, `expected >= 5 top teams, got ${data.topTeams?.length}`);
   assert(Array.isArray(data.souvenirs) && data.souvenirs.length >= 150, `expected >= 150 souvenirs, got ${data.souvenirs?.length}`);
   assert(Array.isArray(data.augments) && data.augments.length >= 500, `expected >= 500 augments, got ${data.augments?.length}`);
 
+  const linkedSouvenirs = data.souvenirs.filter((s) => s.augmentIds.length > 0).length;
+  assert(linkedSouvenirs >= 80, `expected >= 80 souvenirs linked to augments, got ${linkedSouvenirs}`);
+
+  const populatedAugments = data.augments.filter(
+    (a) => typeof a.description === 'string' && a.description.trim().length > 0 && Object.keys(a.values ?? {}).length > 0
+  ).length;
+  const heroAugments = data.augments.filter((a) => a.category === 'hero');
+  const populatedHeroAugments = heroAugments.filter(
+    (a) => typeof a.description === 'string' && a.description.trim().length > 0 && Object.keys(a.values ?? {}).length > 0
+  ).length;
+  assert(
+    populatedHeroAugments >= Math.floor(heroAugments.length * 0.95),
+    `hero augments missing values/descriptions: ${populatedHeroAugments}/${heroAugments.length}`
+  );
+  assert(
+    populatedAugments >= Math.floor(data.augments.length * 0.95),
+    `augments missing values/descriptions: ${populatedAugments}/${data.augments.length}`
+  );
+
+  const itemIds = new Set(data.items.map((i) => i.id));
+  assert(!itemIds.has('item_') && !itemIds.has(''), 'corrupt blank item_ entry found');
+  for (const item of data.items) {
+    assert(typeof item.name === 'string' && item.name.trim().length > 0, `item ${item.id} has empty name`);
+    for (const cid of item.components) {
+      assert(cid && cid !== 'item_', `item ${item.id} has bogus component "${cid}"`);
+      assert(itemIds.has(cid), `item ${item.id} references missing component "${cid}"`);
+    }
+  }
+
+  for (const b of data.blessings) {
+    assert(!/[{}]/.test(b.description), `blessing ${b.id} has unresolved token: ${b.description}`);
+  }
+
   const antiques = data.items.filter((i) => i.isAntique);
   assert(antiques.length >= 20, `expected >= 20 antiques, got ${antiques.length}`);
   assert(data.shopConfig.upgradeWeightMultiplier > 1, 'missing shopConfig.upgradeWeightMultiplier');
   assert(data.shopConfig.skippedAffordableWeightMultiplier > 0 && data.shopConfig.skippedAffordableWeightMultiplier < 1, 'invalid skippedAffordableWeightMultiplier');
-  assert(Array.isArray(data.rounds) && data.rounds.length >= 14, `expected >= 14 rounds, got ${data.rounds?.length}`);
+  assert(Array.isArray(data.rounds) && data.rounds.length >= 15, `expected 15 rounds, got ${data.rounds?.length}`);
+  assert(!/sideshow/i.test(data.rounds[4].name), `Round 4 (Act 1 Boss) mislabeled as "${data.rounds[4].name}"`);
+  assert(/sideshow/i.test(data.rounds[5].name), `Round 5 (Bonus) mislabeled as "${data.rounds[5].name}"`);
+  assert(/cogliacci|finale|final/i.test(data.rounds[14].name), `Round 14 mislabeled as "${data.rounds[14].name}"`);
   assert(Array.isArray(data.eventNpcs) && data.eventNpcs.length >= 14, `expected >= 14 eventNpcs, got ${data.eventNpcs?.length}`);
 
   console.log(
     `VERIFIED: ${data.heroes.length} heroes | ${data.meta.totalRuns.toLocaleString()} runs | ` +
-      `${antiques.length} antiques | ${data.souvenirs.length} souvenirs | ${data.augments.length} augments | ` +
-      `${data.eventNpcs.length} NPCs | ${data.rounds.length} rounds`
+      `${antiques.length} antiques | ${data.items.length} items | ${data.souvenirs.length} souvenirs | ` +
+      `${populatedHeroAugments}/${heroAugments.length} hero augments populated | ${data.eventNpcs.length} NPCs | ${data.rounds.length} rounds`
   );
 }
 
