@@ -50,20 +50,23 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function fetchWithRetry(url, { json = false, retries = 4, delayMs = 2000 } = {}) {
-  let lastErr;
+async function fetchWithRetry(url, { json = false, retries = 6, delayMs = 3000, headers = {} } = {}) {
+  let lastErr = new Error(`Failed to fetch ${url}`);
   for (let attempt = 1; attempt <= retries; attempt++) {
     try {
       const res = await fetch(url, {
         headers: {
           'User-Agent': 'ImBIOS-Midway-Of-Madness-Daily-Bot/1.0 (+https://github.com/ImBIOS/midway-of-madness)',
           Accept: json ? 'application/json' : 'text/plain,*/*',
+          ...headers,
         },
-        signal: AbortSignal.timeout(35_000),
+        signal: AbortSignal.timeout(45_000),
       });
       if (res.status === 429 || res.status >= 500) {
-        const wait = delayMs * attempt * 1.5;
-        console.warn(`[retry ${attempt}/${retries}] HTTP ${res.status} for ${url.slice(0, 90)}, waiting ${Math.round(wait)}ms`);
+        const retryAfterSec = Number(res.headers.get('retry-after') || 0);
+        const wait = retryAfterSec > 0 ? retryAfterSec * 1000 : Math.min(60_000, delayMs * attempt * 2.5);
+        lastErr = new Error(`HTTP ${res.status} for ${url.slice(0, 120)}`);
+        console.warn(`[retry ${attempt}/${retries}] HTTP ${res.status}, waiting ${Math.round(wait)}ms`);
         await sleep(wait);
         continue;
       }
@@ -72,7 +75,7 @@ async function fetchWithRetry(url, { json = false, retries = 4, delayMs = 2000 }
       }
       return json ? await res.json() : await res.text();
     } catch (err) {
-      lastErr = err;
+      lastErr = err instanceof Error ? err : new Error(String(err));
       if (attempt < retries) {
         await sleep(delayMs * attempt);
       }
@@ -82,8 +85,9 @@ async function fetchWithRetry(url, { json = false, retries = 4, delayMs = 2000 }
 }
 
 async function queryOpenDota(sql) {
-  const url = `${OPENDOTA_EXPLORER}?sql=${encodeURIComponent(sql)}`;
-  const data = await fetchWithRetry(url, { json: true, retries: 5, delayMs: 2500 });
+  const apiKey = process.env.OPENDOTA_API_KEY ? `&api_key=${encodeURIComponent(process.env.OPENDOTA_API_KEY)}` : '';
+  const url = `${OPENDOTA_EXPLORER}?sql=${encodeURIComponent(sql)}${apiKey}`;
+  const data = await fetchWithRetry(url, { json: true, retries: 6, delayMs: 4000 });
   if (data.err) {
     throw new Error(`OpenDota SQL error: ${data.err}`);
   }
@@ -353,6 +357,7 @@ function extractTooltipLookup(locTokens) {
 
 async function main() {
   console.log('[1/5] Fetching Valve commit metadata and dark_carnival files...');
+  const ghHeaders = process.env.GITHUB_TOKEN ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {};
   const [
     commits,
     herolistRaw,
@@ -368,7 +373,11 @@ async function main() {
     odHeroes,
     odItems,
   ] = await Promise.all([
-    fetchWithRetry('https://api.github.com/repos/SteamDatabase/GameTracking-Dota2/commits?per_page=1', { json: true }),
+    fetchWithRetry('https://api.github.com/repos/SteamDatabase/GameTracking-Dota2/commits?per_page=1', {
+      json: true,
+      retries: 2,
+      headers: ghHeaders,
+    }).catch(() => null),
     fetchWithRetry(`${VALVE_RAW}game/dota_addons/dark_carnival/scripts/npc/herolist.txt`),
     fetchWithRetry(`${VALVE_RAW}game/dota/pak01_dir/scripts/dark_carnival_game_mode.vdata`),
     fetchWithRetry(`${VALVE_RAW}game/dota/pak01_dir/scripts/dark_carnival_game_mode_item_pool.vdata`),
@@ -430,38 +439,53 @@ async function main() {
   const minMatchId = maxMatchId - MATCH_WINDOW;
   const whereClause = `match_id > ${minMatchId} AND game_mode = 19 AND lobby_type = 12 AND duration >= 180 AND array_length(radiant_team, 1) = 4 AND NOT (0 = ANY(radiant_team))`;
 
-  await sleep(2200);
-  const summaryRows = await queryOpenDota(`
-    SELECT count(*)::int AS total_runs,
-           sum(CASE WHEN radiant_win THEN 1 ELSE 0 END)::int AS total_wins,
+  await sleep(3500);
+  const heroAndSummaryRows = await queryOpenDota(`
+    WITH m AS (
+      SELECT radiant_win, duration, start_time, avg_rank_tier, radiant_team
+      FROM public_matches
+      WHERE ${whereClause}
+    )
+    SELECT 0::int AS hero_id,
+           count(*)::int AS games,
+           sum(CASE WHEN radiant_win THEN 1 ELSE 0 END)::int AS wins,
            round(avg(CASE WHEN radiant_win THEN duration END))::int AS avg_win_dur,
+           sum(CASE WHEN avg_rank_tier >= 70 THEN 1 ELSE 0 END)::int AS hr_games,
+           sum(CASE WHEN avg_rank_tier >= 70 AND radiant_win THEN 1 ELSE 0 END)::int AS hr_wins,
            min(start_time)::bigint AS min_ts,
-           max(start_time)::bigint AS max_ts,
-           sum(CASE WHEN avg_rank_tier >= 70 THEN 1 ELSE 0 END)::int AS hr_runs,
-           sum(CASE WHEN avg_rank_tier >= 70 AND radiant_win THEN 1 ELSE 0 END)::int AS hr_wins
-    FROM public_matches
-    WHERE ${whereClause}
-  `);
-  const summary = summaryRows[0];
-  if (!summary || Number(summary.total_runs) < 10_000) {
-    throw new Error(`OpenDota returned too few runs (${summary?.total_runs ?? 0})`);
-  }
-
-  await sleep(2200);
-  const heroStatRows = await queryOpenDota(`
+           max(start_time)::bigint AS max_ts
+    FROM m
+    UNION ALL
     SELECT h::int AS hero_id,
            count(*)::int AS games,
            sum(CASE WHEN radiant_win THEN 1 ELSE 0 END)::int AS wins,
            round(avg(CASE WHEN radiant_win THEN duration END))::int AS avg_win_dur,
            sum(CASE WHEN avg_rank_tier >= 70 THEN 1 ELSE 0 END)::int AS hr_games,
-           sum(CASE WHEN avg_rank_tier >= 70 AND radiant_win THEN 1 ELSE 0 END)::int AS hr_wins
-    FROM public_matches, unnest(radiant_team) AS h
-    WHERE ${whereClause} AND h IN (${heroIdCsv})
+           sum(CASE WHEN avg_rank_tier >= 70 AND radiant_win THEN 1 ELSE 0 END)::int AS hr_wins,
+           0::bigint AS min_ts,
+           0::bigint AS max_ts
+    FROM m, unnest(m.radiant_team) AS h
+    WHERE h IN (${heroIdCsv})
     GROUP BY 1
-    ORDER BY games DESC
   `);
+  const summaryRow = heroAndSummaryRows.find((r) => Number(r.hero_id) === 0);
+  const heroStatRows = heroAndSummaryRows.filter((r) => Number(r.hero_id) > 0);
+  const summary = summaryRow
+    ? {
+        total_runs: summaryRow.games,
+        total_wins: summaryRow.wins,
+        avg_win_dur: summaryRow.avg_win_dur,
+        min_ts: summaryRow.min_ts,
+        max_ts: summaryRow.max_ts,
+        hr_runs: summaryRow.hr_games,
+        hr_wins: summaryRow.hr_wins,
+      }
+    : null;
+  if (!summary || Number(summary.total_runs) < 10_000) {
+    throw new Error(`OpenDota returned too few runs (${summary?.total_runs ?? 0})`);
+  }
 
-  await sleep(2200);
+  await sleep(3500);
   const pairRows = await queryOpenDota(`
     WITH m AS (SELECT radiant_win, radiant_team FROM public_matches WHERE ${whereClause})
     SELECT a::int AS h1,
@@ -474,33 +498,24 @@ async function main() {
     HAVING count(*) >= 50
   `);
 
-  await sleep(2200);
-  const topTeamRows = await queryOpenDota(`
-    SELECT (SELECT array_agg(x ORDER BY x) FROM unnest(radiant_team) x) AS comp,
-           count(*)::int AS games,
-           sum(CASE WHEN radiant_win THEN 1 ELSE 0 END)::int AS wins,
-           round(avg(CASE WHEN radiant_win THEN duration END))::int AS avg_win_dur
-    FROM public_matches
-    WHERE ${whereClause}
-    GROUP BY 1
-    HAVING count(*) >= 250
-    ORDER BY (sum(CASE WHEN radiant_win THEN 1 ELSE 0 END)::float / count(*)) DESC
-    LIMIT 24
+  await sleep(3500);
+  const teamRows = await queryOpenDota(`
+    WITH comps AS (
+      SELECT (SELECT array_agg(x ORDER BY x) FROM unnest(radiant_team) x) AS comp,
+             count(*)::int AS games,
+             sum(CASE WHEN radiant_win THEN 1 ELSE 0 END)::int AS wins,
+             round(avg(CASE WHEN radiant_win THEN duration END))::int AS avg_win_dur
+      FROM public_matches
+      WHERE ${whereClause}
+      GROUP BY 1
+      HAVING count(*) >= 250
+    )
+    (SELECT 'top' AS kind, comp, games, wins, avg_win_dur FROM comps ORDER BY (wins::float / games) DESC LIMIT 24)
+    UNION ALL
+    (SELECT 'avoid' AS kind, comp, games, wins, avg_win_dur FROM comps ORDER BY (wins::float / games) ASC LIMIT 12)
   `);
-
-  await sleep(2200);
-  const avoidTeamRows = await queryOpenDota(`
-    SELECT (SELECT array_agg(x ORDER BY x) FROM unnest(radiant_team) x) AS comp,
-           count(*)::int AS games,
-           sum(CASE WHEN radiant_win THEN 1 ELSE 0 END)::int AS wins,
-           round(avg(CASE WHEN radiant_win THEN duration END))::int AS avg_win_dur
-    FROM public_matches
-    WHERE ${whereClause}
-    GROUP BY 1
-    HAVING count(*) >= 250
-    ORDER BY (sum(CASE WHEN radiant_win THEN 1 ELSE 0 END)::float / count(*)) ASC
-    LIMIT 12
-  `);
+  const topTeamRows = teamRows.filter((r) => r.kind === 'top');
+  const avoidTeamRows = teamRows.filter((r) => r.kind === 'avoid');
 
   console.log('[4/5] Computing teammate-adjusted hero ratings, synergy matrix, shop config, and catalogs...');
   const totalRuns = Number(summary.total_runs);

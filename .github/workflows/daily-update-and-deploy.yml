@@ -34,6 +34,9 @@ jobs:
 
       - name: Refresh daily Valve and OpenDota data
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OPENDOTA_API_KEY: ${{ secrets.OPENDOTA_API_KEY }}
         run: |
           npm run data:update
           npm run data:verify
