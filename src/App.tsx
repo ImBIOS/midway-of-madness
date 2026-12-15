@@ -1,10 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  CheckCircle2,
   Database,
   ExternalLink,
   Github,
   Hammer,
+  HelpCircle,
   MessageSquarePlus,
+  RefreshCw,
   ShoppingBag,
   Sparkles,
   Store,
@@ -17,8 +20,9 @@ import { NpcAdvisorView } from './components/NpcAdvisorView';
 import { HeroDraftView } from './components/HeroDraftView';
 import { ItemsAntiquesView } from './components/ItemsAntiquesView';
 import { SouvenirsAugmentsView } from './components/SouvenirsAugmentsView';
+import { HelpModal } from './components/HelpModal';
 
-type TabKey = 'shop' | 'npcs' | 'draft' | 'items' | 'souvenirs';
+type TabKey = 'draft' | 'shop' | 'npcs' | 'items' | 'souvenirs';
 
 const STORAGE_KEY = 'midway-oracle-context-v1';
 const REPO_URL = 'https://github.com/ImBIOS/midway-of-madness';
@@ -35,13 +39,26 @@ const DEFAULT_CTX: RunContext = {
   rerollsUsedThisRound: 0,
 };
 
-const TABS: Array<{ key: TabKey; shortcut: string; label: string; icon: typeof ShoppingBag }> = [
-  { key: 'draft', shortcut: '1', label: 'Hero Picker', icon: Users },
-  { key: 'shop', shortcut: '2', label: 'Shop Advisor', icon: ShoppingBag },
-  { key: 'npcs', shortcut: '3', label: 'NPC Offers', icon: Store },
-  { key: 'items', shortcut: '4', label: 'Antiques & Items', icon: Hammer },
-  { key: 'souvenirs', shortcut: '5', label: 'Souvenirs & Perks', icon: Sparkles },
+const TABS: Array<{
+  key: TabKey;
+  shortcut: string;
+  label: string;
+  mobileLabel: string;
+  icon: typeof ShoppingBag;
+}> = [
+  { key: 'draft', shortcut: '1', label: 'Hero Picker', mobileLabel: 'Draft', icon: Users },
+  { key: 'shop', shortcut: '2', label: 'Shop Advisor', mobileLabel: 'Shop', icon: ShoppingBag },
+  { key: 'npcs', shortcut: '3', label: 'NPC Offers', mobileLabel: 'NPCs', icon: Store },
+  { key: 'items', shortcut: '4', label: 'Antiques & Items', mobileLabel: 'Items', icon: Hammer },
+  { key: 'souvenirs', shortcut: '5', label: 'Souvenirs & Perks', mobileLabel: 'Perks', icon: Sparkles },
 ];
+
+const VALID_TAB_KEYS = new Set<TabKey>(TABS.map((t) => t.key));
+
+function readTabFromHash(): TabKey {
+  const raw = window.location.hash.replace(/^#/, '') as TabKey;
+  return VALID_TAB_KEYS.has(raw) ? raw : 'draft';
+}
 
 function loadSavedContext(): RunContext {
   try {
@@ -56,25 +73,68 @@ function loadSavedContext(): RunContext {
 export default function App() {
   const [dataset, setDataset] = useState<MidwayDataset | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<TabKey>('draft');
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const [tab, setTabState] = useState<TabKey>(readTabFromHash);
   const [ctx, setCtx] = useState<RunContext>(loadSavedContext);
   const [trackedTargets, setTrackedTargets] = useState<string[]>([]);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  const showToast = useCallback((message: string) => {
+    setToast(message);
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setToast(null);
+      toastTimerRef.current = null;
+    }, 2800);
+  }, []);
+
+  const setTab = useCallback((nextTab: TabKey) => {
+    setTabState(nextTab);
+    if (window.location.hash !== `#${nextTab}`) {
+      window.history.pushState(null, '', `#${nextTab}`);
+    }
+  }, []);
 
   useEffect(() => {
+    function onHashChange() {
+      setTabState(readTabFromHash());
+    }
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    setError(null);
     const dataUrl = `${import.meta.env.BASE_URL}data/midway-data.json`;
     fetch(dataUrl)
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json() as Promise<MidwayDataset>;
       })
-      .then((json) => setDataset(json))
-      .catch((err: unknown) => setError(err instanceof Error ? err.message : 'Failed to load daily dataset'));
-  }, []);
+      .then((json) => {
+        if (!cancelled) setDataset(json);
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setError(err instanceof Error ? err.message : 'Failed to load daily dataset');
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [loadAttempt]);
 
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(ctx));
     } catch {
+      return;
     }
   }, [ctx]);
 
@@ -82,12 +142,18 @@ export default function App() {
     function onKeyDown(e: KeyboardEvent) {
       const target = e.target as HTMLElement | null;
       if (target && ['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName)) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === '?') {
+        e.preventDefault();
+        setHelpOpen((prev) => !prev);
+        return;
+      }
       const found = TABS.find((t) => t.shortcut === e.key);
       if (found) setTab(found.key);
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [setTab]);
 
   const activeHero = useMemo(() => {
     if (!dataset) return null;
@@ -98,18 +164,54 @@ export default function App() {
     setCtx((prev) => ({ ...prev, ...patch }));
   };
 
+  const resetRunContext = () => {
+    setCtx((prev) => ({
+      ...DEFAULT_CTX,
+      heroInternalName: prev.heroInternalName,
+      round: 1,
+      gold: 800,
+      lives: 2,
+      hasEldritchCurse: false,
+      rerollsUsedThisRound: 0,
+    }));
+    showToast('Reset run state to Round 1, 800g, 2/3 lives');
+  };
+
   const toggleTarget = (itemId: string) => {
     setTrackedTargets((prev) => (prev.includes(itemId) ? prev.filter((x) => x !== itemId) : [...prev, itemId]));
   };
 
   const trackAndOpenShop = (itemId: string) => {
+    const itemName = dataset?.items.find((i) => i.id === itemId)?.name ?? 'Item';
     setTrackedTargets((prev) => (prev.includes(itemId) ? prev : [...prev, itemId]));
     setTab('shop');
+    showToast(`Tracking ${itemName} in Shop Advisor`);
+  };
+
+  const selectHero = (internalName: string) => {
+    const heroName = dataset?.heroes.find((h) => h.internalName === internalName)?.name ?? 'Hero';
+    updateContext({ heroInternalName: internalName });
+    showToast(`Active hero set to ${heroName}`);
   };
 
   const lockHeroAndOpenShop = (internalName: string) => {
+    const heroName = dataset?.heroes.find((h) => h.internalName === internalName)?.name ?? 'Hero';
     updateContext({ heroInternalName: internalName });
     setTab('shop');
+    showToast(`Locked ${heroName} and opened Shop Advisor`);
+  };
+
+  const handleTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, idx: number) => {
+    let nextIdx: number | null = null;
+    if (e.key === 'ArrowRight') nextIdx = (idx + 1) % TABS.length;
+    else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + TABS.length) % TABS.length;
+    else if (e.key === 'Home') nextIdx = 0;
+    else if (e.key === 'End') nextIdx = TABS.length - 1;
+    if (nextIdx !== null) {
+      e.preventDefault();
+      setTab(TABS[nextIdx].key);
+      tabRefs.current[nextIdx]?.focus();
+    }
   };
 
   if (error) {
@@ -117,7 +219,15 @@ export default function App() {
       <div className="flex min-h-screen items-center justify-center p-6">
         <div className="carnival-panel-gold max-w-md rounded-2xl p-6 text-center">
           <h1 className="text-xl font-bold text-[#fda4af]">Could not load daily Midway dataset</h1>
-          <p className="mt-2 text-xs text-[#a69bb0]">{error}</p>
+          <p className="mt-2 text-xs text-[#b3a8bf]">{error}</p>
+          <button
+            type="button"
+            onClick={() => setLoadAttempt((n) => n + 1)}
+            className="mt-4 inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-[#e2b154] px-4 py-2 text-xs font-bold text-[#120d17] hover:bg-[#efc36b]"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            <span>Retry download</span>
+          </button>
         </div>
       </div>
     );
@@ -125,10 +235,10 @@ export default function App() {
 
   if (!dataset || !activeHero) {
     return (
-      <div className="flex min-h-screen items-center justify-center p-6">
+      <div className="flex min-h-screen items-center justify-center p-6" role="status" aria-live="polite">
         <div className="flex items-center gap-3 font-mono-num text-sm text-[#e2b154]">
           <Database className="h-5 w-5 animate-pulse" />
-          <span>Loading live daily OpenDota + Valve Dark Carnival dataset...</span>
+          <span>Loading live daily OpenDota and Valve Dark Carnival dataset...</span>
         </div>
       </div>
     );
@@ -144,22 +254,26 @@ export default function App() {
 
   return (
     <div className="min-h-screen pb-16">
+      <a href="#main-content" className="skip-link">
+        Skip to main content
+      </a>
+
       <header className="border-b border-white/10 bg-[#0d0a11]/85">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#e2b154]/50 bg-gradient-to-br from-[#2a1f36] to-[#120d17] text-[#e2b154] shadow-lg">
               <Sparkles className="h-5 w-5" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-xl font-bold tracking-tight text-[#fff6e5] sm:text-2xl">
                   Midway Oracle
                 </h1>
-                <span className="rounded-full border border-[#2dd4bf]/40 bg-[#2dd4bf]/10 px-2 py-0.5 font-mono-num text-[10px] font-semibold text-[#5eead4]">
+                <span className="telemetry-chip rounded-full px-2.5 py-0.5 font-mono-num text-[11px] font-semibold text-[#5eead4]">
                   DAILY LIVE DATA
                 </span>
               </div>
-              <p className="font-mono-num text-[11px] text-[#a69bb0]">
+              <p className="font-mono-num text-[11px] text-[#b3a8bf]">
                 {dataset.meta.totalRuns.toLocaleString()} OpenDota runs · Valve{' '}
                 {dataset.meta.valveCommitSha.slice(0, 7)} · Synced {updatedDate}
               </p>
@@ -167,11 +281,23 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-2 text-xs">
+            <button
+              type="button"
+              onClick={() => setHelpOpen(true)}
+              aria-label="Open guide and keyboard shortcuts"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 font-medium text-[#e6dff0] transition hover:border-[#e2b154]/50 hover:bg-white/10"
+            >
+              <HelpCircle className="h-3.5 w-3.5 text-[#e2b154]" />
+              <span>Guide</span>
+              <kbd className="hidden rounded bg-white/10 px-1.5 py-0.5 font-mono-num text-[11px] text-[#b3a8bf] sm:inline">
+                ?
+              </kbd>
+            </button>
             <a
               href={FEEDBACK_URL}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#e2b154]/40 bg-[#e2b154]/10 px-3 py-1.5 font-medium text-[#f5ce7a] transition hover:bg-[#e2b154]/20"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#e2b154]/40 bg-[#e2b154]/10 px-3 py-1.5 font-medium text-[#f5ce7a] transition hover:bg-[#e2b154]/20"
             >
               <MessageSquarePlus className="h-3.5 w-3.5" />
               <span>Feedback</span>
@@ -180,11 +306,11 @@ export default function App() {
               href={REPO_URL}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 font-medium text-[#d6cde0] transition hover:bg-white/10"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 font-medium text-[#d6cde0] transition hover:bg-white/10"
             >
               <Github className="h-3.5 w-3.5" />
-              <span>Open Source</span>
-              <ExternalLink className="h-3 w-3 opacity-60" />
+              <span className="hidden sm:inline">Open Source</span>
+              <ExternalLink className="h-3 w-3 opacity-70" />
             </a>
           </div>
         </div>
@@ -195,26 +321,41 @@ export default function App() {
         ctx={ctx}
         activeHero={activeHero}
         onChange={updateContext}
+        onResetRun={resetRunContext}
       />
 
-      <nav aria-label="Main sections" className="border-b border-white/10 bg-[#100c15]/80">
-        <div className="mx-auto flex max-w-7xl items-center gap-1.5 overflow-x-auto px-4 py-2.5 sm:px-6">
-          {TABS.map(({ key, shortcut, label, icon: Icon }) => {
+      <nav aria-label="Main sections" className="border-b border-white/10 bg-[#100c15]/85">
+        <div
+          role="tablist"
+          aria-label="Advisor views"
+          className="mx-auto grid max-w-7xl grid-cols-5 gap-1 px-2 py-2 sm:flex sm:items-center sm:gap-1.5 sm:px-6 sm:py-2.5"
+        >
+          {TABS.map(({ key, shortcut, label, mobileLabel, icon: Icon }, idx) => {
             const active = tab === key;
             return (
               <button
                 key={key}
+                ref={(el) => {
+                  tabRefs.current[idx] = el;
+                }}
+                id={`tab-${key}`}
                 type="button"
+                role="tab"
+                aria-selected={active}
+                aria-controls={`panel-${key}`}
+                tabIndex={active ? 0 : -1}
                 onClick={() => setTab(key)}
-                className={`inline-flex shrink-0 items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
+                onKeyDown={(e) => handleTabKeyDown(e, idx)}
+                className={`flex min-h-[46px] flex-col items-center justify-center gap-1 rounded-xl border px-1.5 py-1.5 text-[11px] font-semibold transition sm:min-h-[40px] sm:flex-row sm:gap-2 sm:px-3.5 sm:py-2 sm:text-xs ${
                   active
-                    ? 'border-[#e2b154]/60 bg-[#e2b154]/15 text-[#fff6e5] shadow-sm'
-                    : 'border-transparent bg-transparent text-[#a69bb0] hover:border-white/10 hover:bg-white/5 hover:text-[#f3ece1]'
+                    ? 'border-[#e2b154]/65 bg-[#e2b154]/15 text-[#fff6e5] shadow-sm'
+                    : 'border-transparent bg-transparent text-[#b3a8bf] hover:border-white/15 hover:bg-white/5 hover:text-[#f3ece1]'
                 }`}
               >
-                <Icon className={`h-4 w-4 ${active ? 'text-[#e2b154]' : ''}`} />
-                <span>{label}</span>
-                <kbd className="hidden rounded bg-white/10 px-1.5 py-0.5 font-mono-num text-[10px] text-[#a69bb0] sm:inline">
+                <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-[#e2b154]' : ''}`} />
+                <span className="sm:hidden">{mobileLabel}</span>
+                <span className="hidden sm:inline">{label}</span>
+                <kbd className="hidden rounded bg-white/10 px-1.5 py-0.5 font-mono-num text-[11px] text-[#b3a8bf] md:inline">
                   {shortcut}
                 </kbd>
               </button>
@@ -223,41 +364,51 @@ export default function App() {
         </div>
       </nav>
 
-      <main className="mx-auto max-w-7xl px-4 pt-6 sm:px-6">
-        {tab === 'shop' && (
-          <ShopAdvisorView
-            dataset={dataset}
-            ctx={ctx}
-            activeHero={activeHero}
-            trackedTargets={trackedTargets}
-            onToggleTarget={toggleTarget}
-            onUpdateContext={updateContext}
-          />
-        )}
-        {tab === 'npcs' && <NpcAdvisorView dataset={dataset} ctx={ctx} activeHero={activeHero} />}
-        {tab === 'draft' && (
-          <HeroDraftView
-            dataset={dataset}
-            activeHero={activeHero}
-            onSelectActiveHero={(name) => updateContext({ heroInternalName: name })}
-            onLockAndOpenShop={lockHeroAndOpenShop}
-          />
-        )}
-        {tab === 'items' && (
-          <ItemsAntiquesView
-            dataset={dataset}
-            activeHero={activeHero}
-            trackedTargets={trackedTargets}
-            onTrackAndOpenShop={trackAndOpenShop}
-          />
-        )}
-        {tab === 'souvenirs' && <SouvenirsAugmentsView dataset={dataset} activeHero={activeHero} />}
+      <main id="main-content" tabIndex={-1} className="mx-auto max-w-7xl px-4 pt-6 sm:px-6">
+        <div
+          id={`panel-${tab}`}
+          role="tabpanel"
+          aria-labelledby={`tab-${tab}`}
+          className="animate-panel-enter"
+          key={tab}
+        >
+          {tab === 'draft' && (
+            <HeroDraftView
+              dataset={dataset}
+              activeHero={activeHero}
+              onSelectActiveHero={selectHero}
+              onLockAndOpenShop={lockHeroAndOpenShop}
+            />
+          )}
+          {tab === 'shop' && (
+            <ShopAdvisorView
+              dataset={dataset}
+              ctx={ctx}
+              activeHero={activeHero}
+              trackedTargets={trackedTargets}
+              onToggleTarget={toggleTarget}
+              onUpdateContext={updateContext}
+              onOpenGuide={() => setHelpOpen(true)}
+              onNotify={showToast}
+            />
+          )}
+          {tab === 'npcs' && <NpcAdvisorView dataset={dataset} ctx={ctx} activeHero={activeHero} />}
+          {tab === 'items' && (
+            <ItemsAntiquesView
+              dataset={dataset}
+              activeHero={activeHero}
+              trackedTargets={trackedTargets}
+              onTrackAndOpenShop={trackAndOpenShop}
+            />
+          )}
+          {tab === 'souvenirs' && <SouvenirsAugmentsView dataset={dataset} activeHero={activeHero} />}
+        </div>
       </main>
 
-      <footer className="mx-auto mt-14 max-w-7xl border-t border-white/10 px-4 pt-6 text-xs text-[#8e8299] sm:px-6">
+      <footer className="mx-auto mt-14 max-w-7xl border-t border-white/10 px-4 pt-6 text-xs text-[#a99eb5] sm:px-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <strong className="text-[#d6cde0]">Midway Oracle</strong> is free, ad-free, and open source. Updated daily
+            <strong className="text-[#e6dff0]">Midway Oracle</strong> is free, ad-free, and open source. Updated daily
             via GitHub Actions from{' '}
             <a
               href="https://github.com/SteamDatabase/GameTracking-Dota2"
@@ -284,6 +435,22 @@ export default function App() {
           </div>
         </div>
       </footer>
+
+      <HelpModal open={helpOpen} dataset={dataset} onClose={() => setHelpOpen(false)} />
+
+      <div
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        className="pointer-events-none fixed bottom-4 right-4 z-50 max-w-sm"
+      >
+        {toast && (
+          <div className="carnival-panel-gold animate-panel-enter flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-[#fff6e5] shadow-2xl">
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-[#2dd4bf]" />
+            <span>{toast}</span>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

@@ -6,8 +6,10 @@ import {
   Coins,
   Dices,
   Flame,
+  HelpCircle,
   Pin,
   Plus,
+  RotateCcw,
   ShoppingBag,
   Sparkles,
   X,
@@ -26,6 +28,8 @@ interface Props {
   trackedTargets: string[];
   onToggleTarget: (itemId: string) => void;
   onUpdateContext: (patch: Partial<RunContext>) => void;
+  onOpenGuide: () => void;
+  onNotify: (message: string) => void;
 }
 
 const VERDICT_STYLE: Record<ShopActionVerdict, { bg: string; label: string }> = {
@@ -35,7 +39,7 @@ const VERDICT_STYLE: Record<ShopActionVerdict, { bg: string; label: string }> = 
   DANGER_TRAP: { bg: 'border-[#f43f5e]/55 bg-[#f43f5e]/15 text-[#fda4af]', label: 'SKIP TRAP' },
   REROLL: { bg: 'border-[#f59e0b]/45 bg-[#f59e0b]/12 text-[#fcd34d]', label: 'REROLL' },
   HOLD_GOLD: { bg: 'border-white/15 bg-white/5 text-[#d6cde0]', label: 'HOLD GOLD' },
-  SKIP: { bg: 'border-white/10 bg-white/[0.03] text-[#a69bb0]', label: 'SKIP' },
+  SKIP: { bg: 'border-white/15 bg-white/[0.04] text-[#b3a8bf]', label: 'SKIP' },
 };
 
 export function ShopAdvisorView({
@@ -45,6 +49,8 @@ export function ShopAdvisorView({
   trackedTargets,
   onToggleTarget,
   onUpdateContext,
+  onOpenGuide,
+  onNotify,
 }: Props) {
   const itemById = useMemo(() => new Map(dataset.items.map((i) => [i.id, i])), [dataset.items]);
 
@@ -123,59 +129,87 @@ export function ShopAdvisorView({
       prev.includes(id) ? prev.filter((x) => x !== id) : prev.length < 4 ? [...prev, id] : [...prev.slice(1), id]
     );
 
+  const resetShopInputs = () => {
+    setOwnedComponents([]);
+    setOfferedSlots([]);
+    setDiscountedId(null);
+    setLtoType('souvenir');
+    setLtoCost(1600);
+    setScrollWorthBuying(false);
+    onUpdateContext({ rerollsUsedThisRound: 0 });
+    onNotify('Reset shop state for this round');
+  };
+
   const ltoPoolItems = useMemo(
     () => dataset.items.filter((i) => i.isLimitedTimePool).sort((a, b) => a.name.localeCompare(b.name)),
     [dataset.items]
   );
 
   const cfg = dataset.shopConfig;
+  const hasShopInputEdits =
+    ownedComponents.length > 0 ||
+    offeredSlots.length > 0 ||
+    discountedId !== null ||
+    scrollWorthBuying ||
+    ctx.rerollsUsedThisRound > 0 ||
+    ltoType !== 'souvenir';
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="font-mono-num text-xs uppercase tracking-[0.2em] text-[#e2b154]">
-            Valve dark_carnival_game_mode.vdata Engine
+            Live Shop Weight Engine
           </p>
           <h2 className="mt-1 text-2xl font-bold text-[#f3ece1] sm:text-3xl">
             Live Shop Advisor for {activeHero.name}
           </h2>
-          <p className="mt-1 max-w-2xl text-sm text-[#a69bb0]">
-            Computes exact roll weights directly from Valve&apos;s shop constants ({cfg.upgradeWeightMultiplier}x upgrade
-            bait, {cfg.skippedAffordableWeightMultiplier}x skipped-affordable penalty, Round {ctx.round} cap{' '}
+          <p className="mt-1 max-w-2xl text-sm text-[#b3a8bf]">
+            Exact roll odds from Valve&apos;s game constants ({cfg.upgradeWeightMultiplier}x component bait,{' '}
+            {cfg.skippedAffordableWeightMultiplier}x skipped-affordable penalty, Round {ctx.round} cap{' '}
             {report.roundConfig.shopMaxItemCost.toLocaleString()}g).
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 font-mono-num text-xs">
-          <div className="rounded-lg border border-[#e2b154]/30 bg-[#191421] px-3 py-2">
-            <span className="text-[#a69bb0]">Next Reroll: </span>
+          <div className="telemetry-chip rounded-lg px-3 py-2">
+            <span className="text-[#b3a8bf]">Next Reroll </span>
             <strong className="text-[#e2b154]">{report.nextRerollCost}g</strong>
           </div>
-          <div className="rounded-lg border border-[#2dd4bf]/30 bg-[#191421] px-3 py-2">
-            <span className="text-[#a69bb0]">Legendary Affix: </span>
+          <div className="telemetry-chip rounded-lg px-3 py-2">
+            <span className="text-[#b3a8bf]">Legendary Affix </span>
             <strong className="text-[#2dd4bf]">{report.affixOdds.legendaryPct}%</strong>
           </div>
-          <div className="rounded-lg border border-[#f43f5e]/30 bg-[#191421] px-3 py-2">
-            <span className="text-[#a69bb0]">Extra Life: </span>
+          <div className="telemetry-chip rounded-lg px-3 py-2">
+            <span className="text-[#b3a8bf]">Extra Life </span>
             <strong className="text-[#fda4af]">{report.lifePrice}g</strong>
           </div>
+          {hasShopInputEdits && (
+            <button
+              type="button"
+              onClick={resetShopInputs}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 font-sans text-xs font-medium text-[#e6dff0] transition hover:border-[#e2b154]/50 hover:bg-white/10"
+            >
+              <RotateCcw className="h-3.5 w-3.5 text-[#e2b154]" />
+              <span>Reset shop</span>
+            </button>
+          )}
         </div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-12">
-        <div className="space-y-5 lg:col-span-5">
+        <div className="order-2 min-w-0 space-y-5 lg:order-1 lg:col-span-5">
           <div className="carnival-panel rounded-2xl p-4 sm:p-5">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <h3 className="flex items-center gap-2 text-base font-semibold text-[#f3ece1]">
                 <Sparkles className="h-4 w-4 text-[#e2b154]" />
                 1. Target Items ({activeHero.name}&apos;s Pool)
               </h3>
-              <span className="font-mono-num text-[11px] text-[#a69bb0]">
+              <span className="font-mono-num text-[11px] text-[#b3a8bf]">
                 {effectiveTargets.length} tracked
               </span>
             </div>
-            <p className="mt-1 text-xs text-[#a69bb0]">
+            <p className="mt-1 text-xs text-[#b3a8bf]">
               Bait only <strong>one</strong> target at a time for maximum 12x / 9.25x weight concentration.
             </p>
 
@@ -190,16 +224,17 @@ export function ShopAdvisorView({
                     <button
                       key={it.id}
                       type="button"
+                      aria-pressed={active}
                       onClick={() => onToggleTarget(it.id)}
-                      className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-xs transition ${
+                      className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs transition ${
                         active
                           ? 'border-[#e2b154] bg-[#e2b154]/20 text-[#fff6e5]'
-                          : 'border-white/10 bg-white/[0.03] text-[#c7bdd0] hover:border-[#e2b154]/40'
+                          : 'border-white/10 bg-white/[0.03] text-[#d6cde0] hover:border-[#e2b154]/40'
                       }`}
                     >
-                      {active ? <CheckCircle2 className="h-3 w-3 text-[#e2b154]" /> : <Plus className="h-3 w-3 opacity-60" />}
+                      {active ? <CheckCircle2 className="h-3.5 w-3.5 text-[#e2b154]" /> : <Plus className="h-3.5 w-3.5 opacity-70" />}
                       <span>{it.name}</span>
-                      <span className="font-mono-num text-[10px] text-[#a69bb0]">{it.cost}g</span>
+                      <span className="font-mono-num text-[11px] text-[#b3a8bf]">{it.cost}g</span>
                     </button>
                   );
                 })}
@@ -217,16 +252,17 @@ export function ShopAdvisorView({
                     <button
                       key={it.id}
                       type="button"
+                      aria-pressed={active}
                       onClick={() => onToggleTarget(it.id)}
-                      className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-xs transition ${
+                      className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs transition ${
                         active
                           ? 'border-[#2dd4bf] bg-[#2dd4bf]/15 text-[#e6fffb]'
-                          : 'border-white/10 bg-white/[0.03] text-[#c7bdd0] hover:border-[#2dd4bf]/40'
+                          : 'border-white/10 bg-white/[0.03] text-[#d6cde0] hover:border-[#2dd4bf]/40'
                       }`}
                     >
                       {it.imgUrl && <img src={it.imgUrl} alt="" className="h-3.5 w-5 rounded-sm object-cover" />}
                       <span>{it.name}</span>
-                      <span className="font-mono-num text-[10px] text-[#a69bb0]">{it.cost}g</span>
+                      <span className="font-mono-num text-[11px] text-[#b3a8bf]">{it.cost}g</span>
                     </button>
                   );
                 })}
@@ -239,12 +275,12 @@ export function ShopAdvisorView({
               <Coins className="h-4 w-4 text-[#2dd4bf]" />
               2. Components You Already Own
             </h3>
-            <p className="mt-1 text-xs text-[#a69bb0]">
-              Click any component already in your inventory to activate Valve&apos;s live 12x / 9.25x weight simulation.
+            <p className="mt-1 text-xs text-[#b3a8bf]">
+              Click any component already in your inventory to activate live 12x / 9.25x weight simulation.
             </p>
             <div className="mt-3 flex flex-wrap gap-1.5">
               {relevantComponents.length === 0 ? (
-                <span className="text-xs text-[#7a6f85]">Select a craftable item above to see its components.</span>
+                <span className="text-xs text-[#9f93ab]">Select a craftable item above to see its components.</span>
               ) : (
                 relevantComponents.map((comp) => {
                   const owned = ownedComponents.includes(comp.id);
@@ -252,16 +288,17 @@ export function ShopAdvisorView({
                     <button
                       key={comp.id}
                       type="button"
+                      aria-pressed={owned}
                       onClick={() => toggleOwned(comp.id)}
-                      className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs transition ${
+                      className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs transition ${
                         owned
                           ? 'border-[#2dd4bf] bg-[#2dd4bf]/20 text-[#99f6e4]'
-                          : 'border-white/10 bg-white/[0.03] text-[#c7bdd0] hover:border-white/25'
+                          : 'border-white/10 bg-white/[0.03] text-[#d6cde0] hover:border-white/25'
                       }`}
                     >
                       {comp.imgUrl && <img src={comp.imgUrl} alt="" className="h-3.5 w-5 rounded-sm object-cover" />}
                       <span>{comp.name}</span>
-                      <span className="font-mono-num text-[10px] opacity-75">{comp.cost}g</span>
+                      <span className="font-mono-num text-[11px] opacity-85">{comp.cost}g</span>
                     </button>
                   );
                 })
@@ -277,9 +314,9 @@ export function ShopAdvisorView({
 
             <div className="mt-3 space-y-3">
               <div>
-                <div className="mb-1.5 flex items-center justify-between text-xs text-[#a69bb0]">
+                <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1 text-xs text-[#b3a8bf]">
                   <span>Limited-Time Offer (-{cfg.limitedTimeDiscountPct}% off, unpinnable)</span>
-                  <span className="font-mono-num text-[10px] text-[#e2b154]">
+                  <span className="font-mono-num text-[11px] text-[#e2b154]">
                     Odds: Item {report.ltoSlotProbabilities.itemPct}% · Shard {report.ltoSlotProbabilities.shardPct}% · Souv {report.ltoSlotProbabilities.souvenirPct}%
                   </span>
                 </div>
@@ -297,16 +334,17 @@ export function ShopAdvisorView({
                     <button
                       key={val}
                       type="button"
+                      aria-pressed={ltoType === val}
                       onClick={() => {
                         setLtoType(val);
                         if (val === 'shard') setLtoCost(1120);
                         if (val === 'souvenir') setLtoCost(1600);
                         if (val === 'upgrader' || val === 'cleanser') setLtoCost(900);
                       }}
-                      className={`rounded-lg border px-2 py-1.5 text-xs font-medium transition ${
+                      className={`min-h-[36px] rounded-lg border px-2 py-1.5 text-xs font-medium transition ${
                         ltoType === val
                           ? 'border-[#e2b154] bg-[#e2b154]/20 text-[#fff6e5]'
-                          : 'border-white/10 bg-white/[0.03] text-[#a69bb0] hover:text-[#f3ece1]'
+                          : 'border-white/10 bg-white/[0.03] text-[#b3a8bf] hover:text-[#f3ece1]'
                       }`}
                     >
                       {lbl}
@@ -318,13 +356,14 @@ export function ShopAdvisorView({
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     {ltoType === 'item' && (
                       <select
+                        aria-label="Limited-time offer item"
                         value={ltoItemId}
                         onChange={(e) => {
                           setLtoItemId(e.target.value);
                           const found = itemById.get(e.target.value);
                           if (found) setLtoCost(Math.round(found.cost * 0.8));
                         }}
-                        className="flex-1 rounded-lg border border-white/15 bg-[#0e0b13] px-2.5 py-1.5 text-xs text-[#f3ece1]"
+                        className="min-h-[38px] flex-1 rounded-lg border border-white/15 bg-[#0e0b13] px-2.5 py-1.5 text-xs text-[#f3ece1]"
                       >
                         {ltoPoolItems.map((it) => (
                           <option key={it.id} value={it.id}>
@@ -333,16 +372,17 @@ export function ShopAdvisorView({
                         ))}
                       </select>
                     )}
-                    <label className="flex items-center gap-1.5 rounded-lg border border-white/15 bg-[#0e0b13] px-2.5 py-1 text-xs">
-                      <span className="text-[#a69bb0]">LTO Cost</span>
+                    <label className="flex min-h-[38px] items-center gap-1.5 rounded-lg border border-white/15 bg-[#0e0b13] px-2.5 py-1 text-xs">
+                      <span className="text-[#b3a8bf]">LTO Cost</span>
                       <input
                         type="number"
+                        aria-label="Limited-time offer gold cost"
                         value={ltoCost}
                         step={50}
                         onChange={(e) => setLtoCost(Math.max(0, Number(e.target.value) || 0))}
-                        className="w-16 bg-transparent font-mono-num text-[#e2b154] focus:outline-none"
+                        className="w-16 rounded bg-transparent font-mono-num text-[#e2b154]"
                       />
-                      <span className="text-[#a69bb0]">g</span>
+                      <span className="text-[#b3a8bf]">g</span>
                     </label>
                   </div>
                 )}
@@ -351,7 +391,7 @@ export function ShopAdvisorView({
               <div className="brass-divider" />
 
               <div>
-                <div className="mb-1.5 text-xs text-[#a69bb0]">
+                <div className="mb-1.5 text-xs text-[#b3a8bf]">
                   Flag items currently visible in your regular shop slots (checks Pin &amp; Skip-Trap):
                 </div>
                 <div className="flex flex-wrap gap-1.5">
@@ -363,11 +403,12 @@ export function ShopAdvisorView({
                       <button
                         key={id}
                         type="button"
+                        aria-pressed={active}
                         onClick={() => toggleOffered(id)}
-                        className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-xs transition ${
+                        className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs transition ${
                           active
                             ? 'border-[#f59e0b] bg-[#f59e0b]/20 text-[#fef3c7]'
-                            : 'border-white/10 bg-white/[0.03] text-[#a69bb0] hover:text-[#f3ece1]'
+                            : 'border-white/10 bg-white/[0.03] text-[#b3a8bf] hover:text-[#f3ece1]'
                         }`}
                       >
                         <span>{it.name}</span>
@@ -379,46 +420,48 @@ export function ShopAdvisorView({
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                <label className="flex items-center gap-2 text-xs text-[#c7bdd0]">
+                <label className="flex min-h-[36px] cursor-pointer items-center gap-2 text-xs text-[#d6cde0]">
                   <input
                     type="checkbox"
                     checked={scrollWorthBuying}
                     onChange={(e) => setScrollWorthBuying(e.target.checked)}
-                    className="rounded border-white/20 bg-[#0e0b13] accent-[#e2b154]"
+                    className="h-4 w-4 rounded border-white/20 bg-[#0e0b13] accent-[#e2b154]"
                   />
                   <span>Good Augment Scroll in shop ({cfg.enchantmentScrollPriceMultiplier}x markup)</span>
                 </label>
 
                 <div className="flex items-center gap-2 text-xs">
-                  <span className="text-[#a69bb0]">Rerolls used:</span>
+                  <span className="text-[#b3a8bf]">Rerolls used:</span>
                   <button
                     type="button"
+                    aria-label="Decrease rerolls used"
                     onClick={() => onUpdateContext({ rerollsUsedThisRound: Math.max(0, ctx.rerollsUsedThisRound - 1) })}
-                    className="h-6 w-6 rounded bg-white/10 font-mono-num hover:bg-white/20"
+                    className="flex h-8 w-8 items-center justify-center rounded-md bg-white/10 font-mono-num text-sm hover:bg-white/20"
                   >
                     -
                   </button>
-                  <span className="w-4 text-center font-mono-num font-semibold text-[#e2b154]">
+                  <span className="w-5 text-center font-mono-num font-semibold text-[#e2b154]">
                     {ctx.rerollsUsedThisRound}
                   </span>
                   <button
                     type="button"
+                    aria-label="Increase rerolls used"
                     onClick={() => onUpdateContext({ rerollsUsedThisRound: ctx.rerollsUsedThisRound + 1 })}
-                    className="h-6 w-6 rounded bg-white/10 font-mono-num hover:bg-white/20"
+                    className="flex h-8 w-8 items-center justify-center rounded-md bg-white/10 font-mono-num text-sm hover:bg-white/20"
                   >
                     +
                   </button>
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
-                <label className="flex flex-1 items-center gap-2">
-                  <span className="shrink-0 text-[#a69bb0]">-{cfg.priceDiscountPct}% Discounted Slot:</span>
+              <div className="flex flex-col gap-2 pt-1 text-xs sm:flex-row sm:items-center">
+                <label className="flex min-w-0 flex-1 flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-2">
+                  <span className="shrink-0 text-[#b3a8bf]">-{cfg.priceDiscountPct}% Discounted Slot:</span>
                   <select
                     aria-label="Discounted shop item"
                     value={discountedId ?? ''}
                     onChange={(e) => setDiscountedId(e.target.value || null)}
-                    className="flex-1 rounded-lg border border-white/15 bg-[#0e0b13] px-2.5 py-1.5 text-xs text-[#f3ece1]"
+                    className="min-h-[38px] w-full min-w-0 flex-1 rounded-lg border border-white/15 bg-[#0e0b13] px-2.5 py-1.5 text-xs text-[#f3ece1]"
                   >
                     <option value="">None selected</option>
                     {[...heroAntiques, ...heroCoreItems, ...relevantComponents].map((it) => (
@@ -432,7 +475,7 @@ export function ShopAdvisorView({
                   <button
                     type="button"
                     onClick={() => setDiscountedId(null)}
-                    className="rounded-md border border-white/15 px-2 py-1 text-[11px] text-[#a69bb0] hover:text-[#f3ece1]"
+                    className="min-h-[36px] rounded-lg border border-white/15 px-3 py-1 text-xs text-[#b3a8bf] hover:text-[#f3ece1]"
                   >
                     Clear
                   </button>
@@ -442,14 +485,14 @@ export function ShopAdvisorView({
           </div>
         </div>
 
-        <div className="space-y-5 lg:col-span-7">
+        <div className="order-1 min-w-0 space-y-5 lg:order-2 lg:col-span-7">
           <div className="carnival-panel-gold rounded-2xl p-4 sm:p-5">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="flex items-center gap-2 text-lg font-bold text-[#f3ece1]">
                 <Flame className="h-5 w-5 text-[#e2b154]" />
                 Recommended Shop Actions Right Now
               </h3>
-              <span className="font-mono-num text-xs text-[#a69bb0]">
+              <span className="font-mono-num text-xs text-[#b3a8bf]">
                 Round {ctx.round} · {ctx.gold.toLocaleString()}g
               </span>
             </div>
@@ -463,9 +506,9 @@ export function ShopAdvisorView({
                     className="rounded-xl border border-white/10 bg-[#120e18]/90 p-3.5 transition hover:border-[#e2b154]/30"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <span
-                          className={`rounded-md border px-2 py-0.5 font-mono-num text-[10px] font-bold tracking-wider ${st.bg}`}
+                          className={`rounded-md border px-2 py-0.5 font-mono-num text-[11px] font-bold tracking-wider ${st.bg}`}
                         >
                           {st.label}
                         </span>
@@ -473,7 +516,7 @@ export function ShopAdvisorView({
                       </div>
                       <span className="font-mono-num text-[11px] text-[#e2b154]">{act.metricBadge}</span>
                     </div>
-                    <p className="mt-1.5 text-xs leading-relaxed text-[#bdb2c8]">{act.detail}</p>
+                    <p className="mt-1.5 text-xs leading-relaxed text-[#cfc6da]">{act.detail}</p>
                   </div>
                 );
               })}
@@ -483,9 +526,9 @@ export function ShopAdvisorView({
           <div className="carnival-panel rounded-2xl p-4 sm:p-5">
             <h3 className="flex items-center gap-2 text-base font-semibold text-[#f3ece1]">
               <Dices className="h-4 w-4 text-[#2dd4bf]" />
-              Valve Exact Roll-Weight &amp; Component Bait Math
+              Exact Roll-Weight &amp; Component Bait Math
             </h3>
-            <p className="mt-1 text-xs text-[#a69bb0]">
+            <p className="mt-1 text-xs text-[#b3a8bf]">
               Relative weight across {activeHero.name}&apos;s finished item and antique pool for Round {ctx.round} (max{' '}
               {report.roundConfig.shopMaxItemCost.toLocaleString()}g, {cfg.maxRegularItems} slots sampled without
               replacement).
@@ -500,20 +543,20 @@ export function ShopAdvisorView({
                         <img src={t.item.imgUrl} alt="" className="h-6 w-8 rounded object-cover" />
                       )}
                       <div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <span className="text-sm font-semibold text-[#f3ece1]">{t.item.name}</span>
                           {t.item.isAntique && (
-                            <span className="rounded bg-[#e2b154]/20 px-1.5 py-0.5 font-mono-num text-[10px] text-[#e2b154]">
+                            <span className="rounded bg-[#e2b154]/20 px-1.5 py-0.5 font-mono-num text-[11px] text-[#e2b154]">
                               ANTIQUE
                             </span>
                           )}
                           {t.requiresShopRecipe && (
-                            <span className="rounded bg-[#f43f5e]/20 px-1.5 py-0.5 font-mono-num text-[10px] text-[#fda4af]">
+                            <span className="rounded bg-[#f43f5e]/20 px-1.5 py-0.5 font-mono-num text-[11px] text-[#fda4af]">
                               SHOP RECIPE REQ
                             </span>
                           )}
                         </div>
-                        <div className="font-mono-num text-[11px] text-[#a69bb0]">
+                        <div className="font-mono-num text-[11px] text-[#b3a8bf]">
                           Cost {t.item.cost.toLocaleString()}g · Unlocks Rd {t.earliestRound} · Components{' '}
                           {t.ownedComponentCount}/{t.totalComponents}
                         </div>
@@ -521,19 +564,19 @@ export function ShopAdvisorView({
                     </div>
 
                     <div className="text-right font-mono-num">
-                      <div className="text-xs text-[#a69bb0]">3-Slot Hit Chance</div>
+                      <div className="text-xs text-[#b3a8bf]">3-Slot Hit Chance</div>
                       <div className="flex items-center justify-end gap-1.5 text-sm font-bold">
-                        <span className="text-[#a69bb0]">{t.chanceNormalShopPct}%</span>
+                        <span className="text-[#b3a8bf]">{t.chanceNormalShopPct}%</span>
                         <ArrowRight className="h-3.5 w-3.5 text-[#e2b154]" />
                         <span className="text-[#2dd4bf]">{t.chanceWithBaitPct}%</span>
-                        <span className="text-[10px] font-normal text-[#a69bb0]">(bait)</span>
+                        <span className="text-[11px] font-normal text-[#b3a8bf]">(bait)</span>
                       </div>
                     </div>
                   </div>
 
                   <div className="mt-3 grid grid-cols-3 gap-2 font-mono-num text-[11px]">
                     <div className="rounded-lg bg-white/[0.03] p-2">
-                      <div className="text-[#a69bb0]">No Bait Weight</div>
+                      <div className="text-[#b3a8bf]">No Bait Weight</div>
                       <div className="mt-0.5 font-semibold text-[#f3ece1]">{t.weightWithoutBait}</div>
                     </div>
                     <div className="rounded-lg bg-[#2dd4bf]/10 p-2">
@@ -550,7 +593,7 @@ export function ShopAdvisorView({
                     </div>
                   </div>
 
-                  <p className="mt-2.5 text-xs text-[#c7bdd0]">{t.advice}</p>
+                  <p className="mt-2.5 text-xs text-[#d6cde0]">{t.advice}</p>
                 </div>
               ))}
             </div>
@@ -563,8 +606,8 @@ export function ShopAdvisorView({
                 {activeHero.name} Hidden LTO Upgrades
               </h4>
               {report.heroLtoUpgrades.length === 0 ? (
-                <p className="mt-2 text-xs text-[#a69bb0]">
-                  {activeHero.name} uses standard Limited-Time Offer items (no secret vdata item swap).
+                <p className="mt-2 text-xs text-[#b3a8bf]">
+                  {activeHero.name} uses standard Limited-Time Offer items (no hero-specific LTO swap).
                 </p>
               ) : (
                 <ul className="mt-2 space-y-2 text-xs">
@@ -573,27 +616,32 @@ export function ShopAdvisorView({
                       key={baseItem.id}
                       className="flex items-center justify-between rounded-lg border border-[#e2b154]/20 bg-[#120e18] px-2.5 py-2"
                     >
-                      <span className="text-[#a69bb0]">{baseItem.name}</span>
+                      <span className="text-[#b3a8bf]">{baseItem.name}</span>
                       <ArrowRight className="h-3.5 w-3.5 text-[#e2b154]" />
                       <span className="font-semibold text-[#2dd4bf]">{upgradedItem.name}</span>
                     </li>
                   ))}
                 </ul>
               )}
-              <p className="mt-2 text-[11px] text-[#a69bb0]">
-                Parsed from Valve&apos;s <code className="text-[#e2b154]">m_mapLimitedTimeOfferUpgrades</code>.
-              </p>
+              <button
+                type="button"
+                onClick={onOpenGuide}
+                className="mt-3 inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[11px] font-medium text-[#e2b154] hover:border-[#e2b154]/40"
+              >
+                <HelpCircle className="h-3.5 w-3.5" />
+                <span>View exact shop formulas (?)</span>
+              </button>
             </div>
 
             <div className="carnival-panel rounded-2xl p-4">
               <h4 className="flex items-center gap-1.5 text-sm font-semibold text-[#f43f5e]">
                 <AlertTriangle className="h-4 w-4" />
-                4 Hard Valve Shop Rules
+                4 Core Shop Rules
               </h4>
-              <ul className="mt-2 space-y-1.5 text-xs text-[#c7bdd0]">
+              <ul className="mt-2 space-y-1.5 text-xs text-[#d6cde0]">
                 <li>
-                  • <strong className="text-[#f3ece1]">12x Upgrade Bait:</strong> Own 1 component of ONE target item at
-                  a time ({cfg.antiqueUpgradeEffectiveness * 100}% effectiveness on Antiques).
+                  • <strong className="text-[#f3ece1]">12x Component Bait:</strong> Own 1 component of ONE target item at
+                  a time ({Math.round(cfg.antiqueUpgradeEffectiveness * 100)}% strength on Antiques).
                 </li>
                 <li>
                   • <strong className="text-[#fda4af]">0.05x Skip-Affordable Trap:</strong> Leaving an affordable item
@@ -604,7 +652,7 @@ export function ShopAdvisorView({
                   unaffordable items so you can spot &amp; pin big upgrades.
                 </li>
                 <li>
-                  • <strong className="text-[#2dd4bf]">8x ExcludeInCraftables:</strong> Antiques marked Shop Recipe
+                  • <strong className="text-[#2dd4bf]">8x Shop Recipe Boost:</strong> Antiques marked Shop Recipe
                   Required gain 8x recipe weight once you hold all parts.
                 </li>
               </ul>
