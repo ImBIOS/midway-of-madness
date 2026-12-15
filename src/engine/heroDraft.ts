@@ -1,4 +1,5 @@
 import type { HeroEntry, MidwayDataset, RoleTag, TeamComp } from '../types/midway';
+import type { ExactTeammateStat } from './liveOpenDota';
 
 export interface PairBreakdown {
   teammateId: number;
@@ -12,10 +13,12 @@ export interface DraftCandidate {
   hero: HeroEntry;
   draftScore: number;
   baseScore: number;
+  estimatedSquadWinRate: number;
   avgSynergyLift: number;
   roleBonus: number;
   filledMissingRoles: RoleTag[];
   pairBreakdowns: PairBreakdown[];
+  exactLiveStat: ExactTeammateStat | null;
   matchingTopTeams: TeamComp[];
   matchingAvoidTeams: TeamComp[];
   reasons: string[];
@@ -51,7 +54,11 @@ function buildPairLookup(dataset: MidwayDataset) {
 export function rankHeroesForDraft(
   dataset: MidwayDataset,
   lockedHeroIds: number[],
-  options: { mode: 'all' | 'highRank'; onlyFree: boolean } = { mode: 'all', onlyFree: false }
+  options: {
+    mode: 'all' | 'highRank';
+    onlyFree: boolean;
+    exactLiveStats?: Record<number, ExactTeammateStat>;
+  } = { mode: 'all', onlyFree: false }
 ): DraftCandidate[] {
   const getPair = buildPairLookup(dataset);
   const heroById = new Map(dataset.heroes.map((h) => [h.id, h]));
@@ -114,9 +121,41 @@ export function rankHeroesForDraft(
 
       const compBonus = matchingTopTeams.length > 0 ? 1.5 : 0;
       const compPenalty = matchingAvoidTeams.length > 0 ? -2.5 : 0;
-      const draftScore = Number((baseScore + avgSynergyLift * 1.15 + roleBonus + compBonus + compPenalty).toFixed(2));
+
+      const exactLiveStat = options.exactLiveStats?.[hero.id] ?? null;
+      const baselineWr = options.mode === 'highRank' ? dataset.meta.highRankWinRate : dataset.meta.overallWinRate;
+      const teamWrSum = lockedHeroes.reduce(
+        (sum, mate) => sum + (options.mode === 'highRank' ? mate.highRankWinRate : mate.winRate),
+        options.mode === 'highRank' ? hero.highRankWinRate : hero.winRate
+      );
+      const meanHeroWr = teamWrSum / (lockedHeroes.length + 1);
+      const estimatedRaw = meanHeroWr + (lockedHeroes.length > 0 ? avgSynergyLift : 0);
+      const estimatedSquadWinRate = exactLiveStat
+        ? exactLiveStat.winRate
+        : Number(Math.max(5, Math.min(95, estimatedRaw)).toFixed(1));
+
+      let liveAdjustment = 0;
+      if (exactLiveStat) {
+        const shrink = exactLiveStat.games / (exactLiveStat.games + 120);
+        liveAdjustment = Number(((exactLiveStat.winRate - baselineWr) * shrink * 0.75).toFixed(2));
+      }
+
+      const draftScore = Number(
+        (
+          (exactLiveStat ? baseScore * 0.45 + liveAdjustment : baseScore) +
+          avgSynergyLift * 1.15 +
+          roleBonus +
+          compBonus +
+          compPenalty
+        ).toFixed(2)
+      );
 
       const reasons: string[] = [];
+      if (exactLiveStat) {
+        reasons.push(
+          `LIVE EXACT: ${exactLiveStat.winRate.toFixed(1)}% WR with this exact team (${exactLiveStat.games.toLocaleString()} OpenDota runs)`
+        );
+      }
       if (options.mode === 'highRank') {
         reasons.push(`${hero.highRankWinRate.toFixed(1)}% Divine+ WR across ${hero.highRankGames.toLocaleString()} runs`);
       } else {
@@ -141,10 +180,12 @@ export function rankHeroesForDraft(
         hero,
         draftScore,
         baseScore: Number(baseScore.toFixed(2)),
+        estimatedSquadWinRate,
         avgSynergyLift,
         roleBonus,
         filledMissingRoles,
         pairBreakdowns,
+        exactLiveStat,
         matchingTopTeams,
         matchingAvoidTeams,
         reasons,

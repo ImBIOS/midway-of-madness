@@ -3,6 +3,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { MidwayDataset, RunContext } from '../../types/midway';
 import { evaluateSquad, rankHeroesForDraft } from '../heroDraft';
+import { buildExactLineupSql } from '../liveOpenDota';
 import {
   analyzeTargetItemOdds,
   evaluateShopSituation,
@@ -64,6 +65,24 @@ describe('Hero Draft Engine', () => {
     const evalTop = evaluateSquad(dataset, top.heroIds);
     expect(evalTop.exactTopTeam).not.toBeNull();
     expect(evalTop.strengths.some((s) => s.includes('Proven meta 4-stack'))).toBe(true);
+  });
+
+  it('builds safe OpenDota exact-lineup SQL and blends live exact stats into draft ranking', () => {
+    const sql = buildExactLineupSql([35, 72, 23], 9144731854, 5_000_000);
+    expect(sql).toContain('radiant_team @> ARRAY[35,72,23]');
+    expect(sql).toContain('NOT (h = ANY(ARRAY[35,72,23]))');
+
+    const ranked = rankHeroesForDraft(dataset, [35, 72, 23], {
+      mode: 'all',
+      onlyFree: false,
+      exactLiveStats: {
+        104: { heroId: 104, games: 4000, wins: 2000, winRate: 50.0 },
+      },
+    });
+    const lc = ranked.find((c) => c.hero.id === 104)!;
+    expect(lc.exactLiveStat?.games).toBe(4000);
+    expect(lc.estimatedSquadWinRate).toBe(50.0);
+    expect(lc.reasons[0]).toContain('LIVE EXACT');
   });
 });
 

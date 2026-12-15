@@ -516,9 +516,9 @@ async function main() {
       GROUP BY 1
       HAVING count(*) >= 250
     )
-    (SELECT 'top' AS kind, comp, games, wins, avg_win_dur FROM comps ORDER BY (wins::float / games) DESC LIMIT 24)
+    (SELECT 'top' AS kind, comp, games, wins, avg_win_dur FROM comps ORDER BY (wins::float / games) DESC LIMIT 80)
     UNION ALL
-    (SELECT 'avoid' AS kind, comp, games, wins, avg_win_dur FROM comps ORDER BY (wins::float / games) ASC LIMIT 12)
+    (SELECT 'avoid' AS kind, comp, games, wins, avg_win_dur FROM comps ORDER BY (wins::float / games) ASC LIMIT 20)
   `);
   const topTeamRows = teamRows.filter((r) => r.kind === 'top');
   const avoidTeamRows = teamRows.filter((r) => r.kind === 'avoid');

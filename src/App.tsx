@@ -36,9 +36,9 @@ const DEFAULT_CTX: RunContext = {
 };
 
 const TABS: Array<{ key: TabKey; shortcut: string; label: string; icon: typeof ShoppingBag }> = [
-  { key: 'shop', shortcut: '1', label: 'Shop Advisor', icon: ShoppingBag },
-  { key: 'npcs', shortcut: '2', label: 'NPC Offers', icon: Store },
-  { key: 'draft', shortcut: '3', label: 'Hero Picker', icon: Users },
+  { key: 'draft', shortcut: '1', label: 'Hero Picker', icon: Users },
+  { key: 'shop', shortcut: '2', label: 'Shop Advisor', icon: ShoppingBag },
+  { key: 'npcs', shortcut: '3', label: 'NPC Offers', icon: Store },
   { key: 'items', shortcut: '4', label: 'Antiques & Items', icon: Hammer },
   { key: 'souvenirs', shortcut: '5', label: 'Souvenirs & Perks', icon: Sparkles },
 ];
@@ -56,7 +56,7 @@ function loadSavedContext(): RunContext {
 export default function App() {
   const [dataset, setDataset] = useState<MidwayDataset | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<TabKey>('shop');
+  const [tab, setTab] = useState<TabKey>('draft');
   const [ctx, setCtx] = useState<RunContext>(loadSavedContext);
   const [trackedTargets, setTrackedTargets] = useState<string[]>([]);
 
@@ -104,6 +104,11 @@ export default function App() {
 
   const trackAndOpenShop = (itemId: string) => {
     setTrackedTargets((prev) => (prev.includes(itemId) ? prev : [...prev, itemId]));
+    setTab('shop');
+  };
+
+  const lockHeroAndOpenShop = (internalName: string) => {
+    updateContext({ heroInternalName: internalName });
     setTab('shop');
   };
 
@@ -235,6 +240,7 @@ export default function App() {
             dataset={dataset}
             activeHero={activeHero}
             onSelectActiveHero={(name) => updateContext({ heroInternalName: name })}
+            onLockAndOpenShop={lockHeroAndOpenShop}
           />
         )}
         {tab === 'items' && (
