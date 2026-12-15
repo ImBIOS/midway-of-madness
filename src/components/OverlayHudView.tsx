@@ -387,8 +387,16 @@ export function OverlayHudView({
           {ocrResult && (
             <div className="rounded-xl border border-[#2dd4bf]/55 bg-[#0f1d20]/95 p-3">
               <div className="flex items-start justify-between gap-2">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-[#7cf3e2]">
-                  <ScanSearch className="h-4 w-4 shrink-0 text-[#2dd4bf]" />
+                <div className="flex items-center gap-2 text-xs font-bold text-[#7cf3e2]">
+                  {ocrResult.matchedNpc?.npc.imgUrl ? (
+                    <img
+                      src={ocrResult.matchedNpc.npc.imgUrl}
+                      alt={ocrResult.matchedNpc.npc.name}
+                      className="h-7 w-10 shrink-0 rounded object-cover ring-1 ring-[#2dd4bf]/50"
+                    />
+                  ) : (
+                    <ScanSearch className="h-4 w-4 shrink-0 text-[#2dd4bf]" />
+                  )}
                   <span>{ocrResult.headline}</span>
                 </div>
                 <button
@@ -409,12 +417,15 @@ export function OverlayHudView({
                   {ocrResult.matchedItems.map((item) => (
                     <span
                       key={item.id}
-                      className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono-num text-[11px] ${
+                      className={`inline-flex items-center gap-1.5 rounded-md border px-1.5 py-0.5 font-mono-num text-[11px] ${
                         item.isAntique
                           ? 'border-[#e2b154]/60 bg-[#e2b154]/20 font-semibold text-[#ffe29a]'
                           : 'border-white/15 bg-white/5 text-[#e6dff0]'
                       }`}
                     >
+                      {item.imgUrl && (
+                        <img src={item.imgUrl} alt="" className="h-4 w-6 rounded-sm object-cover" />
+                      )}
                       <span>{item.name}</span>
                       <span className="text-[#b3a8bf]">{item.cost}g</span>
                     </span>
@@ -427,14 +438,19 @@ export function OverlayHudView({
                   {ocrResult.matchedSouvenirs.map((s) => (
                     <li
                       key={s.souvenir.id}
-                      className={`flex items-center justify-between rounded-md px-2 py-1 ${
+                      className={`flex items-center justify-between gap-2 rounded-md px-2 py-1 ${
                         s.rank === 1 ? 'bg-[#2dd4bf]/20 font-semibold text-[#fff6e5]' : 'bg-white/5 text-[#b3a8bf]'
                       }`}
                     >
-                      <span>
-                        #{s.rank} {s.souvenir.name}
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        {s.souvenir.imgUrl && (
+                          <img src={s.souvenir.imgUrl} alt="" className="h-5 w-5 shrink-0 rounded object-cover" />
+                        )}
+                        <span className="truncate">
+                          #{s.rank} {s.souvenir.name}
+                        </span>
                       </span>
-                      <span className="font-mono-num text-[#7cf3e2]">{s.poolTag}</span>
+                      <span className="shrink-0 font-mono-num text-[#7cf3e2]">{s.poolTag}</span>
                     </li>
                   ))}
                 </ul>
@@ -445,11 +461,16 @@ export function OverlayHudView({
                   {ocrResult.matchedAugments.map((a) => (
                     <li
                       key={a.augment.id}
-                      className={`rounded-md px-2 py-1 ${
+                      className={`flex items-center gap-1.5 rounded-md px-2 py-1 ${
                         a.rank === 1 ? 'bg-[#e2b154]/20 font-semibold text-[#fff6e5]' : 'bg-white/5 text-[#b3a8bf]'
                       }`}
                     >
-                      #{a.rank} {a.title}
+                      {a.augment.imgUrl && (
+                        <img src={a.augment.imgUrl} alt="" className="h-5 w-5 shrink-0 rounded object-cover" />
+                      )}
+                      <span className="truncate">
+                        #{a.rank} {a.title}
+                      </span>
                     </li>
                   ))}
                 </ul>
@@ -474,8 +495,19 @@ export function OverlayHudView({
                   </button>
                 )}
               </div>
-              <div className="mt-1.5 text-xs font-bold text-[#fff6e5]">{plan.stepsNow[0].title}</div>
-              <p className="mt-0.5 text-[11px] leading-snug text-[#cfc6da]">{plan.stepsNow[0].detail}</p>
+              <div className="mt-1.5 flex items-start gap-2.5">
+                {plan.stepsNow[0].imgUrl && (
+                  <img
+                    src={plan.stepsNow[0].imgUrl}
+                    alt=""
+                    className="h-8 w-11 shrink-0 rounded-md object-cover ring-1 ring-[#e2b154]/45"
+                  />
+                )}
+                <div className="min-w-0 flex-1">
+                  <div className="text-xs font-bold text-[#fff6e5]">{plan.stepsNow[0].title}</div>
+                  <p className="mt-0.5 text-[11px] leading-snug text-[#cfc6da]">{plan.stepsNow[0].detail}</p>
+                </div>
+              </div>
 
               {showMoreSteps && (
                 <div className="mt-2 space-y-1.5 border-t border-white/10 pt-2">
@@ -495,15 +527,33 @@ export function OverlayHudView({
           {plan.primaryAntique && (
             <div className="rounded-xl border border-white/10 bg-[#16111e] px-3 py-2 text-xs">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold text-[#ffe29a]">Chase: {plan.primaryAntique.item.name}</span>
-                <span className="font-mono-num text-[11px] font-bold text-[#2dd4bf]">
+                <span className="flex min-w-0 items-center gap-2 font-semibold text-[#ffe29a]">
+                  {plan.primaryAntique.item.imgUrl && (
+                    <img
+                      src={plan.primaryAntique.item.imgUrl}
+                      alt={plan.primaryAntique.item.name}
+                      className="h-6 w-8 shrink-0 rounded object-cover ring-1 ring-[#e2b154]/50"
+                    />
+                  )}
+                  <span className="truncate">Chase: {plan.primaryAntique.item.name}</span>
+                </span>
+                <span className="shrink-0 font-mono-num text-[11px] font-bold text-[#2dd4bf]">
                   {plan.primaryAntique.normalChancePct}% → {plan.primaryAntique.baitChancePct}%
                 </span>
               </div>
               {plan.primaryAntique.baitComponent && (
-                <div className="mt-0.5 text-[11px] text-[#d6cde0]">
-                  Buy bait: <strong>{plan.primaryAntique.baitComponent.name}</strong> (
-                  {plan.primaryAntique.baitComponent.cost}g) · Rd {plan.primaryAntique.unlockRound}+
+                <div className="mt-1.5 flex items-center gap-1.5 text-[11px] text-[#d6cde0]">
+                  {plan.primaryAntique.baitComponent.imgUrl && (
+                    <img
+                      src={plan.primaryAntique.baitComponent.imgUrl}
+                      alt={plan.primaryAntique.baitComponent.name}
+                      className="h-4 w-6 shrink-0 rounded-sm object-cover ring-1 ring-[#2dd4bf]/45"
+                    />
+                  )}
+                  <span>
+                    Buy bait: <strong>{plan.primaryAntique.baitComponent.name}</strong> (
+                    {plan.primaryAntique.baitComponent.cost}g) · Rd {plan.primaryAntique.unlockRound}+
+                  </span>
                 </div>
               )}
             </div>
@@ -550,9 +600,12 @@ export function OverlayHudView({
                         type="button"
                         aria-pressed={active}
                         onClick={() => setSelectedNpcId(active ? null : e.npc.id)}
-                        className={`rounded-md border px-2 py-1 font-medium transition ${colorCls}`}
+                        className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-1 font-medium transition ${colorCls}`}
                       >
-                        {e.npc.name}
+                        {e.npc.imgUrl && (
+                          <img src={e.npc.imgUrl} alt="" className="h-4 w-5 shrink-0 rounded-sm object-cover" />
+                        )}
+                        <span>{e.npc.name}</span>
                       </button>
                     );
                   })}
@@ -560,7 +613,7 @@ export function OverlayHudView({
 
                 {selectedNpc && (
                   <div
-                    className={`mt-2 rounded-lg border px-2.5 py-2 text-xs ${
+                    className={`mt-2 flex items-start gap-2 rounded-lg border px-2.5 py-2 text-xs ${
                       selectedNpc.verdict === 'SKIP'
                         ? 'border-[#f43f5e]/50 bg-[#f43f5e]/15 text-[#ffe4e6]'
                         : selectedNpc.verdict === 'TAKE'
@@ -568,10 +621,19 @@ export function OverlayHudView({
                           : 'border-[#e2b154]/50 bg-[#e2b154]/15 text-[#fff6e5]'
                     }`}
                   >
-                    <div className="font-bold">
-                      {selectedNpc.npc.name}: {getNpcShortAction(selectedNpc)}
+                    {selectedNpc.npc.imgUrl && (
+                      <img
+                        src={selectedNpc.npc.imgUrl}
+                        alt={selectedNpc.npc.name}
+                        className="h-8 w-11 shrink-0 rounded object-cover ring-1 ring-white/25"
+                      />
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <div className="font-bold">
+                        {selectedNpc.npc.name}: {getNpcShortAction(selectedNpc)}
+                      </div>
+                      <p className="mt-0.5 text-[11px] opacity-90">{selectedNpc.headline}</p>
                     </div>
-                    <p className="mt-0.5 text-[11px] opacity-90">{selectedNpc.headline}</p>
                   </div>
                 )}
               </>

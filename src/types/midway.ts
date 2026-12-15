@@ -72,6 +72,7 @@ export interface SouvenirEntry {
   id: string;
   name: string;
   description: string;
+  imgUrl: string | null;
   heroInternalName: string | null;
   restriction: string | null;
   activatable: boolean;
@@ -85,6 +86,7 @@ export interface AugmentEntry {
   id: string;
   name: string;
   description: string;
+  imgUrl: string | null;
   category: 'hero' | 'general' | 'souvenir' | 'event_npc';
   heroInternalName: string | null;
   souvenirId: string | null;
@@ -193,6 +195,7 @@ export interface EventNpcEntry {
   internalId: string;
   name: string;
   subtitle: string;
+  imgUrl: string | null;
   spawnType: 'vip_objective' | 'scheduled_group' | 'scheduled_guaranteed' | 'secret' | 'boss_reward';
   spawnChancePct: number;
   spawnRounds: number[];

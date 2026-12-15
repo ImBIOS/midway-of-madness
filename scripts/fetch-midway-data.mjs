@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { enrichDatasetImages, resolveItemImageUrl, resolveNpcImageUrl } from './resolve-images.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -426,6 +427,7 @@ async function main() {
     dcEnglishRaw,
     odHeroes,
     odItems,
+    odAbilities,
   ] = await Promise.all([
     fetchWithRetry('https://api.github.com/repos/SteamDatabase/GameTracking-Dota2/commits?per_page=1', {
       json: true,
@@ -444,6 +446,7 @@ async function main() {
     fetchWithRetry(`${VALVE_RAW}game/dota/pak01_dir/resource/localization/dark_carnival_game_mode_english.txt`),
     fetchWithRetry('https://api.opendota.com/api/constants/heroes', { json: true }),
     fetchWithRetry('https://api.opendota.com/api/constants/items', { json: true }),
+    fetchWithRetry('https://api.opendota.com/api/constants/abilities', { json: true }),
   ]);
 
   const latestCommit = Array.isArray(commits) && commits[0] ? commits[0] : null;
@@ -1023,7 +1026,7 @@ async function main() {
       name: formatTooltipText(rawName, values),
       description: formatTooltipText(rawDesc, values) || (isAntique ? synthesizeItemDescription(values) : ''),
       cost,
-      imgUrl: od?.img ? `${STEAM_CDN}${od.img.split('?')[0]}` : null,
+      imgUrl: resolveItemImageUrl(id, od?.img ?? null, custom?.AbilityTextureName ?? null),
       isAntique,
       excludeInCraftables: String(custom?.ExcludeInCraftables) === '1',
       recipes: customRecipes,
@@ -1332,6 +1335,7 @@ async function main() {
       internalId: bp.internalId,
       name,
       subtitle,
+      imgUrl: resolveNpcImageUrl(bp.id),
       spawnType: bp.spawnType,
       spawnChancePct,
       spawnRounds,
@@ -1429,6 +1433,8 @@ async function main() {
     blessings,
     recentChanges,
   };
+
+  enrichDatasetImages(dataset, odAbilities);
 
   console.log('[5/5] Writing atomically and verifying output...');
   await fs.mkdir(path.dirname(OUTPUT_PATH), { recursive: true });

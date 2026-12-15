@@ -278,7 +278,13 @@ export function ShopAdvisorView({
                           : 'border-white/10 bg-white/[0.03] text-[#d6cde0] hover:border-[#e2b154]/40'
                       }`}
                     >
-                      {active ? <CheckCircle2 className="h-3.5 w-3.5 text-[#e2b154]" /> : <Plus className="h-3.5 w-3.5 opacity-70" />}
+                      {it.imgUrl ? (
+                        <img src={it.imgUrl} alt="" className="h-4 w-6 rounded-sm object-cover" />
+                      ) : active ? (
+                        <CheckCircle2 className="h-3.5 w-3.5 text-[#e2b154]" />
+                      ) : (
+                        <Plus className="h-3.5 w-3.5 opacity-70" />
+                      )}
                       <span>{it.name}</span>
                       <span className="font-mono-num text-[11px] text-[#b3a8bf]">{it.cost}g</span>
                     </button>
@@ -469,6 +475,7 @@ export function ShopAdvisorView({
                               : 'border-white/10 bg-white/[0.03] text-[#b3a8bf] hover:text-[#f3ece1]'
                         }`}
                       >
+                        {it.imgUrl && <img src={it.imgUrl} alt="" className="h-4 w-6 rounded-sm object-cover" />}
                         <span>{it.name}</span>
                         {active && <X className="h-3 w-3" />}
                       </button>
@@ -618,9 +625,13 @@ export function ShopAdvisorView({
                 {report.targetOdds.map((t) => (
                   <div key={t.item.id} className="rounded-xl border border-white/10 bg-[#110d17] p-3.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2.5">
                         {t.item.imgUrl && (
-                          <img src={t.item.imgUrl} alt="" className="h-6 w-8 rounded object-cover" />
+                          <img
+                            src={t.item.imgUrl}
+                            alt={t.item.name}
+                            className="h-9 w-12 shrink-0 rounded-md object-cover ring-1 ring-[#e2b154]/45"
+                          />
                         )}
                         <div>
                           <div className="flex flex-wrap items-center gap-2">
@@ -695,11 +706,17 @@ export function ShopAdvisorView({
                   {report.heroLtoUpgrades.map(({ baseItem, upgradedItem }) => (
                     <li
                       key={baseItem.id}
-                      className="flex items-center justify-between rounded-lg border border-[#e2b154]/20 bg-[#120e18] px-2.5 py-2"
+                      className="flex items-center justify-between gap-2 rounded-lg border border-[#e2b154]/20 bg-[#120e18] px-2.5 py-2"
                     >
-                      <span className="text-[#b3a8bf]">{baseItem.name}</span>
-                      <ArrowRight className="h-3.5 w-3.5 text-[#e2b154]" />
-                      <span className="font-semibold text-[#2dd4bf]">{upgradedItem.name}</span>
+                      <span className="flex min-w-0 items-center gap-1.5 text-[#b3a8bf]">
+                        {baseItem.imgUrl && <img src={baseItem.imgUrl} alt="" className="h-4 w-6 shrink-0 rounded-sm object-cover" />}
+                        <span className="truncate">{baseItem.name}</span>
+                      </span>
+                      <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#e2b154]" />
+                      <span className="flex min-w-0 items-center gap-1.5 font-semibold text-[#2dd4bf]">
+                        {upgradedItem.imgUrl && <img src={upgradedItem.imgUrl} alt="" className="h-4 w-6 shrink-0 rounded-sm object-cover" />}
+                        <span className="truncate">{upgradedItem.name}</span>
+                      </span>
                     </li>
                   ))}
                 </ul>

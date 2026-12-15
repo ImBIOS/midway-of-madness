@@ -131,26 +131,36 @@ export function ItemsAntiquesView({ dataset, activeHero, trackedTargets, onTrack
                     return (
                       <article key={plan.item.id} className="carnival-panel rounded-2xl p-4">
                         <div className="flex items-start justify-between gap-2">
-                          <div>
-                            <div className="flex flex-wrap items-center gap-2">
-                              <h4 className="text-base font-bold text-[#f3ece1]">{plan.item.name}</h4>
-                              <span className="rounded bg-[#e2b154]/20 px-1.5 py-0.5 font-mono-num text-[11px] font-semibold text-[#e2b154]">
-                                {plan.item.cost.toLocaleString()}g
-                              </span>
-                              <span className="rounded bg-white/10 px-1.5 py-0.5 font-mono-num text-[11px] text-[#d6cde0]">
-                                Unlocks Rd {plan.earliestRound}
-                              </span>
-                            </div>
-                            <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]">
-                              {plan.requiresShopRecipe ? (
-                                <span className="rounded border border-[#f43f5e]/40 bg-[#f43f5e]/10 px-1.5 py-0.5 font-mono-num text-[#fda4af]">
-                                  Shop Recipe Req (8x boost when parts owned)
+                          <div className="flex min-w-0 flex-1 items-start gap-3">
+                            {plan.item.imgUrl && (
+                              <img
+                                src={plan.item.imgUrl}
+                                alt={plan.item.name}
+                                className="h-11 w-[60px] shrink-0 rounded-lg object-cover ring-1 ring-[#e2b154]/50"
+                                loading="lazy"
+                              />
+                            )}
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <h4 className="text-base font-bold text-[#f3ece1]">{plan.item.name}</h4>
+                                <span className="rounded bg-[#e2b154]/20 px-1.5 py-0.5 font-mono-num text-[11px] font-semibold text-[#e2b154]">
+                                  {plan.item.cost.toLocaleString()}g
                                 </span>
-                              ) : (
-                                <span className="rounded border border-[#2dd4bf]/40 bg-[#2dd4bf]/10 px-1.5 py-0.5 font-mono-num text-[#5eead4]">
-                                  Auto-Craftable From Inventory
+                                <span className="rounded bg-white/10 px-1.5 py-0.5 font-mono-num text-[11px] text-[#d6cde0]">
+                                  Unlocks Rd {plan.earliestRound}
                                 </span>
-                              )}
+                              </div>
+                              <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]">
+                                {plan.requiresShopRecipe ? (
+                                  <span className="rounded border border-[#f43f5e]/40 bg-[#f43f5e]/10 px-1.5 py-0.5 font-mono-num text-[#fda4af]">
+                                    Shop Recipe Req (8x boost when parts owned)
+                                  </span>
+                                ) : (
+                                  <span className="rounded border border-[#2dd4bf]/40 bg-[#2dd4bf]/10 px-1.5 py-0.5 font-mono-num text-[#5eead4]">
+                                    Auto-Craftable From Inventory
+                                  </span>
+                                )}
+                              </div>
                             </div>
                           </div>
 
@@ -268,12 +278,22 @@ export function ItemsAntiquesView({ dataset, activeHero, trackedTargets, onTrack
                 className={`rounded-2xl p-4 ${heroCanBuild ? 'carnival-panel-gold' : 'carnival-panel opacity-85'}`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h4 className="text-base font-bold text-[#f3ece1]">{item.name}</h4>
-                    <span className="font-mono-num text-xs text-[#e2b154]">{item.cost.toLocaleString()}g</span>
-                    <span className="rounded bg-white/10 px-1.5 py-0.5 font-mono-num text-[11px] text-[#b3a8bf]">
-                      {item.eligibleHeroes.length}/31 heroes
-                    </span>
+                  <div className="flex min-w-0 flex-1 items-center gap-3">
+                    {item.imgUrl && (
+                      <img
+                        src={item.imgUrl}
+                        alt={item.name}
+                        className="h-10 w-14 shrink-0 rounded-lg object-cover ring-1 ring-[#e2b154]/45"
+                        loading="lazy"
+                      />
+                    )}
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h4 className="text-base font-bold text-[#f3ece1]">{item.name}</h4>
+                      <span className="font-mono-num text-xs text-[#e2b154]">{item.cost.toLocaleString()}g</span>
+                      <span className="rounded bg-white/10 px-1.5 py-0.5 font-mono-num text-[11px] text-[#b3a8bf]">
+                        {item.eligibleHeroes.length}/31 heroes
+                      </span>
+                    </div>
                   </div>
                   {heroCanBuild ? (
                     <span className="rounded-md bg-[#2dd4bf]/15 px-2 py-0.5 font-mono-num text-[11px] font-semibold text-[#5eead4]">

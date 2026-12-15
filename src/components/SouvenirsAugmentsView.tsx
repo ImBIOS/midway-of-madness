@@ -182,20 +182,32 @@ export function SouvenirsAugmentsView({ dataset, activeHero, subtab: controlledS
                         .filter((a): a is NonNullable<typeof a> => Boolean(a));
                       return (
                         <article key={s.id} className="carnival-panel rounded-2xl p-4">
-                          <div className="flex items-start justify-between gap-2">
-                            <h4 className="text-sm font-bold text-[#f3ece1]">{s.name}</h4>
-                            <div className="flex items-center gap-1.5 font-mono-num text-[11px]">
-                              {s.activatable && (
-                                <span className="rounded bg-[#2dd4bf]/15 px-1.5 py-0.5 text-[#5eead4]">ACTIVE</span>
-                              )}
-                              {s.cost > 0 && (
-                                <span className="rounded bg-[#e2b154]/15 px-1.5 py-0.5 text-[#e2b154]">{s.cost}g</span>
-                              )}
+                          <div className="flex items-start gap-3">
+                            {s.imgUrl && (
+                              <img
+                                src={s.imgUrl}
+                                alt={s.name}
+                                className="h-11 w-11 shrink-0 rounded-xl object-cover ring-1 ring-[#e2b154]/45"
+                                loading="lazy"
+                              />
+                            )}
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-start justify-between gap-2">
+                                <h4 className="text-sm font-bold text-[#f3ece1]">{s.name}</h4>
+                                <div className="flex items-center gap-1.5 font-mono-num text-[11px]">
+                                  {s.activatable && (
+                                    <span className="rounded bg-[#2dd4bf]/15 px-1.5 py-0.5 text-[#5eead4]">ACTIVE</span>
+                                  )}
+                                  {s.cost > 0 && (
+                                    <span className="rounded bg-[#e2b154]/15 px-1.5 py-0.5 text-[#e2b154]">{s.cost}g</span>
+                                  )}
+                                </div>
+                              </div>
+                              <p className="mt-1.5 text-xs leading-relaxed text-[#cfc6da]">
+                                {cleanTooltipCopy(s.description)}
+                              </p>
                             </div>
                           </div>
-                          <p className="mt-1.5 text-xs leading-relaxed text-[#cfc6da]">
-                            {cleanTooltipCopy(s.description)}
-                          </p>
                           {linkedAugs.length > 0 && (
                             <div className="mt-3 space-y-1 border-t border-white/10 pt-2.5">
                               <div className="font-mono-num text-[11px] uppercase tracking-wider text-[#e2b154]">
@@ -247,20 +259,30 @@ export function SouvenirsAugmentsView({ dataset, activeHero, subtab: controlledS
                 </h3>
                 <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
                   {filteredHeroAugments.map((aug) => (
-                    <div key={aug.id} className="carnival-panel rounded-xl p-3.5">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="text-xs font-bold text-[#f3ece1]">
-                          {formatAugmentTitle(aug.name, activeHero.name)}
+                    <div key={aug.id} className="carnival-panel flex items-start gap-2.5 rounded-xl p-3.5">
+                      {aug.imgUrl && (
+                        <img
+                          src={aug.imgUrl}
+                          alt=""
+                          className="h-9 w-9 shrink-0 rounded-lg object-cover ring-1 ring-[#e2b154]/45"
+                          loading="lazy"
+                        />
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="text-xs font-bold text-[#f3ece1]">
+                            {formatAugmentTitle(aug.name, activeHero.name)}
+                          </div>
+                          {aug.isEldritchCapable && (
+                            <span className="inline-flex shrink-0 items-center gap-1 rounded bg-[#f43f5e]/15 px-1.5 py-0.5 font-mono-num text-[11px] text-[#fda4af]">
+                              <ShieldAlert className="h-3 w-3" /> Eldritch
+                            </span>
+                          )}
                         </div>
-                        {aug.isEldritchCapable && (
-                          <span className="inline-flex shrink-0 items-center gap-1 rounded bg-[#f43f5e]/15 px-1.5 py-0.5 font-mono-num text-[11px] text-[#fda4af]">
-                            <ShieldAlert className="h-3 w-3" /> Eldritch
-                          </span>
-                        )}
+                        <p className="mt-1 text-[11px] leading-relaxed text-[#cfc6da]">
+                          {formatAugmentDescription(aug.description, aug.values, aug.supportAbility, activeHero.name)}
+                        </p>
                       </div>
-                      <p className="mt-1 text-[11px] leading-relaxed text-[#cfc6da]">
-                        {formatAugmentDescription(aug.description, aug.values, aug.supportAbility, activeHero.name)}
-                      </p>
                     </div>
                   ))}
                 </div>
@@ -274,18 +296,28 @@ export function SouvenirsAugmentsView({ dataset, activeHero, subtab: controlledS
                 </h3>
                 <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
                   {filteredSouvenirAugments.map((aug) => (
-                    <div key={aug.id} className="carnival-panel rounded-xl p-3.5">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="text-xs font-bold text-[#f3ece1]">{formatAugmentTitle(aug.name)}</div>
-                        {aug.isEldritchCapable && (
-                          <span className="inline-flex shrink-0 items-center gap-1 rounded bg-[#f43f5e]/15 px-1.5 py-0.5 font-mono-num text-[11px] text-[#fda4af]">
-                            <ShieldAlert className="h-3 w-3" /> Eldritch
-                          </span>
-                        )}
+                    <div key={aug.id} className="carnival-panel flex items-start gap-2.5 rounded-xl p-3.5">
+                      {aug.imgUrl && (
+                        <img
+                          src={aug.imgUrl}
+                          alt=""
+                          className="h-9 w-9 shrink-0 rounded-lg object-cover ring-1 ring-[#f5ce7a]/45"
+                          loading="lazy"
+                        />
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="text-xs font-bold text-[#f3ece1]">{formatAugmentTitle(aug.name)}</div>
+                          {aug.isEldritchCapable && (
+                            <span className="inline-flex shrink-0 items-center gap-1 rounded bg-[#f43f5e]/15 px-1.5 py-0.5 font-mono-num text-[11px] text-[#fda4af]">
+                              <ShieldAlert className="h-3 w-3" /> Eldritch
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-1 text-[11px] leading-relaxed text-[#cfc6da]">
+                          {formatAugmentDescription(aug.description, aug.values, aug.supportAbility)}
+                        </p>
                       </div>
-                      <p className="mt-1 text-[11px] leading-relaxed text-[#cfc6da]">
-                        {formatAugmentDescription(aug.description, aug.values, aug.supportAbility)}
-                      </p>
                     </div>
                   ))}
                 </div>
@@ -299,11 +331,21 @@ export function SouvenirsAugmentsView({ dataset, activeHero, subtab: controlledS
                 </h3>
                 <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
                   {filteredGeneralAugments.map((aug) => (
-                    <div key={aug.id} className="carnival-panel rounded-xl p-3">
-                      <div className="text-xs font-semibold text-[#f3ece1]">{formatAugmentTitle(aug.name)}</div>
-                      <p className="mt-1 text-[11px] text-[#b3a8bf]">
-                        {formatAugmentDescription(aug.description, aug.values, aug.supportAbility)}
-                      </p>
+                    <div key={aug.id} className="carnival-panel flex items-start gap-2.5 rounded-xl p-3">
+                      {aug.imgUrl && (
+                        <img
+                          src={aug.imgUrl}
+                          alt=""
+                          className="h-8 w-10 shrink-0 rounded-md object-cover ring-1 ring-[#2dd4bf]/35"
+                          loading="lazy"
+                        />
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <div className="text-xs font-semibold text-[#f3ece1]">{formatAugmentTitle(aug.name)}</div>
+                        <p className="mt-1 text-[11px] text-[#b3a8bf]">
+                          {formatAugmentDescription(aug.description, aug.values, aug.supportAbility)}
+                        </p>
+                      </div>
                     </div>
                   ))}
                 </div>

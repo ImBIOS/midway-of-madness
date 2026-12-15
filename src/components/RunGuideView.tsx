@@ -205,8 +205,16 @@ export function RunGuideView({
         {ocrResult && (
           <div className="mt-3 rounded-xl border border-[#2dd4bf]/55 bg-[#102024] p-3.5">
             <div className="flex items-start justify-between gap-2">
-              <div className="flex items-center gap-2 text-sm font-bold text-[#7cf3e2]">
-                <ScanSearch className="h-4 w-4 shrink-0 text-[#2dd4bf]" />
+              <div className="flex items-center gap-2.5 text-sm font-bold text-[#7cf3e2]">
+                {ocrResult.matchedNpc?.npc.imgUrl ? (
+                  <img
+                    src={ocrResult.matchedNpc.npc.imgUrl}
+                    alt={ocrResult.matchedNpc.npc.name}
+                    className="h-8 w-11 shrink-0 rounded object-cover ring-1 ring-[#2dd4bf]/50"
+                  />
+                ) : (
+                  <ScanSearch className="h-4 w-4 shrink-0 text-[#2dd4bf]" />
+                )}
                 <span>{ocrResult.headline}</span>
               </div>
               <button
@@ -219,6 +227,32 @@ export function RunGuideView({
               </button>
             </div>
             <p className="mt-1 text-sm font-medium text-[#fff6e5]">{ocrResult.recommendation}</p>
+            {ocrResult.matchedItems.length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {ocrResult.matchedItems.map((item) => (
+                  <span
+                    key={item.id}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-white/15 bg-white/5 px-2 py-0.5 text-xs text-[#f3ece1]"
+                  >
+                    {item.imgUrl && <img src={item.imgUrl} alt="" className="h-4 w-6 rounded-sm object-cover" />}
+                    <span>{item.name}</span>
+                  </span>
+                ))}
+              </div>
+            )}
+            {ocrResult.matchedSouvenirs.length > 0 && (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {ocrResult.matchedSouvenirs.map((s) => (
+                  <span
+                    key={s.souvenir.id}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-[#2dd4bf]/40 bg-[#2dd4bf]/10 px-2 py-0.5 text-xs text-[#e6fffb]"
+                  >
+                    {s.souvenir.imgUrl && <img src={s.souvenir.imgUrl} alt="" className="h-5 w-5 rounded object-cover" />}
+                    <span>#{s.rank} {s.souvenir.name}</span>
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
         )}
       </section>
@@ -247,9 +281,17 @@ export function RunGuideView({
                   key={step.id}
                   className="flex items-start gap-3 rounded-xl border border-white/10 bg-[#120e18]/90 p-3.5"
                 >
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/10 font-mono-num text-xs font-bold text-[#fff6e5]">
-                    {idx + 1}
-                  </span>
+                  {step.imgUrl ? (
+                    <img
+                      src={step.imgUrl}
+                      alt=""
+                      className="h-9 w-12 shrink-0 rounded-lg object-cover ring-1 ring-[#e2b154]/45"
+                    />
+                  ) : (
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/10 font-mono-num text-xs font-bold text-[#fff6e5]">
+                      {idx + 1}
+                    </span>
+                  )}
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span
@@ -312,9 +354,15 @@ export function RunGuideView({
                       type="button"
                       aria-pressed={active}
                       onClick={() => setPickedNpcId(e.npc.id)}
-                      className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${cls}`}
+                      className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border px-2 py-1 text-xs font-semibold transition ${cls}`}
                     >
-                      {e.verdict === 'TAKE' ? (
+                      {e.npc.imgUrl ? (
+                        <img
+                          src={e.npc.imgUrl}
+                          alt=""
+                          className="h-5 w-7 shrink-0 rounded object-cover ring-1 ring-white/20"
+                        />
+                      ) : e.verdict === 'TAKE' ? (
                         <CheckCircle2 className="h-3.5 w-3.5" />
                       ) : e.verdict === 'SKIP' ? (
                         <XCircle className="h-3.5 w-3.5" />
@@ -329,7 +377,7 @@ export function RunGuideView({
 
               {selectedNpc && (
                 <div
-                  className={`mt-3 rounded-xl border p-3.5 ${
+                  className={`mt-3 flex items-start gap-3 rounded-xl border p-3.5 ${
                     selectedNpc.verdict === 'SKIP'
                       ? 'border-[#f43f5e]/50 bg-[#f43f5e]/12'
                       : selectedNpc.verdict === 'TAKE'
@@ -337,13 +385,22 @@ export function RunGuideView({
                         : 'border-[#e2b154]/50 bg-[#e2b154]/12'
                   }`}
                 >
-                  <div className="font-mono-num text-[11px] font-bold uppercase tracking-wider opacity-85">
-                    {selectedNpc.npc.name} · {selectedNpc.verdict.replace('_', ' ')}
+                  {selectedNpc.npc.imgUrl && (
+                    <img
+                      src={selectedNpc.npc.imgUrl}
+                      alt={selectedNpc.npc.name}
+                      className="h-11 w-[60px] shrink-0 rounded-lg object-cover ring-1 ring-white/25"
+                    />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="font-mono-num text-[11px] font-bold uppercase tracking-wider opacity-85">
+                      {selectedNpc.npc.name} · {selectedNpc.verdict.replace('_', ' ')}
+                    </div>
+                    <div className="mt-1 text-base font-bold text-[#fff6e5]">
+                      {getNpcDirectAction(selectedNpc)}
+                    </div>
+                    <p className="mt-1 text-xs leading-relaxed text-[#e6dff0]">{selectedNpc.headline}</p>
                   </div>
-                  <div className="mt-1 text-base font-bold text-[#fff6e5]">
-                    {getNpcDirectAction(selectedNpc)}
-                  </div>
-                  <p className="mt-1 text-xs leading-relaxed text-[#e6dff0]">{selectedNpc.headline}</p>
                 </div>
               )}
             </>
@@ -370,21 +427,30 @@ export function RunGuideView({
           {plan.primaryAntique && (
             <div className="mt-3 rounded-xl border border-[#e2b154]/35 bg-[#120e18] p-4">
               <div className="flex flex-wrap items-start justify-between gap-2">
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h4 className="text-lg font-bold text-[#fff6e5]">{plan.primaryAntique.item.name}</h4>
-                    <span className="rounded bg-[#e2b154]/20 px-2 py-0.5 font-mono-num text-xs font-semibold text-[#e2b154]">
-                      {plan.primaryAntique.item.cost.toLocaleString()}g
-                    </span>
-                    <span className="rounded bg-white/10 px-2 py-0.5 font-mono-num text-[11px] text-[#d6cde0]">
-                      Rd {plan.primaryAntique.unlockRound}+
-                    </span>
-                  </div>
-                  {plan.primaryAntique.description && (
-                    <p className="mt-1.5 text-xs leading-relaxed text-[#cfc6da]">
-                      {plan.primaryAntique.description}
-                    </p>
+                <div className="flex min-w-0 flex-1 items-start gap-3">
+                  {plan.primaryAntique.item.imgUrl && (
+                    <img
+                      src={plan.primaryAntique.item.imgUrl}
+                      alt={plan.primaryAntique.item.name}
+                      className="h-11 w-[60px] shrink-0 rounded-lg object-cover ring-2 ring-[#e2b154]/55"
+                    />
                   )}
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h4 className="text-lg font-bold text-[#fff6e5]">{plan.primaryAntique.item.name}</h4>
+                      <span className="rounded bg-[#e2b154]/20 px-2 py-0.5 font-mono-num text-xs font-semibold text-[#e2b154]">
+                        {plan.primaryAntique.item.cost.toLocaleString()}g
+                      </span>
+                      <span className="rounded bg-white/10 px-2 py-0.5 font-mono-num text-[11px] text-[#d6cde0]">
+                        Rd {plan.primaryAntique.unlockRound}+
+                      </span>
+                    </div>
+                    {plan.primaryAntique.description && (
+                      <p className="mt-1.5 text-xs leading-relaxed text-[#cfc6da]">
+                        {plan.primaryAntique.description}
+                      </p>
+                    )}
+                  </div>
                 </div>
 
                 <button
@@ -401,7 +467,15 @@ export function RunGuideView({
                 <div className="mt-3 rounded-xl border border-[#2dd4bf]/35 bg-[#2dd4bf]/[0.08] p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2 text-xs font-bold text-[#7cf3e2]">
-                      <Sparkles className="h-4 w-4 shrink-0 text-[#2dd4bf]" />
+                      {plan.primaryAntique.baitComponent.imgUrl ? (
+                        <img
+                          src={plan.primaryAntique.baitComponent.imgUrl}
+                          alt={plan.primaryAntique.baitComponent.name}
+                          className="h-7 w-10 shrink-0 rounded-md object-cover ring-1 ring-[#2dd4bf]/55"
+                        />
+                      ) : (
+                        <Sparkles className="h-4 w-4 shrink-0 text-[#2dd4bf]" />
+                      )}
                       <span>
                         Buy {plan.primaryAntique.baitComponent.name} ({plan.primaryAntique.baitComponent.cost}g) first
                       </span>
@@ -481,12 +555,22 @@ export function RunGuideView({
           </div>
           <div className="mt-3 space-y-2">
             {plan.topSouvenirs.map(({ souvenir, summary, linkedCount }) => (
-              <div key={souvenir.id} className="rounded-xl border border-white/10 bg-[#120e18] p-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-[#f3ece1]">{souvenir.name}</span>
-                  <span className="font-mono-num text-[11px] text-[#2dd4bf]">{linkedCount} augments</span>
+              <div key={souvenir.id} className="flex items-start gap-3 rounded-xl border border-white/10 bg-[#120e18] p-3">
+                {souvenir.imgUrl && (
+                  <img
+                    src={souvenir.imgUrl}
+                    alt={souvenir.name}
+                    className="h-10 w-10 shrink-0 rounded-lg object-cover ring-1 ring-[#e2b154]/45"
+                    loading="lazy"
+                  />
+                )}
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-[#f3ece1]">{souvenir.name}</span>
+                    <span className="font-mono-num text-[11px] text-[#2dd4bf]">{linkedCount} augments</span>
+                  </div>
+                  <p className="mt-1 text-xs leading-relaxed text-[#b3a8bf]">{summary}</p>
                 </div>
-                <p className="mt-1 text-xs leading-relaxed text-[#b3a8bf]">{summary}</p>
               </div>
             ))}
           </div>
@@ -508,14 +592,24 @@ export function RunGuideView({
           </div>
           <div className="mt-3 space-y-2">
             {plan.topAugments.map((aug) => (
-              <div key={aug.id} className="rounded-xl border border-white/10 bg-[#120e18] p-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-[#f3ece1]">{aug.title}</span>
-                  <span className="rounded bg-[#e2b154]/15 px-2 py-0.5 font-mono-num text-[11px] text-[#e2b154]">
-                    {aug.tag}
-                  </span>
+              <div key={aug.id} className="flex items-start gap-3 rounded-xl border border-white/10 bg-[#120e18] p-3">
+                {aug.imgUrl && (
+                  <img
+                    src={aug.imgUrl}
+                    alt=""
+                    className="h-10 w-10 shrink-0 rounded-lg object-cover ring-1 ring-[#2dd4bf]/45"
+                    loading="lazy"
+                  />
+                )}
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-[#f3ece1]">{aug.title}</span>
+                    <span className="rounded bg-[#e2b154]/15 px-2 py-0.5 font-mono-num text-[11px] text-[#e2b154]">
+                      {aug.tag}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs leading-relaxed text-[#b3a8bf]">{aug.detail}</p>
                 </div>
-                <p className="mt-1 text-xs leading-relaxed text-[#b3a8bf]">{aug.detail}</p>
               </div>
             ))}
           </div>

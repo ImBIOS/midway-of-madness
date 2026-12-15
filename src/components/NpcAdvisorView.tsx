@@ -166,24 +166,33 @@ export function NpcAdvisorView({ dataset, ctx, activeHero }: Props) {
                 }`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-lg font-bold text-[#f3ece1]">{npc.name}</h3>
-                      <span className={`rounded-md border px-2 py-0.5 font-mono-num text-[11px] font-bold ${badge.cls}`}>
-                        {badge.label}
-                      </span>
-                      {canSpawnThisRound && (
-                        <span className="inline-flex items-center gap-1 rounded-md bg-[#2dd4bf]/15 px-1.5 py-0.5 font-mono-num text-[11px] text-[#5eead4]">
-                          <Sparkles className="h-3 w-3" /> R{ctx.round} ACTIVE
+                  <div className="flex min-w-0 flex-1 items-start gap-3">
+                    {npc.imgUrl && (
+                      <img
+                        src={npc.imgUrl}
+                        alt={npc.name}
+                        className="h-11 w-[60px] shrink-0 rounded-lg object-cover ring-1 ring-white/20"
+                      />
+                    )}
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="text-lg font-bold text-[#f3ece1]">{npc.name}</h3>
+                        <span className={`rounded-md border px-2 py-0.5 font-mono-num text-[11px] font-bold ${badge.cls}`}>
+                          {badge.label}
                         </span>
-                      )}
-                      {!unlockedAtDifficulty && (
-                        <span className="inline-flex items-center gap-1 rounded-md bg-white/10 px-1.5 py-0.5 font-mono-num text-[11px] text-[#b3a8bf]">
-                          <ShieldAlert className="h-3 w-3" /> Asc {npc.minAscensionLevel}+
-                        </span>
-                      )}
+                        {canSpawnThisRound && (
+                          <span className="inline-flex items-center gap-1 rounded-md bg-[#2dd4bf]/15 px-1.5 py-0.5 font-mono-num text-[11px] text-[#5eead4]">
+                            <Sparkles className="h-3 w-3" /> R{ctx.round} ACTIVE
+                          </span>
+                        )}
+                        {!unlockedAtDifficulty && (
+                          <span className="inline-flex items-center gap-1 rounded-md bg-white/10 px-1.5 py-0.5 font-mono-num text-[11px] text-[#b3a8bf]">
+                            <ShieldAlert className="h-3 w-3" /> Asc {npc.minAscensionLevel}+
+                          </span>
+                        )}
+                      </div>
+                      {npc.subtitle && <p className="mt-0.5 text-xs text-[#b3a8bf]">{npc.subtitle}</p>}
                     </div>
-                    {npc.subtitle && <p className="mt-0.5 text-xs text-[#b3a8bf]">{npc.subtitle}</p>}
                   </div>
 
                   <div className="text-right font-mono-num text-[11px] text-[#b3a8bf]">

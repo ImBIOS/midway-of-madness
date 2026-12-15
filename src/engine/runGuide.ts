@@ -18,6 +18,7 @@ export interface RoundActionStep {
   priority: StepPriority;
   title: string;
   detail: string;
+  imgUrl?: string | null;
 }
 
 export interface CoreItemPick {
@@ -42,6 +43,7 @@ export interface RecommendedAugment {
   title: string;
   detail: string;
   tag: string;
+  imgUrl: string | null;
 }
 
 export interface HeroRunGameplan {
@@ -188,7 +190,7 @@ function pickTopAugments(hero: HeroEntry, heroAugments: AugmentEntry[]): Recomme
     const count = seenAbility.get(ab) ?? 0;
     if (count >= 2) continue;
     seenAbility.set(ab, count + 1);
-    picked.push({ id: s.aug.id, title: s.title, detail: s.detail, tag: s.tag });
+    picked.push({ id: s.aug.id, title: s.title, detail: s.detail, tag: s.tag, imgUrl: s.aug.imgUrl });
     if (picked.length >= 4) break;
   }
   return picked;
@@ -263,11 +265,13 @@ export function buildHeroGameplan(
   }
 
   if (ctx.hasEldritchCurse && ctx.difficulty >= 2) {
+    const cleanserItem = dataset.items.find((i) => i.id === 'item_dark_carnival_socket_tool_cleanse');
     stepsNow.push({
       id: 'cleanse-curse',
       priority: 'DO_NOW',
       title: 'Cleanse your Eldritch Curse soon',
       detail: 'Grab an Augment Cleanser from Pogo or a -20% Limited-Time Shop offer before the Act boss.',
+      imgUrl: cleanserItem?.imgUrl ?? null,
     });
   }
 
@@ -279,6 +283,7 @@ export function buildHeroGameplan(
       detail: topSouvenirs[0]
         ? `Prioritize ${hero.name}'s Core Souvenirs like ${topSouvenirs.slice(0, 2).map((s) => s.souvenir.name).join(' or ')} so Souvenir Augments scale them all run.`
         : 'Pick a Core Souvenir early so Souvenir Augments can upgrade it throughout your run.',
+      imgUrl: topSouvenirs[0]?.souvenir.imgUrl ?? null,
     });
   } else if (actNumber === 1) {
     if (primaryAntique?.baitComponent) {
@@ -287,6 +292,7 @@ export function buildHeroGameplan(
         priority: 'BUY',
         title: `Buy ${primaryAntique.baitComponent.name} (${primaryAntique.baitComponent.cost}g) if offered`,
         detail: `Hold this 1 component in your inventory. Starting at Round ${primaryAntique.unlockRound}, it boosts ${primaryAntique.item.name} shop odds from ${primaryAntique.normalChancePct}% to ${primaryAntique.baitChancePct}%.`,
+        imgUrl: primaryAntique.baitComponent.imgUrl,
       });
     }
     stepsNow.push({
@@ -294,6 +300,7 @@ export function buildHeroGameplan(
       priority: 'BUY',
       title: 'Always buy Limited-Time Souvenirs (-20% off)',
       detail: 'Limited-Time Offers cannot be pinned and give extra Souvenir Augment slots for the rest of the run.',
+      imgUrl: topSouvenirs[0]?.souvenir.imgUrl ?? null,
     });
     stepsNow.push({
       id: 'act1-no-reroll',
@@ -311,6 +318,7 @@ export function buildHeroGameplan(
           detail: primaryAntique.baitComponent
             ? `Hold ${primaryAntique.baitComponent.name} (${primaryAntique.baitComponent.cost}g) to boost odds to ${primaryAntique.baitChancePct}%. If ${primaryAntique.item.name} shows up and you are short on gold, PIN it.`
             : `If ${primaryAntique.item.name} appears in your shop, buy it or PIN it so you do not lose it.`,
+          imgUrl: primaryAntique.item.imgUrl,
         });
       } else {
         stepsNow.push({
@@ -320,6 +328,7 @@ export function buildHeroGameplan(
           detail: primaryAntique.baitComponent
             ? `Pick up ${primaryAntique.baitComponent.name} (${primaryAntique.baitComponent.cost}g) before Round ${primaryAntique.unlockRound} and save gold so you can buy immediately.`
             : `Save gold until Round ${primaryAntique.unlockRound} when ${primaryAntique.item.name} enters the shop pool.`,
+          imgUrl: primaryAntique.item.imgUrl,
         });
       }
     }
@@ -360,6 +369,7 @@ export function buildHeroGameplan(
           ? `Finish ${primaryAntique.item.name} + late core items before Round 14`
           : 'Finish your final core items and stack defensive augments',
         detail: `Act 3 has the full ${roundCfg.shopMaxItemCost.toLocaleString()}g cap and highest Legendary Augment odds. Roll aggressively once you hold a component bait.`,
+        imgUrl: primaryAntique?.item.imgUrl ?? null,
       });
       stepsNow.push({
         id: 'act3-boss-prep',

@@ -85,6 +85,21 @@ async function main() {
   assert(/cogliacci|finale|final/i.test(data.rounds[14].name), `Round 14 mislabeled as "${data.rounds[14].name}"`);
   assert(Array.isArray(data.eventNpcs) && data.eventNpcs.length >= 14, `expected >= 14 eventNpcs, got ${data.eventNpcs?.length}`);
 
+  const publicDir = path.resolve(__dirname, '..', 'public');
+  const checkImg = async (label, url) => {
+    assert(typeof url === 'string' && url.trim().length > 0, `${label} is missing imgUrl`);
+    if (url.startsWith('./')) {
+      const localPath = path.join(publicDir, url.slice(2));
+      await fs.access(localPath).catch(() => {
+        throw new Error(`DATA VERIFICATION FAILED: ${label} local icon missing at ${localPath}`);
+      });
+    }
+  };
+  for (const it of data.items) await checkImg(`item ${it.id}`, it.imgUrl);
+  for (const s of data.souvenirs) await checkImg(`souvenir ${s.id}`, s.imgUrl);
+  for (const a of data.augments) await checkImg(`augment ${a.id}`, a.imgUrl);
+  for (const n of data.eventNpcs) await checkImg(`npc ${n.id}`, n.imgUrl);
+
   console.log(
     `VERIFIED: ${data.heroes.length} heroes | ${data.meta.totalRuns.toLocaleString()} runs | ` +
       `${antiques.length} antiques | ${data.items.length} items | ${data.souvenirs.length} souvenirs | ` +
