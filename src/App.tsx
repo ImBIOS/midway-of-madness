@@ -7,7 +7,10 @@ import {
   ExternalLink,
   Github,
   HelpCircle,
+  Layers,
   MessageSquarePlus,
+  Monitor,
+  Radio,
   RefreshCw,
   ShoppingBag,
   Sparkles,
@@ -18,12 +21,33 @@ import type { HeroEntry, MidwayDataset, RunContext, ShopItemEntry } from './type
 import type { ShopSituationInput } from './engine/shopAdvisor';
 import type { LiveLineupQueryResult } from './engine/liveOpenDota';
 import { buildHeroGameplan } from './engine/runGuide';
+import {
+  createSampleGsiPayload,
+  parseValveGsiPayload,
+  type ParsedGsiState,
+} from './engine/gsiParser';
+import { analyzeOcrScreenText, type OcrScanResult } from './engine/ocrMatcher';
+import { runLocalOcrOnImage } from './engine/ocrRunner';
+import {
+  captureGameScreen,
+  getDesktopGsiStatus,
+  installDesktopGsiConfig,
+  isTauriDesktop,
+  listenDesktopClickThrough,
+  listenDesktopGsi,
+  listenDesktopScanHotkey,
+  setDesktopClickThrough,
+  setDesktopOverlayCompact,
+  type DesktopGsiStatus,
+} from './bridge/desktopBridge';
 import { RunContextBar } from './components/RunContextBar';
 import { RunGuideView } from './components/RunGuideView';
 import { ShopAdvisorView } from './components/ShopAdvisorView';
 import { NpcAdvisorView } from './components/NpcAdvisorView';
 import { HeroDraftView } from './components/HeroDraftView';
 import { CodexView, type CodexSection } from './components/CodexView';
+import { OverlayHudView } from './components/OverlayHudView';
+import { DesktopModal } from './components/DesktopModal';
 import { HelpModal } from './components/HelpModal';
 
 type TabKey = 'draft' | 'guide' | 'shop' | 'npcs' | 'codex';
@@ -96,12 +120,19 @@ const TABS: Array<{
 
 const VALID_TAB_KEYS = new Set<TabKey>(TABS.map((t) => t.key));
 
-function readLocationState(): { tab: TabKey; codexSection: CodexSection } {
+function readLocationState(desktopDefaultHud: boolean): {
+  tab: TabKey;
+  codexSection: CodexSection;
+  hudMode: boolean;
+} {
   const raw = window.location.hash.replace(/^#/, '');
-  if (raw === 'items') return { tab: 'codex', codexSection: 'items' };
-  if (raw === 'souvenirs') return { tab: 'codex', codexSection: 'souvenirs' };
-  if (VALID_TAB_KEYS.has(raw as TabKey)) return { tab: raw as TabKey, codexSection: 'items' };
-  return { tab: 'draft', codexSection: 'items' };
+  if (raw === 'hud') return { tab: 'guide', codexSection: 'items', hudMode: true };
+  if (raw === 'items') return { tab: 'codex', codexSection: 'items', hudMode: false };
+  if (raw === 'souvenirs') return { tab: 'codex', codexSection: 'souvenirs', hudMode: false };
+  if (VALID_TAB_KEYS.has(raw as TabKey)) {
+    return { tab: raw as TabKey, codexSection: 'items', hudMode: false };
+  }
+  return { tab: desktopDefaultHud ? 'guide' : 'draft', codexSection: 'items', hudMode: desktopDefaultHud };
 }
 
 function isPlainObject(v: unknown): v is Record<string, unknown> {
@@ -143,7 +174,8 @@ function loadSavedContext(): RunContext {
       gold: asFiniteInt(parsed.gold, DEFAULT_CTX.gold, 0, 50000),
       lives: asFiniteInt(parsed.lives, DEFAULT_CTX.lives, 0, maxLives),
       maxLives,
-      hasEldritchCurse: typeof parsed.hasEldritchCurse === 'boolean' ? parsed.hasEldritchCurse : DEFAULT_CTX.hasEldritchCurse,
+      hasEldritchCurse:
+        typeof parsed.hasEldritchCurse === 'boolean' ? parsed.hasEldritchCurse : DEFAULT_CTX.hasEldritchCurse,
       rerollsUsedThisRound: asFiniteInt(parsed.rerollsUsedThisRound, DEFAULT_CTX.rerollsUsedThisRound, 0, 50),
     };
   } catch {
@@ -159,7 +191,11 @@ function loadSavedSession(): PersistedSessionState {
     if (!isPlainObject(parsed)) return DEFAULT_SESSION;
 
     const teammateIds = Array.isArray(parsed.teammateIds)
-      ? [...new Set(parsed.teammateIds.filter((x): x is number => typeof x === 'number' && Number.isFinite(x) && x > 0))].slice(0, 3)
+      ? [
+          ...new Set(
+            parsed.teammateIds.filter((x): x is number => typeof x === 'number' && Number.isFinite(x) && x > 0)
+          ),
+        ].slice(0, 3)
       : [];
 
     const trackedTargetsByHero: Record<string, string[]> = {};
@@ -182,7 +218,8 @@ function loadSavedSession(): PersistedSessionState {
       offeredSlots: asStringArray(rawShop.offeredSlots).slice(0, 4),
       discountedId: typeof rawShop.discountedId === 'string' && rawShop.discountedId ? rawShop.discountedId : null,
       ltoType,
-      ltoItemId: typeof rawShop.ltoItemId === 'string' && rawShop.ltoItemId ? rawShop.ltoItemId : DEFAULT_SHOP_STATE.ltoItemId,
+      ltoItemId:
+        typeof rawShop.ltoItemId === 'string' && rawShop.ltoItemId ? rawShop.ltoItemId : DEFAULT_SHOP_STATE.ltoItemId,
       ltoCost: asFiniteInt(rawShop.ltoCost, DEFAULT_SHOP_STATE.ltoCost, 0, 20000),
       scrollWorthBuying: typeof rawShop.scrollWorthBuying === 'boolean' ? rawShop.scrollWorthBuying : false,
     };
@@ -214,19 +251,39 @@ function getDefaultTargetsForHero(dataset: MidwayDataset, hero: HeroEntry): stri
 }
 
 export default function App() {
-  const initialRoute = readLocationState();
+  const isDesktop = useMemo(() => isTauriDesktop(), []);
+  const initialRoute = readLocationState(isDesktop);
   const [dataset, setDataset] = useState<MidwayDataset | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [tab, setTabState] = useState<TabKey>(initialRoute.tab);
   const [codexSection, setCodexSection] = useState<CodexSection>(initialRoute.codexSection);
+  const [hudMode, setHudModeState] = useState<boolean>(initialRoute.hudMode);
   const [ctx, setCtx] = useState<RunContext>(loadSavedContext);
   const [session, setSession] = useState<PersistedSessionState>(loadSavedSession);
   const [liveDraftResult, setLiveDraftResult] = useState<LiveLineupQueryResult | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [desktopModalOpen, setDesktopModalOpen] = useState(false);
+  const [gsiState, setGsiState] = useState<ParsedGsiState | null>(null);
+  const [gsiStatus, setGsiStatus] = useState<DesktopGsiStatus | null>(null);
+  const [ocrResult, setOcrResult] = useState<OcrScanResult | null>(null);
+  const [ocrScanning, setOcrScanning] = useState(false);
+  const [ocrStatus, setOcrStatus] = useState('');
+  const [clickThrough, setClickThrough] = useState(false);
+  const [hudOpacity, setHudOpacity] = useState(95);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const datasetRef = useRef<MidwayDataset | null>(null);
+  const ctxRef = useRef<RunContext>(ctx);
+
+  useEffect(() => {
+    datasetRef.current = dataset;
+  }, [dataset]);
+
+  useEffect(() => {
+    ctxRef.current = ctx;
+  }, [ctx]);
 
   const showToast = useCallback((message: string) => {
     setToast(message);
@@ -236,19 +293,44 @@ export default function App() {
     toastTimerRef.current = window.setTimeout(() => {
       setToast(null);
       toastTimerRef.current = null;
-    }, 2800);
+    }, 3000);
   }, []);
 
   const setTab = useCallback((nextTab: TabKey) => {
+    setHudModeState(false);
     setTabState(nextTab);
     if (window.location.hash !== `#${nextTab}`) {
       window.history.pushState(null, '', `#${nextTab}`);
     }
   }, []);
 
+  const setHudMode = useCallback(
+    (enabled: boolean) => {
+      setHudModeState(enabled);
+      if (isDesktop) {
+        void setDesktopOverlayCompact(enabled).catch(() => undefined);
+      }
+      const targetHash = enabled ? '#hud' : `#${tab}`;
+      if (window.location.hash !== targetHash) {
+        window.history.pushState(null, '', targetHash);
+      }
+    },
+    [isDesktop, tab]
+  );
+
+  useEffect(() => {
+    if (isDesktop && hudMode) {
+      document.body.classList.add('desktop-hud-transparent');
+    } else {
+      document.body.classList.remove('desktop-hud-transparent');
+    }
+    return () => document.body.classList.remove('desktop-hud-transparent');
+  }, [isDesktop, hudMode]);
+
   useEffect(() => {
     function onHashChange() {
-      const next = readLocationState();
+      const next = readLocationState(false);
+      setHudModeState(next.hudMode);
       setTabState(next.tab);
       if (next.tab === 'codex') setCodexSection(next.codexSection);
     }
@@ -294,6 +376,159 @@ export default function App() {
     }
   }, [session]);
 
+  const applyGsiPayload = useCallback(
+    (rawPayload: unknown, announce = false) => {
+      const ds = datasetRef.current;
+      if (!ds) return;
+      const parsed = parseValveGsiPayload(ds, rawPayload);
+      if (!parsed.connected) return;
+      setGsiState(parsed);
+      setCtx((prev) => ({
+        ...prev,
+        ...(parsed.heroInternalName ? { heroInternalName: parsed.heroInternalName } : {}),
+        ...(parsed.gold !== null ? { gold: parsed.gold } : {}),
+      }));
+      if (parsed.ownedItemIds.length > 0) {
+        setSession((prev) => ({
+          ...prev,
+          shopState: {
+            ...prev.shopState,
+            ownedComponents: parsed.ownedItemIds,
+          },
+        }));
+      }
+      if (announce) {
+        showToast(
+          `Valve GSI synced: ${parsed.heroDisplayName ?? 'Hero'} · ${parsed.gold ?? 0}g · ${parsed.ownedItemIds.length} items`
+        );
+      }
+    },
+    [showToast]
+  );
+
+  const applyOcrTextResult = useCallback(
+    (rawText: string) => {
+      const ds = datasetRef.current;
+      if (!ds) return;
+      const currentCtx = ctxRef.current;
+      const hero =
+        ds.heroes.find((h) => h.internalName === currentCtx.heroInternalName) ?? ds.heroes[0];
+      const result = analyzeOcrScreenText(ds, currentCtx, hero, rawText);
+      setOcrResult(result);
+
+      if (result.detectedRound !== null || result.detectedGold !== null || result.detectedEldritch || result.detectedHeroInternalName) {
+        setCtx((prev) => ({
+          ...prev,
+          ...(result.detectedRound !== null ? { round: result.detectedRound } : {}),
+          ...(result.detectedGold !== null ? { gold: result.detectedGold } : {}),
+          ...(result.detectedEldritch ? { hasEldritchCurse: true } : {}),
+          ...(!gsiState?.connected && result.detectedHeroInternalName
+            ? { heroInternalName: result.detectedHeroInternalName }
+            : {}),
+        }));
+      }
+
+      if (result.matchedItems.length > 0 || result.detectedLtoType !== null) {
+        setSession((prev) => ({
+          ...prev,
+          shopState: {
+            ...prev.shopState,
+            ...(result.matchedItems.length > 0
+              ? { offeredSlots: result.matchedItems.slice(0, 4).map((i) => i.id) }
+              : {}),
+            ...(result.detectedLtoType ? { ltoType: result.detectedLtoType } : {}),
+          },
+        }));
+      }
+      showToast(result.headline);
+    },
+    [gsiState?.connected, showToast]
+  );
+
+  const handleScanImageSource = useCallback(
+    async (source: string | Blob) => {
+      if (ocrScanning) return;
+      setOcrScanning(true);
+      setOcrStatus('Preparing screenshot...');
+      try {
+        const text = await runLocalOcrOnImage(source, setOcrStatus);
+        applyOcrTextResult(text);
+      } catch (err: unknown) {
+        showToast(err instanceof Error ? `OCR failed: ${err.message}` : 'OCR scan failed');
+      } finally {
+        setOcrScanning(false);
+        setOcrStatus('');
+      }
+    },
+    [ocrScanning, applyOcrTextResult, showToast]
+  );
+
+  const handleDesktopScreenScan = useCallback(async () => {
+    if (!isDesktop || ocrScanning) return;
+    setOcrScanning(true);
+    setOcrStatus('Capturing Dota 2 window...');
+    try {
+      const cap = await captureGameScreen();
+      setOcrStatus(`OCR scanning ${cap.sourceTitle}...`);
+      const text = await runLocalOcrOnImage(cap.dataUrl, setOcrStatus);
+      applyOcrTextResult(text);
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? `Screen capture failed: ${err.message}` : 'Screen capture failed');
+    } finally {
+      setOcrScanning(false);
+      setOcrStatus('');
+    }
+  }, [isDesktop, ocrScanning, applyOcrTextResult, showToast]);
+
+  useEffect(() => {
+    if (!isDesktop) return;
+    let unsubGsi = () => {};
+    let unsubScan = () => {};
+    let unsubLock = () => {};
+    void getDesktopGsiStatus()
+      .then((st) => setGsiStatus(st))
+      .catch(() => undefined);
+    void listenDesktopGsi((payload) => applyGsiPayload(payload, false)).then((fn) => {
+      unsubGsi = fn;
+    });
+    void listenDesktopScanHotkey(() => {
+      void handleDesktopScreenScan();
+    }).then((fn) => {
+      unsubScan = fn;
+    });
+    void listenDesktopClickThrough((enabled) => {
+      setClickThrough(enabled);
+      showToast(enabled ? 'Overlay click-through locked (press F10 to unlock)' : 'Overlay interactive');
+    }).then((fn) => {
+      unsubLock = fn;
+    });
+    return () => {
+      unsubGsi();
+      unsubScan();
+      unsubLock();
+    };
+  }, [isDesktop, applyGsiPayload, handleDesktopScreenScan, showToast]);
+
+  useEffect(() => {
+    function onPaste(e: ClipboardEvent) {
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type.startsWith('image/')) {
+          const blob = item.getAsFile();
+          if (blob) {
+            e.preventDefault();
+            if (!hudMode) setHudModeState(true);
+            void handleScanImageSource(blob);
+          }
+          break;
+        }
+      }
+    }
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  }, [hudMode, handleScanImageSource]);
+
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       const target = e.target as HTMLElement | null;
@@ -304,13 +539,13 @@ export default function App() {
         setHelpOpen((prev) => !prev);
         return;
       }
-      if (helpOpen) return;
+      if (helpOpen || desktopModalOpen) return;
       const found = TABS.find((t) => t.shortcut === e.key);
       if (found) setTab(found.key);
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [setTab, helpOpen]);
+  }, [setTab, helpOpen, desktopModalOpen]);
 
   const activeHero = useMemo(() => {
     if (!dataset) return null;
@@ -391,7 +626,7 @@ export default function App() {
       };
     });
     setTab('shop');
-    showToast(`Tracking ${itemName} in Shop Advisor`);
+    showToast(`Tracking ${itemName} in Shop Calc`);
   };
 
   const updateShopState = (
@@ -425,6 +660,35 @@ export default function App() {
     setCodexSection(section);
     setTab('codex');
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleInstallDesktopGsi = async () => {
+    try {
+      const res = await installDesktopGsiConfig(41905);
+      const st = await getDesktopGsiStatus();
+      setGsiStatus(st);
+      showToast(`Installed Valve GSI config in ${res.dotaDir}`);
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'Could not locate Dota 2 install folder');
+    }
+  };
+
+  const handleToggleClickThrough = async () => {
+    const next = !clickThrough;
+    setClickThrough(next);
+    if (isDesktop) {
+      await setDesktopClickThrough(next);
+    }
+  };
+
+  const runDemoGsi = () => {
+    applyGsiPayload(createSampleGsiPayload(activeHero?.internalName), true);
+  };
+
+  const runDemoOcr = () => {
+    applyOcrTextResult(
+      'Stage 2-2  Fortuna  Thanks for saving me  Reach for the Chest  Safe Option 300g  Gold 3450'
+    );
   };
 
   const handleTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, idx: number) => {
@@ -470,6 +734,60 @@ export default function App() {
     );
   }
 
+  if (hudMode) {
+    return (
+      <div className={isDesktop ? 'min-h-screen p-2' : 'min-h-screen px-3 py-6'}>
+        <OverlayHudView
+          dataset={dataset}
+          ctx={ctx}
+          activeHero={activeHero}
+          isDesktop={isDesktop}
+          gsiState={gsiState}
+          ocrResult={ocrResult}
+          ocrScanning={ocrScanning}
+          ocrStatus={ocrStatus}
+          clickThrough={clickThrough}
+          opacityPct={hudOpacity}
+          onChangeOpacity={setHudOpacity}
+          onToggleClickThrough={handleToggleClickThrough}
+          onScanScreen={handleDesktopScreenScan}
+          onScanImageFile={(file) => void handleScanImageSource(file)}
+          onRunDemoGsi={runDemoGsi}
+          onRunDemoOcr={runDemoOcr}
+          onClearOcr={() => setOcrResult(null)}
+          onOpenDesktopSetup={() => setDesktopModalOpen(true)}
+          onExitHud={() => setHudMode(false)}
+          onUpdateContext={updateContext}
+        />
+
+        <DesktopModal
+          open={desktopModalOpen}
+          isDesktop={isDesktop}
+          gsiStatus={gsiStatus}
+          gsiConnected={Boolean(gsiState?.connected)}
+          onClose={() => setDesktopModalOpen(false)}
+          onInstallDesktopGsi={handleInstallDesktopGsi}
+          onOpenHudMode={() => setHudMode(true)}
+          onRunDemoGsi={runDemoGsi}
+        />
+
+        <div
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+          className="pointer-events-none fixed bottom-3 right-3 z-50 max-w-xs"
+        >
+          {toast && (
+            <div className="carnival-panel-gold animate-panel-enter flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-[#fff6e5] shadow-2xl">
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#2dd4bf]" />
+              <span>{toast}</span>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   const updatedDate = new Date(dataset.meta.generatedAt).toLocaleString('en-US', {
     month: 'short',
     day: 'numeric',
@@ -498,6 +816,11 @@ export default function App() {
                 <span className="telemetry-chip rounded-full px-2.5 py-0.5 font-mono-num text-[11px] font-semibold text-[#5eead4]">
                   DAILY LIVE DATA
                 </span>
+                {gsiState?.connected && (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-[#2dd4bf]/50 bg-[#2dd4bf]/15 px-2 py-0.5 font-mono-num text-[11px] font-semibold text-[#7cf3e2]">
+                    <Radio className="h-3 w-3 animate-pulse" /> GSI LIVE
+                  </span>
+                )}
               </div>
               <p className="font-mono-num text-[11px] text-[#b3a8bf]">
                 {dataset.meta.totalRuns.toLocaleString()} OpenDota runs · Valve{' '}
@@ -506,7 +829,23 @@ export default function App() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 text-xs">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <button
+              type="button"
+              onClick={() => setHudMode(true)}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#2dd4bf]/45 bg-[#2dd4bf]/15 px-3 py-1.5 font-semibold text-[#7cf3e2] transition hover:bg-[#2dd4bf]/25"
+            >
+              <Layers className="h-3.5 w-3.5" />
+              <span>HUD Mode</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setDesktopModalOpen(true)}
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#e2b154]/45 bg-[#e2b154]/12 px-3 py-1.5 font-semibold text-[#ffe29a] transition hover:bg-[#e2b154]/22"
+            >
+              <Monitor className="h-3.5 w-3.5" />
+              <span>{isDesktop ? 'GSI Setup' : 'Desktop Overlay'}</span>
+            </button>
             <button
               type="button"
               onClick={() => setHelpOpen(true)}
@@ -514,7 +853,7 @@ export default function App() {
               className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 font-medium text-[#e6dff0] transition hover:border-[#e2b154]/50 hover:bg-white/10"
             >
               <HelpCircle className="h-3.5 w-3.5 text-[#e2b154]" />
-              <span>Guide</span>
+              <span className="hidden sm:inline">Guide</span>
               <kbd className="hidden rounded bg-white/10 px-1.5 py-0.5 font-mono-num text-[11px] text-[#b3a8bf] sm:inline">
                 ?
               </kbd>
@@ -523,20 +862,21 @@ export default function App() {
               href={FEEDBACK_URL}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#e2b154]/40 bg-[#e2b154]/10 px-3 py-1.5 font-medium text-[#f5ce7a] transition hover:bg-[#e2b154]/20"
+              aria-label="Submit feedback on GitHub Issues"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 font-medium text-[#d6cde0] transition hover:bg-white/10"
             >
-              <MessageSquarePlus className="h-3.5 w-3.5" />
-              <span>Feedback</span>
+              <MessageSquarePlus className="h-3.5 w-3.5 text-[#e2b154]" />
+              <span className="hidden md:inline">Feedback</span>
             </a>
             <a
               href={REPO_URL}
               target="_blank"
               rel="noreferrer"
               aria-label="Open Source GitHub repository"
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 font-medium text-[#d6cde0] transition hover:bg-white/10"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 font-medium text-[#d6cde0] transition hover:bg-white/10"
             >
               <Github className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Open Source</span>
+              <span className="hidden lg:inline">Open Source</span>
               <ExternalLink className="h-3 w-3 opacity-70" />
             </a>
           </div>
@@ -697,6 +1037,16 @@ export default function App() {
       </footer>
 
       <HelpModal open={helpOpen} dataset={dataset} onClose={() => setHelpOpen(false)} />
+      <DesktopModal
+        open={desktopModalOpen}
+        isDesktop={isDesktop}
+        gsiStatus={gsiStatus}
+        gsiConnected={Boolean(gsiState?.connected)}
+        onClose={() => setDesktopModalOpen(false)}
+        onInstallDesktopGsi={handleInstallDesktopGsi}
+        onOpenHudMode={() => setHudMode(true)}
+        onRunDemoGsi={runDemoGsi}
+      />
 
       <div
         role="status"

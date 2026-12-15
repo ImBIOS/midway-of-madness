@@ -29,6 +29,11 @@
     color: var(--text-ivory);
   }
 
+  body.desktop-hud-transparent {
+    background: transparent !important;
+    background-image: none !important;
+  }
+
   h1, h2, h3, .font-display {
     font-family: 'Fraunces', Georgia, serif;
     letter-spacing: -0.015em;

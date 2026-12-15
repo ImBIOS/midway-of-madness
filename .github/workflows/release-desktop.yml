@@ -1,0 +1,81 @@
+name: Release Desktop Overlay (Windows, Linux, macOS)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish-tauri:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows-latest
+            args: ''
+          - platform: ubuntu-24.04
+            args: ''
+          - platform: macos-latest
+            args: ''
+
+    runs-on: ${{ matrix.platform }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install Linux Tauri system libraries
+        if: matrix.platform == 'ubuntu-24.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+
+      - name: Install frontend dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Verify data and run engine tests
+        run: |
+          bun run data:verify
+          bun run test
+
+      - name: Run Rust GSI and config installer tests
+        working-directory: src-tauri
+        run: cargo test
+
+      - name: Build and publish Tauri desktop installers
+        uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: v__VERSION__
+          releaseName: 'Midway Oracle Overlay v__VERSION__'
+          releaseBody: |
+            ## Midway Oracle Desktop Overlay v__VERSION__
+
+            Open-source, 100% VAC-safe in-game overlay for Dota 2 **Midway of Madness** featuring:
+
+            - **Always-on-top transparent HUD** (`F8` show/hide, `F10` click-through lock, opacity slider, draggable top bar)
+            - **Automatic Valve Game State Integration (GSI)** on `127.0.0.1:41905` for live Hero, Gold, and Owned Component bait tracking (with 1-click `.cfg` installer)
+            - **Local offline Screen OCR (`F9`)** using native window capture + offline `tesseract.js` WASM to read Funhouse Shop offers, Event NPCs, and Souvenir/Augment popups
+            - **Zero memory reading, zero DLL injection, zero game file modification**
+
+            ### Quick setup
+            1. Install the bundle for your OS below (Windows `.exe`/`.msi`, Linux `.AppImage`/`.deb`, macOS `.dmg`).
+            2. In Steam, add `-gamestateintegration` to Dota 2 **Launch Options**.
+            3. Launch Midway Oracle, open **GSI & Hotkeys**, and click **1-Click Auto-Install GSI Config**.
+            4. Press **`F9`** in Dota 2 whenever a Shop, Event NPC, or Augment popup opens.
+
+            Web app (no download required): https://imbios.github.io/midway-of-madness/
+          releaseDraft: false
+          prerelease: false
+          args: ${{ matrix.args }}
