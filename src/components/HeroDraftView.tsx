@@ -28,7 +28,7 @@ interface Props {
   mode: 'all' | 'highRank';
   onlyFree: boolean;
   liveResult: LiveLineupQueryResult | null;
-  onChangeTeammates: (next: number[]) => void;
+  onChangeTeammates: (next: number[] | ((prev: number[]) => number[])) => void;
   onChangeMode: (next: 'all' | 'highRank') => void;
   onChangeOnlyFree: (next: boolean) => void;
   onChangeLiveResult: (next: LiveLineupQueryResult | null) => void;
@@ -126,12 +126,11 @@ export function HeroDraftView({
   const squadFull = teammateIds.length >= 3;
 
   const toggleTeammate = (id: number) => {
-    if (teammateIds.includes(id)) {
-      onChangeTeammates(teammateIds.filter((x) => x !== id));
-      return;
-    }
-    if (teammateIds.length >= 3) return;
-    onChangeTeammates([...teammateIds, id]);
+    onChangeTeammates((prev) => {
+      if (prev.includes(id)) return prev.filter((x) => x !== id);
+      if (prev.length >= 3) return prev;
+      return [...prev, id];
+    });
   };
 
   async function runLiveOpenDotaLookup() {

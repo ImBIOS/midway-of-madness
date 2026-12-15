@@ -27,7 +27,9 @@ interface Props {
   shopState: ShopSessionState;
   onToggleTarget: (itemId: string) => void;
   onRestoreDefaultTargets: () => void;
-  onUpdateShopState: (patch: Partial<ShopSessionState>) => void;
+  onUpdateShopState: (
+    patch: Partial<ShopSessionState> | ((prev: ShopSessionState) => ShopSessionState)
+  ) => void;
   onResetShopState: () => void;
   onUpdateContext: (patch: Partial<RunContext>) => void;
   onOpenGuide: () => void;
@@ -108,19 +110,21 @@ export function ShopAdvisorView({
   );
 
   const toggleOwned = (id: string) =>
-    onUpdateShopState({
-      ownedComponents: ownedComponents.includes(id)
-        ? ownedComponents.filter((x) => x !== id)
-        : [...ownedComponents, id],
-    });
+    onUpdateShopState((prev) => ({
+      ...prev,
+      ownedComponents: prev.ownedComponents.includes(id)
+        ? prev.ownedComponents.filter((x) => x !== id)
+        : [...prev.ownedComponents, id],
+    }));
 
   const toggleOffered = (id: string) => {
-    if (offeredSlots.includes(id)) {
-      onUpdateShopState({ offeredSlots: offeredSlots.filter((x) => x !== id) });
-      return;
-    }
-    if (offeredSlots.length >= 4) return;
-    onUpdateShopState({ offeredSlots: [...offeredSlots, id] });
+    onUpdateShopState((prev) => {
+      if (prev.offeredSlots.includes(id)) {
+        return { ...prev, offeredSlots: prev.offeredSlots.filter((x) => x !== id) };
+      }
+      if (prev.offeredSlots.length >= 4) return prev;
+      return { ...prev, offeredSlots: [...prev.offeredSlots, id] };
+    });
   };
 
   const ltoPoolItems = useMemo(

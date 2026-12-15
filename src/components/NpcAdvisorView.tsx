@@ -68,16 +68,16 @@ export function NpcAdvisorView({ dataset, ctx, activeHero }: Props) {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative">
+        <div className="flex w-full items-center gap-2 sm:w-auto">
+          <div className="relative w-full sm:w-72">
             <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#b3a8bf]" />
             <input
               type="text"
               aria-label="Search Event NPCs or offers"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search NPC or offer (Fortuna, Ditto)..."
-              className="min-h-[38px] w-full rounded-lg border border-white/15 bg-[#15101c] py-1.5 pl-8 pr-3 text-xs text-[#f3ece1] placeholder-[#9f93ab] sm:w-72"
+              placeholder="Search NPC or offer..."
+              className="min-h-[38px] w-full rounded-lg border border-white/15 bg-[#15101c] py-1.5 pl-8 pr-3 text-xs text-[#f3ece1] placeholder-[#9f93ab]"
             />
           </div>
         </div>

@@ -323,10 +323,13 @@ export default function App() {
     showToast(`Tracking ${itemName} in Shop Advisor`);
   };
 
-  const updateShopState = (patch: Partial<ShopSessionState>) => {
+  const updateShopState = (
+    patch: Partial<ShopSessionState> | ((prev: ShopSessionState) => ShopSessionState)
+  ) => {
     setSession((prev) => ({
       ...prev,
-      shopState: { ...prev.shopState, ...patch },
+      shopState:
+        typeof patch === 'function' ? patch(prev.shopState) : { ...prev.shopState, ...patch },
     }));
   };
 
@@ -532,8 +535,11 @@ export default function App() {
               mode={session.draftMode}
               onlyFree={session.onlyFree}
               liveResult={liveDraftResult}
-              onChangeTeammates={(nextIds) =>
-                setSession((prev) => ({ ...prev, teammateIds: nextIds }))
+              onChangeTeammates={(next) =>
+                setSession((prev) => ({
+                  ...prev,
+                  teammateIds: typeof next === 'function' ? next(prev.teammateIds) : next,
+                }))
               }
               onChangeMode={(nextMode) =>
                 setSession((prev) => ({ ...prev, draftMode: nextMode }))
