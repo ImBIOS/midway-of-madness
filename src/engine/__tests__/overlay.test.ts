@@ -131,6 +131,37 @@ describe('Midway Screen OCR Fuzzy Matcher', () => {
     expect(axeRes.detectedRound).toBeNull();
   });
 
+  it('does not let Axe souvenir, Keen Optic, or Wheel of Fortune hijack Shop OCR scans', () => {
+    const axeShop = analyzeOcrScreenText(
+      dataset,
+      makeCtx(),
+      lc,
+      "Stage 2-3  Hero: Axe  Vindicator's Axe 3200  Ogre Axe 1000  Gold 3500"
+    );
+    expect(axeShop.sceneType).toBe('shop');
+    expect(axeShop.matchedSouvenirs).toHaveLength(0);
+    expect(axeShop.matchedItems.some((i) => i.name === "Vindicator's Axe")).toBe(true);
+
+    const opticShop = analyzeOcrScreenText(
+      dataset,
+      makeCtx(),
+      lc,
+      'Stage 1-2  Keen Optic  Wind Lace 225'
+    );
+    expect(opticShop.matchedNpc).toBeNull();
+    expect(opticShop.sceneType).toBe('shop');
+
+    const wheelSouv = analyzeOcrScreenText(
+      dataset,
+      makeCtx(),
+      lc,
+      'Choose a Souvenir:  Wheel of Fortune  Keen Beacon'
+    );
+    expect(wheelSouv.matchedNpc).toBeNull();
+    expect(wheelSouv.sceneType).toBe('draft_popup');
+    expect(wheelSouv.matchedSouvenirs.some((s) => s.souvenir.name === 'Wheel of Fortune')).toBe(true);
+  });
+
   it('sorts all matched Souvenirs by hero pool priority before slicing top 4', () => {
     const coreId = lc.souvenirPool[lc.souvenirPool.length - 1];
     const coreSouv = dataset.souvenirs.find((s) => s.id === coreId)!;

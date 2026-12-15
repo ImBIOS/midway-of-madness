@@ -66,7 +66,7 @@ jobs:
 
             Open-source, 100% VAC-safe in-game overlay for Dota 2 **Midway of Madness** featuring:
 
-            - **Always-on-top transparent HUD** (`Alt+F8` show/hide without stealing focus, `Alt+F10` click-through lock + System Tray unlock escape hatch, opacity slider, frameless drag/minimize/close controls)
+            - **Always-on-top transparent HUD** (`Alt+F8` show/hide/unminimize, `Alt+F10` click-through lock + System Tray unlock escape hatch, opacity slider, frameless drag/minimize/close controls)
             - **Automatic Valve Game State Integration (GSI)** on `127.0.0.1:41905/gsi` for live Hero, Gold, and Owned Component bait tracking (with 1-click `.cfg` installer + manual `.cfg` fallback)
             - **100% bundled offline Screen OCR (`Alt+F9`)** using native window/display capture (temporarily hiding the overlay on full-display capture to prevent self-OCR) + locally bundled `tesseract.js` WASM and English traineddata (zero CDN fetches, zero screenshot uploads)
             - **Zero memory reading, zero DLL injection, zero game binary/asset edits** (only writes Valve's official GSI `.cfg` file)

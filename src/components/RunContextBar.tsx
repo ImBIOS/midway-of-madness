@@ -224,15 +224,17 @@ export function RunContextBar({ dataset, ctx, activeHero, onChange, onResetRun }
             >
               {Array.from({ length: ctx.maxLives }).map((_, idx) => {
                 const filled = idx < ctx.lives;
+                const nextVal = filled && idx + 1 === ctx.lives ? Math.max(0, ctx.lives - 1) : idx + 1;
                 return (
                   <button
                     key={idx}
                     type="button"
-                    aria-label={`Set lives to ${idx + 1} of ${ctx.maxLives}`}
+                    aria-label={`Set lives to ${nextVal} of ${ctx.maxLives}`}
                     onClick={() =>
-                      onChange({
-                        lives: filled && idx + 1 === ctx.lives ? Math.max(0, ctx.lives - 1) : idx + 1,
-                      })
+                      onChange((prev) => ({
+                        ...prev,
+                        lives: idx < prev.lives && idx + 1 === prev.lives ? Math.max(0, prev.lives - 1) : idx + 1,
+                      }))
                     }
                     className="p-0.5 transition hover:scale-110"
                   >
@@ -248,6 +250,7 @@ export function RunContextBar({ dataset, ctx, activeHero, onChange, onResetRun }
 
             <button
               type="button"
+              aria-label={`Match settings (${activeDiff.name}${ctx.hasEldritchCurse ? ', Cursed' : ''})`}
               aria-expanded={moreOpen}
               aria-controls="match-more-settings"
               onClick={() => setMoreOpen((v) => !v)}
@@ -291,6 +294,7 @@ export function RunContextBar({ dataset, ctx, activeHero, onChange, onResetRun }
                 <Heart className="h-3.5 w-3.5 fill-[#f43f5e] text-[#f43f5e]" />
                 <button
                   type="button"
+                  aria-label="Decrease remaining lives"
                   onClick={() => onChange((p) => ({ ...p, lives: Math.max(0, p.lives - 1) }))}
                   className="px-1.5 font-mono-num text-[#f3ece1]"
                 >
@@ -301,6 +305,7 @@ export function RunContextBar({ dataset, ctx, activeHero, onChange, onResetRun }
                 </span>
                 <button
                   type="button"
+                  aria-label="Increase remaining lives"
                   onClick={() => onChange((p) => ({ ...p, lives: Math.min(p.maxLives, p.lives + 1) }))}
                   className="px-1.5 font-mono-num text-[#f3ece1]"
                 >

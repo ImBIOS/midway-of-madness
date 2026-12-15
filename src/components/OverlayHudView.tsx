@@ -60,7 +60,7 @@ interface Props {
 
 function getNpcShortAction(e: EvaluatedNpc): string {
   if (e.verdict === 'SKIP' || e.recommendedOfferId === 'skip') {
-    return `SKIP ALL — ${e.headline}`;
+    return 'SKIP ALL OFFERS';
   }
   const best = e.offers.find((o) => o.id === e.recommendedOfferId);
   return best ? `Click "${best.label}"` : e.headline;

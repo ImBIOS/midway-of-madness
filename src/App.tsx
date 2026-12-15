@@ -462,7 +462,10 @@ export default function App() {
         setCtx((prev) => ({
           ...prev,
           ...(result.detectedRound !== null
-            ? { round: result.detectedRound, rerollsUsedThisRound: 0 }
+            ? {
+                round: result.detectedRound,
+                ...(prev.round !== result.detectedRound ? { rerollsUsedThisRound: 0 } : {}),
+              }
             : {}),
           ...(!isGsiActive && result.detectedGold !== null ? { gold: result.detectedGold } : {}),
           ...(result.detectedEldritch ? { hasEldritchCurse: true } : {}),
@@ -793,7 +796,8 @@ export default function App() {
   };
 
   const handleTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, idx: number) => {
-    const primaryKeys: TabKey[] = ['draft', 'guide', 'shop'];
+    const proKey: TabKey = tab === 'npcs' || tab === 'codex' ? tab : 'shop';
+    const primaryKeys: TabKey[] = ['draft', 'guide', proKey];
     let nextIdx: number | null = null;
     if (e.key === 'ArrowRight') nextIdx = (idx + 1) % primaryKeys.length;
     else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + primaryKeys.length) % primaryKeys.length;
@@ -1033,7 +1037,7 @@ export default function App() {
                   type="button"
                   role="tab"
                   aria-selected={item.active}
-                  aria-controls={`panel-${tab}`}
+                  aria-controls={item.active ? `panel-${tab}` : undefined}
                   tabIndex={item.active ? 0 : -1}
                   onClick={() => setTab(item.key)}
                   onKeyDown={(e) => handleTabKeyDown(e, idx)}

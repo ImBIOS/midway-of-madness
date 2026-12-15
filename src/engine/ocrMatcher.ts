@@ -238,10 +238,23 @@ export function analyzeOcrScreenText(
 
   let bestNpc: { score: number; npc: MidwayDataset['eventNpcs'][number] } | null = null;
   for (const npc of dataset.eventNpcs) {
-    let score = matchesPhrase(norm, fuzzy, words, npc.name);
+    const npcNorm = normalizeOcrText(npc.name);
+    const npcFuzzy = normalizeFuzzyDigits(npcNorm);
+    let score = containsWholePhrase(norm, npcNorm)
+      ? 100 + npcNorm.length
+      : containsWholePhrase(fuzzy, npcFuzzy)
+        ? 95 + npcFuzzy.length
+        : 0;
+    let matchedOfferCount = 0;
     for (const offer of npc.offers) {
       const offerScore = matchesPhrase(norm, fuzzy, words, offer.label);
-      if (offerScore > 0) score += 25;
+      if (offerScore > 0) {
+        score += 25;
+        matchedOfferCount++;
+      }
+    }
+    if (score === 0 && matchedOfferCount > 0) {
+      score = matchesPhrase(norm, fuzzy, words, npc.name) + matchedOfferCount * 25;
     }
     if (score >= 78 && (!bestNpc || score > bestNpc.score)) {
       bestNpc = { score, npc };
@@ -257,12 +270,16 @@ export function analyzeOcrScreenText(
     }
   }
   const matchedItems = deduplicateSubstringItems(itemHits);
+  const matchedItemNorms = matchedItems.map((i) => normalizeOcrText(i.name));
 
   const coreSouvenirSet = new Set(activeHero.souvenirPool);
   const flexSouvenirSet = new Set(activeHero.flexSouvenirPool);
   const souvenirHits: Array<{ score: number; s: SouvenirEntry }> = [];
   for (const s of dataset.souvenirs) {
-    const score = matchesPhrase(norm, fuzzy, words, s.name, true);
+    const sNorm = normalizeOcrText(s.name);
+    const shadowedByItem = matchedItemNorms.some((inorm) => containsWholePhrase(inorm, sNorm));
+    if (shadowedByItem) continue;
+    const score = matchesPhrase(norm, fuzzy, words, s.name, false);
     if (score >= 84) {
       souvenirHits.push({ score, s });
     }

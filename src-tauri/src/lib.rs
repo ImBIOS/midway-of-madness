@@ -159,19 +159,19 @@ fn set_click_through(
 #[tauri::command]
 fn set_overlay_compact(app: tauri::AppHandle, compact: bool) -> Result<(), String> {
     if let Some(win) = app.get_webview_window("main") {
-        let size = if compact {
-            LogicalSize::new(416.0, 790.0)
+        let (mut target_w, mut target_h) = if compact {
+            (416.0_f64, 790.0_f64)
         } else {
-            let (mut target_w, mut target_h) = (1180.0_f64, 820.0_f64);
-            if let Ok(Some(mon)) = win.current_monitor() {
-                let scale = mon.scale_factor().max(1.0);
-                let mon_w = (mon.size().width as f64) / scale;
-                let mon_h = (mon.size().height as f64) / scale;
-                target_w = target_w.min((mon_w * 0.92).max(640.0));
-                target_h = target_h.min((mon_h * 0.88).max(520.0));
-            }
-            LogicalSize::new(target_w, target_h)
+            (1180.0_f64, 820.0_f64)
         };
+        if let Ok(Some(mon)) = win.current_monitor() {
+            let scale = mon.scale_factor().max(1.0);
+            let mon_w = (mon.size().width as f64) / scale;
+            let mon_h = (mon.size().height as f64) / scale;
+            target_w = target_w.min((mon_w * 0.92).max(360.0));
+            target_h = target_h.min((mon_h * 0.88).max(480.0));
+        }
+        let size = LogicalSize::new(target_w, target_h);
         win.set_size(Size::Logical(size))
             .map_err(|e| format!("Failed resizing overlay: {e}"))?;
         let _ = win.set_always_on_top(compact);
@@ -191,9 +191,15 @@ fn toggle_click_through_state(app: &tauri::AppHandle, click_through_ref: &Arc<At
 
 fn toggle_window_visibility(app: &tauri::AppHandle) {
     if let Some(win) = app.get_webview_window("main") {
+        if win.is_minimized().unwrap_or(false) {
+            let _ = win.unminimize();
+            let _ = win.show();
+            return;
+        }
         if win.is_visible().unwrap_or(true) {
             let _ = win.hide();
         } else {
+            let _ = win.unminimize();
             let _ = win.show();
         }
     }
