@@ -1,6 +1,6 @@
 {
   "name": "midway-of-madness",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "private": true,
   "type": "module",
   "description": "Data-driven Dota 2 Midway of Madness companion for hero picks, Valve-exact shop strategy, Event NPC offers, antiques, souvenirs, and augments. Updated daily.",

@@ -23,6 +23,12 @@ import {
 import type { HeroEntry, MidwayDataset, RunContext, ShopItemEntry } from './types/midway';
 import type { ShopSituationInput } from './engine/shopAdvisor';
 import type { LiveLineupQueryResult } from './engine/liveOpenDota';
+import {
+  fetchOpenDotaPlayerProfile,
+  parsePersistedPlayerProfile,
+  type PersonalWeightMode,
+  type PlayerProfileHistory,
+} from './engine/playerHistory';
 import { buildHeroGameplan } from './engine/runGuide';
 import {
   createSampleGsiPayload,
@@ -71,6 +77,10 @@ interface PersistedSessionState {
   teammateIds: number[];
   draftMode: 'all' | 'highRank';
   onlyFree: boolean;
+  playerProfile: PlayerProfileHistory | null;
+  favoriteHeroIds: number[];
+  personalWeight: PersonalWeightMode;
+  onlyComfort: boolean;
   trackedTargetsByHero: Record<string, string[]>;
   shopState: ShopSessionState;
 }
@@ -105,6 +115,10 @@ const DEFAULT_SESSION: PersistedSessionState = {
   teammateIds: [],
   draftMode: 'all',
   onlyFree: false,
+  playerProfile: null,
+  favoriteHeroIds: [],
+  personalWeight: 'balanced',
+  onlyComfort: false,
   trackedTargetsByHero: {},
   shopState: DEFAULT_SHOP_STATE,
 };
@@ -229,10 +243,31 @@ function loadSavedSession(): PersistedSessionState {
       scrollWorthBuying: typeof rawShop.scrollWorthBuying === 'boolean' ? rawShop.scrollWorthBuying : false,
     };
 
+    const favoriteHeroIds = Array.isArray(parsed.favoriteHeroIds)
+      ? [
+          ...new Set(
+            parsed.favoriteHeroIds.filter(
+              (x): x is number => typeof x === 'number' && Number.isInteger(x) && x > 0
+            )
+          ),
+        ].slice(0, 40)
+      : [];
+
+    const personalWeight: PersonalWeightMode =
+      parsed.personalWeight === 'comfort' || parsed.personalWeight === 'meta'
+        ? parsed.personalWeight
+        : 'balanced';
+
+    const playerProfile = parsePersistedPlayerProfile(parsed.playerProfile);
+
     return {
       teammateIds,
       draftMode: parsed.draftMode === 'highRank' ? 'highRank' : 'all',
       onlyFree: typeof parsed.onlyFree === 'boolean' ? parsed.onlyFree : false,
+      playerProfile,
+      favoriteHeroIds,
+      personalWeight,
+      onlyComfort: typeof parsed.onlyComfort === 'boolean' ? parsed.onlyComfort : false,
       trackedTargetsByHero,
       shopState,
     };
@@ -285,6 +320,7 @@ export default function App() {
   const ctxRef = useRef<RunContext>(ctx);
   const scanningRef = useRef(false);
   const gsiLiveRef = useRef(false);
+  const autoSyncedGsiAccountRef = useRef<number | null>(null);
   const applyGsiRef = useRef<(rawPayload: unknown, announce?: boolean, isDemo?: boolean) => void>(() => {});
   const desktopScanRef = useRef<() => Promise<void>>(async () => {});
   const showToastRef = useRef<(message: string) => void>(() => {});
@@ -594,6 +630,27 @@ export default function App() {
       for (const fn of unsubs) fn();
     };
   }, [isDesktop]);
+
+  useEffect(() => {
+    const detectedId = gsiState?.connected && !gsiIsDemo ? gsiState.accountId : null;
+    if (!detectedId || !dataset || session.playerProfile) return;
+    if (autoSyncedGsiAccountRef.current === detectedId) return;
+    autoSyncedGsiAccountRef.current = detectedId;
+    const controller = new AbortController();
+    const validIds = new Set(dataset.heroes.map((h) => h.id));
+    void fetchOpenDotaPlayerProfile(detectedId, validIds, controller.signal)
+      .then((profile) => {
+        if (controller.signal.aborted) return;
+        setSession((prev) => (prev.playerProfile ? prev : { ...prev, playerProfile: profile }));
+        showToastRef.current(
+          profile.isPrivateOrEmpty
+            ? `Detected Dota 2 account #${detectedId} (no public matches — star comfort heroes manually)`
+            : `Auto-synced hero history for ${profile.personaName} from Valve GSI`
+        );
+      })
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, [gsiState?.connected, gsiState?.accountId, gsiIsDemo, dataset, session.playerProfile]);
 
   useEffect(() => {
     const onUnload = () => {
@@ -1119,6 +1176,11 @@ export default function App() {
               mode={session.draftMode}
               onlyFree={session.onlyFree}
               liveResult={liveDraftResult}
+              playerProfile={session.playerProfile}
+              favoriteHeroIds={session.favoriteHeroIds}
+              personalWeight={session.personalWeight}
+              onlyComfort={session.onlyComfort}
+              detectedGsiAccountId={gsiState?.connected && !gsiIsDemo ? gsiState.accountId : null}
               onChangeTeammates={(next) =>
                 setSession((prev) => ({
                   ...prev,
@@ -1130,6 +1192,45 @@ export default function App() {
               }
               onChangeOnlyFree={(nextFree) =>
                 setSession((prev) => ({ ...prev, onlyFree: nextFree }))
+              }
+              onChangePlayerProfile={(nextProfile) =>
+                setSession((prev) => ({
+                  ...prev,
+                  playerProfile: nextProfile,
+                  ...(nextProfile === null && prev.favoriteHeroIds.length === 0
+                    ? { onlyComfort: false }
+                    : {}),
+                }))
+              }
+              onToggleFavoriteHero={(heroId) =>
+                setSession((prev) => {
+                  const exists = prev.favoriteHeroIds.includes(heroId);
+                  const nextFavs = exists
+                    ? prev.favoriteHeroIds.filter((id) => id !== heroId)
+                    : [...prev.favoriteHeroIds, heroId];
+                  return {
+                    ...prev,
+                    favoriteHeroIds: nextFavs,
+                    ...(nextFavs.length === 0 && (!prev.playerProfile || prev.playerProfile.isPrivateOrEmpty)
+                      ? { onlyComfort: false }
+                      : {}),
+                  };
+                })
+              }
+              onClearFavorites={() =>
+                setSession((prev) => ({
+                  ...prev,
+                  favoriteHeroIds: [],
+                  ...(!prev.playerProfile || prev.playerProfile.isPrivateOrEmpty
+                    ? { onlyComfort: false }
+                    : {}),
+                }))
+              }
+              onChangePersonalWeight={(nextWeight) =>
+                setSession((prev) => ({ ...prev, personalWeight: nextWeight }))
+              }
+              onChangeOnlyComfort={(nextOnlyComfort) =>
+                setSession((prev) => ({ ...prev, onlyComfort: nextOnlyComfort }))
               }
               onChangeLiveResult={setLiveDraftResult}
               onLockAndStartGuide={lockHeroAndStartGuide}

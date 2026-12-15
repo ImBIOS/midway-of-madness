@@ -1,6 +1,6 @@
 [package]
 name = "midway-oracle-overlay"
-version = "1.0.3"
+version = "1.0.4"
 description = "VAC-safe Dota 2 Midway of Madness Desktop Overlay with Valve GSI and Local Screen OCR"
 authors = ["ImBIOS"]
 license = "MIT"

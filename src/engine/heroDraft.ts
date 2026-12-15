@@ -1,5 +1,12 @@
 import type { HeroEntry, MidwayDataset, RoleTag, TeamComp } from '../types/midway';
 import type { ExactTeammateStat } from './liveOpenDota';
+import type {
+  PersonalWeightMode,
+  PlayerHeroStat,
+  PlayerProfileHistory,
+} from './playerHistory';
+
+export type ComfortTier = 'Expert' | 'Comfort' | 'Familiar' | 'New' | null;
 
 export interface PairBreakdown {
   teammateId: number;
@@ -13,6 +20,10 @@ export interface DraftCandidate {
   hero: HeroEntry;
   draftScore: number;
   baseScore: number;
+  personalBonus: number;
+  personalStat: PlayerHeroStat | null;
+  isFavorite: boolean;
+  comfortTier: ComfortTier;
   estimatedSquadWinRate: number;
   avgSynergyLift: number;
   roleBonus: number;
@@ -51,6 +62,86 @@ function buildPairLookup(dataset: MidwayDataset) {
   };
 }
 
+function clamp(val: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, val));
+}
+
+function classifyComfortTier(
+  stat: PlayerHeroStat | null,
+  isFavorite: boolean,
+  hasProfileHistory: boolean
+): ComfortTier {
+  const allGames = stat?.allGames ?? 0;
+  const midwayGames = stat?.midwayGames ?? 0;
+  if (allGames >= 25 || midwayGames >= 5) return 'Expert';
+  if (isFavorite || allGames >= 10 || midwayGames >= 2) return 'Comfort';
+  if (allGames >= 1 || midwayGames >= 1) return 'Familiar';
+  if (hasProfileHistory) return 'New';
+  return null;
+}
+
+function computePersonalBonus(
+  stat: PlayerHeroStat | null,
+  isFavorite: boolean,
+  hasAnyHistory: boolean,
+  penalizeUnfamiliar: boolean,
+  weightMode: PersonalWeightMode,
+  midwayOverallWrPct: number
+): number {
+  if (weightMode === 'meta') return 0;
+  if (!hasAnyHistory && !isFavorite) return 0;
+
+  const scale = weightMode === 'comfort' ? 1.8 : 1.0;
+  const allGames = stat?.allGames ?? 0;
+  const allWins = stat?.allWins ?? 0;
+  const midwayGames = stat?.midwayGames ?? 0;
+  const midwayWins = stat?.midwayWins ?? 0;
+
+  let raw = 0;
+
+  if (allGames === 0 && midwayGames === 0) {
+    if (isFavorite) {
+      raw += 2.8;
+    } else if (penalizeUnfamiliar) {
+      // Unfamiliar hero penalty when player has substantial recorded Dota 2 history on other heroes
+      raw -= 1.8;
+    }
+  } else {
+    // Logarithmic experience mastery curve (Midway runs count 3x toward mode mastery)
+    const effectiveGames = allGames + midwayGames * 3;
+    raw += Math.min(3.5, Math.log2(1 + effectiveGames) * 0.52);
+
+    // Empirical-Bayes smoothed all-mode win rate lift (prior k=12 at 50%)
+    if (allGames > 0) {
+      const smoothedAllWr = (allWins + 6) / (allGames + 12);
+      raw += clamp((smoothedAllWr - 0.5) * 14, -1.5, 1.8);
+    }
+
+    // Empirical-Bayes smoothed Midway of Madness win rate lift (prior k=5 at mode baseline)
+    if (midwayGames > 0) {
+      const baseline = clamp(midwayOverallWrPct / 100, 0.2, 0.6);
+      const smoothedMidwayWr = (midwayWins + baseline * 5) / (midwayGames + 5);
+      raw += clamp((smoothedMidwayWr - baseline) * 10, -1.2, 2.0);
+    }
+
+    // Manual comfort star still grants a clear boost on top of history
+    if (isFavorite) {
+      raw += 2.0;
+    }
+  }
+
+  return Number((raw * scale).toFixed(2));
+}
+
+export function isHeroInComfortPool(
+  stat: PlayerHeroStat | null,
+  isFavorite: boolean
+): boolean {
+  if (isFavorite) return true;
+  if (!stat) return false;
+  return stat.allGames >= 5 || stat.midwayGames >= 1;
+}
+
 export function rankHeroesForDraft(
   dataset: MidwayDataset,
   lockedHeroIds: number[],
@@ -58,6 +149,10 @@ export function rankHeroesForDraft(
     mode: 'all' | 'highRank';
     onlyFree: boolean;
     exactLiveStats?: Record<number, ExactTeammateStat>;
+    playerProfile?: PlayerProfileHistory | null;
+    favoriteHeroIds?: number[];
+    personalWeight?: PersonalWeightMode;
+    onlyComfort?: boolean;
   } = { mode: 'all', onlyFree: false }
 ): DraftCandidate[] {
   const getPair = buildPairLookup(dataset);
@@ -71,7 +166,32 @@ export function rankHeroesForDraft(
   }
   const missingRoles = CORE_ROLES.filter((r) => !coveredRoles.has(r));
 
-  const candidates = dataset.heroes.filter((h) => !lockedSet.has(h.id) && (!options.onlyFree || h.isFree));
+  const favoriteSet = new Set(options.favoriteHeroIds ?? []);
+  const profile = options.playerProfile ?? null;
+  const hasProfileHistory = Boolean(
+    profile && !profile.isPrivateOrEmpty && (profile.totalRecordedGames >= 1 || profile.midwayModeGames >= 1)
+  );
+  const penalizeUnfamiliar = Boolean(
+    profile && !profile.isPrivateOrEmpty && profile.totalRecordedGames >= 10
+  );
+  const personalWeight: PersonalWeightMode = options.personalWeight ?? 'balanced';
+
+  let candidates = dataset.heroes.filter((h) => !lockedSet.has(h.id) && (!options.onlyFree || h.isFree));
+
+  if (options.onlyComfort && (hasProfileHistory || favoriteSet.size > 0)) {
+    const strictComfort = candidates.filter((h) =>
+      isHeroInComfortPool(profile?.byHeroId[h.id] ?? null, favoriteSet.has(h.id))
+    );
+    if (strictComfort.length > 0) {
+      candidates = strictComfort;
+    } else {
+      const anyPlayed = candidates.filter((h) => {
+        const s = profile?.byHeroId[h.id];
+        return favoriteSet.has(h.id) || Boolean(s && (s.allGames > 0 || s.midwayGames > 0));
+      });
+      if (anyPlayed.length > 0) candidates = anyPlayed;
+    }
+  }
 
   return candidates
     .map((hero) => {
@@ -140,17 +260,47 @@ export function rankHeroesForDraft(
         liveAdjustment = Number(((exactLiveStat.winRate - baselineWr) * shrink * 0.75).toFixed(2));
       }
 
+      const personalStat = profile?.byHeroId[hero.id] ?? null;
+      const isFavorite = favoriteSet.has(hero.id);
+      const comfortTier = classifyComfortTier(personalStat, isFavorite, hasProfileHistory);
+      const personalBonus = computePersonalBonus(
+        personalStat,
+        isFavorite,
+        hasProfileHistory,
+        penalizeUnfamiliar,
+        personalWeight,
+        dataset.meta.overallWinRate
+      );
+
       const draftScore = Number(
         (
           (exactLiveStat ? baseScore * 0.45 + liveAdjustment : baseScore) +
           avgSynergyLift * 1.15 +
           roleBonus +
           compBonus +
-          compPenalty
+          compPenalty +
+          personalBonus
         ).toFixed(2)
       );
 
       const reasons: string[] = [];
+      if (personalStat && personalStat.midwayGames > 0) {
+        reasons.push(
+          `Your Midway history: ${personalStat.midwayGames} run${personalStat.midwayGames === 1 ? '' : 's'} (${personalStat.midwayWinRate?.toFixed(1)}% WR)` +
+            (personalStat.allGames > personalStat.midwayGames
+              ? ` · ${personalStat.allGames} total Dota games`
+              : '')
+        );
+      } else if (personalStat && personalStat.allGames > 0) {
+        reasons.push(
+          `Your Dota history: ${personalStat.allGames} game${personalStat.allGames === 1 ? '' : 's'} (${personalStat.allWinRate.toFixed(1)}% WR)`
+        );
+      } else if (isFavorite) {
+        reasons.push('Starred in your comfort hero pool');
+      } else if (hasProfileHistory && personalWeight !== 'meta') {
+        reasons.push('New to you: 0 recorded games on your OpenDota profile');
+      }
+
       if (exactLiveStat) {
         reasons.push(
           `LIVE EXACT: ${exactLiveStat.winRate.toFixed(1)}% WR with this exact team (${exactLiveStat.games.toLocaleString()} OpenDota runs)`
@@ -180,6 +330,10 @@ export function rankHeroesForDraft(
         hero,
         draftScore,
         baseScore: Number(baseScore.toFixed(2)),
+        personalBonus,
+        personalStat,
+        isFavorite,
+        comfortTier,
         estimatedSquadWinRate,
         avgSynergyLift,
         roleBonus,

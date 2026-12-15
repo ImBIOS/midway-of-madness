@@ -14,12 +14,28 @@ import {
   Search,
   ShieldCheck,
   Sparkles,
+  Star,
+  UserCheck,
   Users,
   X,
 } from 'lucide-react';
 import type { HeroEntry, HeroTier, MidwayDataset } from '../types/midway';
-import { evaluateSquad, rankHeroesForDraft } from '../engine/heroDraft';
+import {
+  evaluateSquad,
+  isHeroInComfortPool,
+  rankHeroesForDraft,
+  type ComfortTier,
+  type DraftCandidate,
+} from '../engine/heroDraft';
 import { fetchLiveExactLineupStats, type LiveLineupQueryResult } from '../engine/liveOpenDota';
+import {
+  fetchOpenDotaPlayerProfile,
+  parseDotaAccountInput,
+  searchOpenDotaPlayers,
+  type OpenDotaPlayerSearchResult,
+  type PersonalWeightMode,
+  type PlayerProfileHistory,
+} from '../engine/playerHistory';
 
 interface Props {
   dataset: MidwayDataset;
@@ -28,9 +44,19 @@ interface Props {
   mode: 'all' | 'highRank';
   onlyFree: boolean;
   liveResult: LiveLineupQueryResult | null;
+  playerProfile: PlayerProfileHistory | null;
+  favoriteHeroIds: number[];
+  personalWeight: PersonalWeightMode;
+  onlyComfort: boolean;
+  detectedGsiAccountId: number | null;
   onChangeTeammates: (next: number[] | ((prev: number[]) => number[])) => void;
   onChangeMode: (next: 'all' | 'highRank') => void;
   onChangeOnlyFree: (next: boolean) => void;
+  onChangePlayerProfile: (next: PlayerProfileHistory | null) => void;
+  onToggleFavoriteHero: (heroId: number) => void;
+  onClearFavorites: () => void;
+  onChangePersonalWeight: (next: PersonalWeightMode) => void;
+  onChangeOnlyComfort: (next: boolean) => void;
   onChangeLiveResult: (next: LiveLineupQueryResult | null) => void;
   onLockAndStartGuide: (internalName: string) => void;
 }
@@ -43,10 +69,37 @@ const TIER_COLORS: Record<HeroTier, string> = {
   D: 'border-[#f43f5e]/50 bg-[#f43f5e]/15 text-[#fda4af]',
 };
 
+const COMFORT_STYLES: Record<Exclude<ComfortTier, null>, string> = {
+  Expert: 'border-[#e2b154]/50 bg-[#e2b154]/15 text-[#ffe29a]',
+  Comfort: 'border-[#2dd4bf]/45 bg-[#2dd4bf]/14 text-[#7cf3e2]',
+  Familiar: 'border-[#60a5fa]/40 bg-[#60a5fa]/12 text-[#bfdbfe]',
+  New: 'border-[#f59e0b]/40 bg-[#f59e0b]/12 text-[#fde68a]',
+};
+
 function formatDuration(sec: number): string {
   const m = Math.floor(sec / 60);
   const s = Math.round(sec % 60);
   return `${m}m ${s.toString().padStart(2, '0')}s`;
+}
+
+function formatLastMatch(iso: string | null): string {
+  if (!iso) return 'Unknown activity';
+  const dt = new Date(iso);
+  if (Number.isNaN(dt.getTime())) return 'Recent';
+  return `Active ${dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
+}
+
+function formatComfortLabel(c: DraftCandidate): string {
+  if (c.personalStat && c.personalStat.midwayGames > 0) {
+    return `${c.comfortTier} · ${c.personalStat.midwayGames} Midway (${c.personalStat.midwayWinRate?.toFixed(0)}%) · ${c.personalStat.allGames}g`;
+  }
+  if (c.personalStat && c.personalStat.allGames > 0) {
+    return `${c.comfortTier} · ${c.personalStat.allGames}g · ${c.personalStat.allWinRate.toFixed(0)}% WR`;
+  }
+  if (c.isFavorite) {
+    return '★ Comfort Hero';
+  }
+  return 'New to you · 0 games';
 }
 
 export function HeroDraftView({
@@ -56,9 +109,19 @@ export function HeroDraftView({
   mode,
   onlyFree,
   liveResult,
+  playerProfile,
+  favoriteHeroIds,
+  personalWeight,
+  onlyComfort,
+  detectedGsiAccountId,
   onChangeTeammates,
   onChangeMode,
   onChangeOnlyFree,
+  onChangePlayerProfile,
+  onToggleFavoriteHero,
+  onClearFavorites,
+  onChangePersonalWeight,
+  onChangeOnlyComfort,
   onChangeLiveResult,
   onLockAndStartGuide,
 }: Props) {
@@ -68,9 +131,28 @@ export function HeroDraftView({
   const [showAllHeroes, setShowAllHeroes] = useState(false);
   const [liveLoading, setLiveLoading] = useState(false);
   const [liveError, setLiveError] = useState<string | null>(null);
+
+  const [profileInput, setProfileInput] = useState(
+    playerProfile ? String(playerProfile.accountId) : ''
+  );
+  const [profileLoading, setProfileLoading] = useState(false);
+  const [profileError, setProfileError] = useState<string | null>(null);
+  const [searchResults, setSearchResults] = useState<OpenDotaPlayerSearchResult[]>([]);
+  const [comfortPickerOpen, setComfortPickerOpen] = useState(false);
+
   const abortRef = useRef<AbortController | null>(null);
+  const profileAbortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      abortRef.current?.abort();
+      profileAbortRef.current?.abort();
+    };
+  }, []);
 
   const heroById = useMemo(() => new Map(dataset.heroes.map((h) => [h.id, h])), [dataset.heroes]);
+  const validHeroIds = useMemo(() => new Set(dataset.heroes.map((h) => h.id)), [dataset.heroes]);
+  const favoriteSet = useMemo(() => new Set(favoriteHeroIds), [favoriteHeroIds]);
 
   const sortedHeroesAlpha = useMemo(
     () => [...dataset.heroes].sort((a, b) => a.name.localeCompare(b.name)),
@@ -86,6 +168,17 @@ export function HeroDraftView({
         h.roles.some((r) => r.toLowerCase().includes(q))
     );
   }, [sortedHeroesAlpha, teammateSearch]);
+
+  const hasUsableProfile = Boolean(playerProfile && !playerProfile.isPrivateOrEmpty);
+  const hasPersonalizationData = hasUsableProfile || favoriteHeroIds.length > 0;
+  const personalizationActive = hasPersonalizationData && personalWeight !== 'meta';
+
+  const comfortPoolCount = useMemo(() => {
+    if (!hasPersonalizationData) return 0;
+    return dataset.heroes.filter((h) =>
+      isHeroInComfortPool(playerProfile?.byHeroId[h.id] ?? null, favoriteSet.has(h.id))
+    ).length;
+  }, [dataset.heroes, hasPersonalizationData, playerProfile, favoriteSet]);
 
   const teammateKey = [...teammateIds].sort((a, b) => a - b).join(',');
   const activeLiveStats =
@@ -105,8 +198,22 @@ export function HeroDraftView({
         mode,
         onlyFree,
         exactLiveStats: activeLiveStats,
+        playerProfile,
+        favoriteHeroIds,
+        personalWeight,
+        onlyComfort,
       }),
-    [dataset, teammateIds, mode, onlyFree, activeLiveStats]
+    [
+      dataset,
+      teammateIds,
+      mode,
+      onlyFree,
+      activeLiveStats,
+      playerProfile,
+      favoriteHeroIds,
+      personalWeight,
+      onlyComfort,
+    ]
   );
 
   const topThree = useMemo(() => allRanked.slice(0, 3), [allRanked]);
@@ -132,6 +239,63 @@ export function HeroDraftView({
     });
   };
 
+  async function syncByAccountId(accountId: number) {
+    profileAbortRef.current?.abort();
+    const controller = new AbortController();
+    profileAbortRef.current = controller;
+    setProfileLoading(true);
+    setProfileError(null);
+    setSearchResults([]);
+    try {
+      const profile = await fetchOpenDotaPlayerProfile(accountId, validHeroIds, controller.signal);
+      onChangePlayerProfile(profile);
+      setProfileInput(String(profile.accountId));
+    } catch (err: unknown) {
+      if ((err as { name?: string })?.name === 'AbortError') return;
+      setProfileError(err instanceof Error ? err.message : 'Could not sync OpenDota profile');
+    } finally {
+      setProfileLoading(false);
+    }
+  }
+
+  async function handleProfileSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const parsed = parseDotaAccountInput(profileInput);
+    if (parsed.kind === 'empty') {
+      setProfileError('Enter a Dota 2 Friend ID, OpenDota/Dotabuff link, or Steam name.');
+      return;
+    }
+
+    if (parsed.kind === 'accountId') {
+      await syncByAccountId(parsed.accountId);
+      return;
+    }
+
+    profileAbortRef.current?.abort();
+    const controller = new AbortController();
+    profileAbortRef.current = controller;
+    setProfileLoading(true);
+    setProfileError(null);
+    setSearchResults([]);
+    try {
+      const matches = await searchOpenDotaPlayers(parsed.query, controller.signal);
+      if (matches.length === 0) {
+        setProfileError(
+          `No public OpenDota player found for "${parsed.query}". Try your numeric Dota 2 Friend ID or click ★ Pick My Heroes.`
+        );
+      } else if (matches.length === 1) {
+        await syncByAccountId(matches[0].accountId);
+      } else {
+        setSearchResults(matches);
+      }
+    } catch (err: unknown) {
+      if ((err as { name?: string })?.name === 'AbortError') return;
+      setProfileError(err instanceof Error ? err.message : 'OpenDota search failed');
+    } finally {
+      setProfileLoading(false);
+    }
+  }
+
   async function runLiveOpenDotaLookup() {
     if (teammateIds.length === 0) return;
     abortRef.current?.abort();
@@ -151,7 +315,7 @@ export function HeroDraftView({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="font-mono-num text-xs uppercase tracking-[0.2em] text-[#e2b154]">
@@ -161,8 +325,8 @@ export function HeroDraftView({
             Pick Your Best Hero
           </h2>
           <p className="mt-1 max-w-xl text-sm text-[#b3a8bf]">
-            Optionally pick your teammates, then click <strong>Play as</strong> on your hero for your round-by-round
-            guide.
+            Sync your Dota 2 hero history or pick teammates, then click <strong>Play as</strong> on your hero for your
+            round-by-round guide.
           </p>
         </div>
 
@@ -204,6 +368,384 @@ export function HeroDraftView({
           </button>
         </div>
       </div>
+
+      {/* Personal Hero History Panel */}
+      <section
+        aria-label="Personal hero history"
+        className="carnival-panel rounded-2xl border-[#2dd4bf]/25 p-4"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {playerProfile ? (
+            <div className="flex min-w-0 items-center gap-3">
+              {playerProfile.avatarUrl ? (
+                <img
+                  src={playerProfile.avatarUrl}
+                  alt={playerProfile.personaName}
+                  className="h-10 w-10 shrink-0 rounded-xl object-cover ring-1 ring-[#2dd4bf]/50"
+                />
+              ) : (
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#2dd4bf]/40 bg-[#2dd4bf]/15 text-[#7cf3e2]">
+                  <UserCheck className="h-5 w-5" />
+                </div>
+              )}
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="truncate text-sm font-bold text-[#fff6e5]">
+                    {playerProfile.personaName}
+                  </h3>
+                  <span className="rounded-md border border-[#2dd4bf]/35 bg-[#2dd4bf]/12 px-1.5 py-0.5 font-mono-num text-[11px] font-semibold text-[#7cf3e2]">
+                    #{playerProfile.accountId}
+                  </span>
+                  {!playerProfile.isPrivateOrEmpty && (
+                    <span className="font-mono-num text-[11px] text-[#b3a8bf]">
+                      {playerProfile.playedPoolHeroCount}/{dataset.heroes.length} Midway heroes played
+                      {playerProfile.midwayModeGames > 0
+                        ? ` · ${playerProfile.midwayModeGames} Midway runs`
+                        : ` · ${playerProfile.totalRecordedGames.toLocaleString()} Dota games`}
+                    </span>
+                  )}
+                </div>
+                {playerProfile.isPrivateOrEmpty ? (
+                  <p className="mt-0.5 text-xs text-[#fde68a]">
+                    0 public matches on OpenDota. Enable &quot;Expose Public Match Data&quot; in Dota 2 Settings →
+                    Social, or click ★ Pick My Heroes.
+                  </p>
+                ) : (
+                  <p className="mt-0.5 text-xs text-[#b3a8bf]">
+                    Recommendations now boost heroes you know well and flag 0-game heroes.
+                  </p>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="flex items-start gap-2.5">
+              <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#2dd4bf]/35 bg-[#2dd4bf]/12 text-[#2dd4bf]">
+                <UserCheck className="h-4 w-4" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-[#f3ece1]">
+                  Personalize For Your Hero Pool{' '}
+                  <span className="font-normal text-[#b3a8bf]">(Optional)</span>
+                </h3>
+                <p className="mt-0.5 text-xs text-[#b3a8bf]">
+                  Sync your Dota 2 history so we recommend heroes you actually play — or click ★ to star your comfort
+                  picks.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {playerProfile ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <div
+                className="inline-flex rounded-lg border border-white/15 bg-[#120d17] p-0.5 text-[11px]"
+                role="group"
+                aria-label="Personalization weight"
+              >
+                {(
+                  [
+                    { key: 'balanced', label: 'Balanced' },
+                    { key: 'comfort', label: 'Comfort First' },
+                    { key: 'meta', label: 'Meta Only' },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    aria-pressed={personalWeight === opt.key}
+                    onClick={() => onChangePersonalWeight(opt.key)}
+                    className={`min-h-[32px] rounded-md px-2.5 py-1 font-semibold transition ${
+                      personalWeight === opt.key
+                        ? opt.key === 'comfort'
+                          ? 'bg-[#2dd4bf]/25 text-[#99f6e4]'
+                          : opt.key === 'balanced'
+                            ? 'bg-[#e2b154]/25 text-[#fff6e5]'
+                            : 'bg-white/15 text-[#f3ece1]'
+                        : 'text-[#b3a8bf] hover:text-[#f3ece1]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+
+              {hasPersonalizationData && comfortPoolCount > 0 && (
+                <button
+                  type="button"
+                  aria-pressed={onlyComfort}
+                  title="Show only heroes with 5+ Dota games, any Midway run, or ★ starred"
+                  onClick={() => onChangeOnlyComfort(!onlyComfort)}
+                  className={`min-h-[34px] rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
+                    onlyComfort
+                      ? 'border-[#e2b154] bg-[#e2b154]/20 text-[#ffe29a]'
+                      : 'border-white/15 bg-white/[0.03] text-[#d6cde0] hover:border-[#e2b154]/45'
+                  }`}
+                >
+                  My Heroes Only ({comfortPoolCount})
+                </button>
+              )}
+
+              <button
+                type="button"
+                aria-expanded={comfortPickerOpen}
+                onClick={() => setComfortPickerOpen((v) => !v)}
+                className={`inline-flex min-h-[34px] items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
+                  comfortPickerOpen || favoriteHeroIds.length > 0
+                    ? 'border-[#e2b154]/50 bg-[#e2b154]/12 text-[#ffe29a]'
+                    : 'border-white/15 bg-white/[0.03] text-[#d6cde0] hover:border-[#e2b154]/45'
+                }`}
+              >
+                <Star className={`h-3.5 w-3.5 ${favoriteHeroIds.length > 0 ? 'fill-[#e2b154] text-[#e2b154]' : ''}`} />
+                <span>Comfort{favoriteHeroIds.length > 0 ? ` (${favoriteHeroIds.length})` : ''}</span>
+              </button>
+
+              <button
+                type="button"
+                disabled={profileLoading}
+                onClick={() => void syncByAccountId(playerProfile.accountId)}
+                aria-label="Refresh player hero history from OpenDota"
+                title="Refresh hero history"
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-[#d6cde0] hover:border-[#2dd4bf]/50 hover:text-[#7cf3e2] disabled:opacity-50"
+              >
+                {profileLoading ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <RefreshCw className="h-3.5 w-3.5" />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onChangePlayerProfile(null);
+                  setProfileInput('');
+                  setProfileError(null);
+                  setSearchResults([]);
+                }}
+                aria-label="Disconnect player profile"
+                title="Disconnect profile"
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-[#b3a8bf] hover:border-[#f43f5e]/50 hover:text-[#fda4af]"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          ) : (
+            <form onSubmit={handleProfileSubmit} className="flex flex-1 flex-wrap items-center justify-end gap-2">
+              <div className="relative min-w-[200px] flex-1 sm:max-w-[240px]">
+                <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#b3a8bf]" />
+                <input
+                  type="text"
+                  aria-label="Dota 2 Friend ID, OpenDota URL, or Steam name"
+                  value={profileInput}
+                  onChange={(e) => {
+                    setProfileInput(e.target.value);
+                    if (profileError) setProfileError(null);
+                  }}
+                  placeholder="Friend ID, OpenDota link, or Steam name..."
+                  className="min-h-[36px] w-full rounded-lg border border-white/15 bg-[#120d17] py-1.5 pl-8 pr-3 text-xs text-[#f3ece1] placeholder-[#9f93ab]"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={profileLoading}
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#2dd4bf]/55 bg-[#2dd4bf]/18 px-3 py-1.5 text-xs font-semibold text-[#99f6e4] transition hover:bg-[#2dd4bf]/28 disabled:opacity-60"
+              >
+                {profileLoading ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <UserCheck className="h-3.5 w-3.5" />
+                )}
+                <span>{profileLoading ? 'Syncing...' : 'Sync History'}</span>
+              </button>
+              {detectedGsiAccountId && (
+                <button
+                  type="button"
+                  disabled={profileLoading}
+                  onClick={() => void syncByAccountId(detectedGsiAccountId)}
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#e2b154]/50 bg-[#e2b154]/15 px-3 py-1.5 text-xs font-semibold text-[#ffe29a] hover:bg-[#e2b154]/25"
+                >
+                  <Radio className="h-3.5 w-3.5" />
+                  <span>Use Dota 2 #{detectedGsiAccountId}</span>
+                </button>
+              )}
+              <button
+                type="button"
+                aria-expanded={comfortPickerOpen}
+                onClick={() => setComfortPickerOpen((v) => !v)}
+                className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
+                  comfortPickerOpen || favoriteHeroIds.length > 0
+                    ? 'border-[#e2b154]/55 bg-[#e2b154]/15 text-[#ffe29a]'
+                    : 'border-white/15 bg-white/[0.04] text-[#d6cde0] hover:border-[#e2b154]/45'
+                }`}
+              >
+                <Star className={`h-3.5 w-3.5 ${favoriteHeroIds.length > 0 ? 'fill-[#e2b154] text-[#e2b154]' : ''}`} />
+                <span>
+                  {favoriteHeroIds.length > 0 ? `My Comfort (${favoriteHeroIds.length})` : 'Pick My Heroes'}
+                </span>
+              </button>
+            </form>
+          )}
+        </div>
+
+        {/* Manual-only weight & filter strip when user starred heroes without syncing OpenDota */}
+        {!playerProfile && favoriteHeroIds.length > 0 && (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2.5 text-xs">
+            <span className="text-[#cfc6da]">
+              <strong className="text-[#ffe29a]">★ {favoriteHeroIds.length} comfort hero{favoriteHeroIds.length === 1 ? '' : 'es'}</strong>{' '}
+              active in recommendations.
+            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex rounded-lg border border-white/15 bg-[#120d17] p-0.5 text-[11px]">
+                {(
+                  [
+                    { key: 'balanced', label: 'Balanced' },
+                    { key: 'comfort', label: 'Comfort First' },
+                    { key: 'meta', label: 'Meta Only' },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    aria-pressed={personalWeight === opt.key}
+                    onClick={() => onChangePersonalWeight(opt.key)}
+                    className={`min-h-[30px] rounded-md px-2 py-0.5 font-semibold transition ${
+                      personalWeight === opt.key
+                        ? 'bg-[#e2b154]/25 text-[#fff6e5]'
+                        : 'text-[#b3a8bf] hover:text-[#f3ece1]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                aria-pressed={onlyComfort}
+                onClick={() => onChangeOnlyComfort(!onlyComfort)}
+                className={`min-h-[30px] rounded-lg border px-2.5 py-0.5 text-[11px] font-semibold transition ${
+                  onlyComfort
+                    ? 'border-[#e2b154] bg-[#e2b154]/20 text-[#ffe29a]'
+                    : 'border-white/15 bg-white/[0.03] text-[#d6cde0]'
+                }`}
+              >
+                Starred Only ({favoriteHeroIds.length})
+              </button>
+            </div>
+          </div>
+        )}
+
+        {profileError && (
+          <div
+            role="alert"
+            className="mt-3 flex items-center gap-2 rounded-lg border border-[#f59e0b]/40 bg-[#f59e0b]/10 px-3 py-2 text-xs text-[#fde68a]"
+          >
+            <AlertTriangle className="h-4 w-4 shrink-0" />
+            <span>{profileError}</span>
+          </div>
+        )}
+
+        {searchResults.length > 0 && (
+          <div className="mt-3 rounded-xl border border-[#2dd4bf]/30 bg-[#100c15] p-3">
+            <div className="mb-2 flex items-center justify-between text-xs">
+              <span className="font-semibold text-[#99f6e4]">
+                Select your Dota 2 account ({searchResults.length} matches)
+              </span>
+              <button
+                type="button"
+                onClick={() => setSearchResults([])}
+                className="text-[11px] text-[#b3a8bf] hover:text-[#f3ece1]"
+              >
+                Dismiss
+              </button>
+            </div>
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+              {searchResults.map((acc) => (
+                <button
+                  key={acc.accountId}
+                  type="button"
+                  onClick={() => void syncByAccountId(acc.accountId)}
+                  className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-[#171221] p-2 text-left transition hover:border-[#2dd4bf]/60 hover:bg-[#1e172b]"
+                >
+                  {acc.avatarUrl ? (
+                    <img
+                      src={acc.avatarUrl}
+                      alt={acc.personaName}
+                      className="h-9 w-9 shrink-0 rounded-lg object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/10 text-xs font-bold text-[#d6cde0]">
+                      {acc.personaName.slice(0, 1).toUpperCase()}
+                    </div>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-xs font-semibold text-[#fff6e5]">{acc.personaName}</div>
+                    <div className="truncate font-mono-num text-[11px] text-[#b3a8bf]">
+                      #{acc.accountId} · {formatLastMatch(acc.lastMatchTime)}
+                    </div>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {comfortPickerOpen && (
+          <div className="mt-3 rounded-xl border border-[#e2b154]/30 bg-[#100c15] p-3">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-[#ffe29a]">
+                Click heroes you already know well (★ Comfort Pool)
+              </span>
+              <div className="flex items-center gap-2">
+                {favoriteHeroIds.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={onClearFavorites}
+                    className="rounded-md border border-white/15 px-2 py-0.5 text-[11px] text-[#b3a8bf] hover:text-[#fda4af]"
+                  >
+                    Clear stars
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setComfortPickerOpen(false)}
+                  className="rounded-md border border-white/15 px-2 py-0.5 text-[11px] text-[#d6cde0] hover:text-[#fff6e5]"
+                >
+                  Done
+                </button>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {sortedHeroesAlpha.map((h) => {
+                const starred = favoriteSet.has(h.id);
+                const stat = playerProfile?.byHeroId[h.id];
+                return (
+                  <button
+                    key={h.id}
+                    type="button"
+                    aria-pressed={starred}
+                    onClick={() => onToggleFavoriteHero(h.id)}
+                    className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] transition ${
+                      starred
+                        ? 'border-[#e2b154] bg-[#e2b154]/20 font-semibold text-[#fff6e5]'
+                        : 'border-white/10 bg-white/[0.03] text-[#d6cde0] hover:border-[#e2b154]/45'
+                    }`}
+                  >
+                    <img src={h.portraitUrl} alt="" className="h-4 w-7 rounded-sm object-cover" />
+                    <span>{h.name}</span>
+                    {stat && stat.allGames > 0 && (
+                      <span className="font-mono-num text-[10px] text-[#7cf3e2]">{stat.allGames}g</span>
+                    )}
+                    <Star
+                      className={`h-3 w-3 ${
+                        starred ? 'fill-[#e2b154] text-[#e2b154]' : 'text-[#8c819a]'
+                      }`}
+                    />
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </section>
 
       <div className="carnival-panel-gold rounded-2xl p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -440,7 +982,10 @@ export function HeroDraftView({
             )}
           </h3>
           <span className="font-mono-num text-[11px] text-[#b3a8bf]">
-            {activeLiveStats ? 'Ranked by Live Exact OpenDota WR + Duo Synergy + Roles' : 'Ranked by OpenDota Strength + 465-Duo Synergy + Roles'}
+            {personalizationActive ? 'Your Hero History + ' : ''}
+            {activeLiveStats
+              ? 'Live Exact OpenDota WR + Duo Synergy + Roles'
+              : 'OpenDota Strength + 465-Duo Synergy + Roles'}
           </span>
         </div>
 
@@ -479,7 +1024,38 @@ export function HeroDraftView({
                       </div>
                     </div>
                   </div>
+
+                  <button
+                    type="button"
+                    aria-pressed={c.isFavorite}
+                    aria-label={c.isFavorite ? `Remove ${c.hero.name} from comfort heroes` : `Star ${c.hero.name} as a comfort hero`}
+                    title={c.isFavorite ? 'Remove comfort star' : 'Star as a hero you know well'}
+                    onClick={() => onToggleFavoriteHero(c.hero.id)}
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition ${
+                      c.isFavorite
+                        ? 'border-[#e2b154]/60 bg-[#e2b154]/18 text-[#e2b154]'
+                        : 'border-white/10 bg-white/[0.03] text-[#8f839e] hover:border-[#e2b154]/45 hover:text-[#ffe29a]'
+                    }`}
+                  >
+                    <Star className={`h-4 w-4 ${c.isFavorite ? 'fill-[#e2b154]' : ''}`} />
+                  </button>
                 </div>
+
+                {c.comfortTier && (
+                  <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 font-mono-num text-[11px] font-semibold ${COMFORT_STYLES[c.comfortTier]}`}
+                    >
+                      <span>{formatComfortLabel(c)}</span>
+                      {personalWeight !== 'meta' && c.personalBonus !== 0 && (
+                        <span className="opacity-85">
+                          ({c.personalBonus > 0 ? '+' : ''}
+                          {c.personalBonus.toFixed(1)})
+                        </span>
+                      )}
+                    </span>
+                  </div>
+                )}
 
                 <div className="mt-3 grid grid-cols-2 gap-2 font-mono-num text-xs">
                   <div className="rounded-lg bg-[#110d17] p-2">
@@ -569,7 +1145,7 @@ export function HeroDraftView({
           <Sparkles className="h-4 w-4 text-[#2dd4bf]" />
           <span>
             {showAllHeroes
-              ? 'Hide Full 31-Hero Table & Squad Stats'
+              ? 'Hide Full Hero Table & Squad Stats'
               : `Compare All ${allRanked.length} Heroes & Best 4-Hero Teams`}
           </span>
           {showAllHeroes ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
@@ -577,187 +1153,255 @@ export function HeroDraftView({
       </div>
 
       {showAllHeroes && (
-      <div className="carnival-panel rounded-2xl p-4 sm:p-5">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h3 className="flex items-center gap-2 text-base font-bold text-[#f3ece1]">
-            <Sparkles className="h-4 w-4 text-[#2dd4bf]" />
-            All {tableRows.length} Candidate Heroes Ranked
-          </h3>
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#b3a8bf]" />
-            <input
-              type="text"
-              aria-label="Filter candidate heroes by name, role, or tier"
-              value={tableSearch}
-              onChange={(e) => setTableSearch(e.target.value)}
-              placeholder="Filter hero, role, tier..."
-              className="min-h-[36px] w-56 rounded-lg border border-white/15 bg-[#0e0b13] py-1.5 pl-8 pr-3 text-xs text-[#f3ece1] placeholder-[#9f93ab]"
-            />
+        <div className="carnival-panel rounded-2xl p-4 sm:p-5">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="flex items-center gap-2 text-base font-bold text-[#f3ece1]">
+              <Sparkles className="h-4 w-4 text-[#2dd4bf]" />
+              All {tableRows.length} Candidate Heroes Ranked
+            </h3>
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#b3a8bf]" />
+              <input
+                type="text"
+                aria-label="Filter candidate heroes by name, role, or tier"
+                value={tableSearch}
+                onChange={(e) => setTableSearch(e.target.value)}
+                placeholder="Filter hero, role, tier..."
+                className="min-h-[36px] w-56 rounded-lg border border-white/15 bg-[#0e0b13] py-1.5 pl-8 pr-3 text-xs text-[#f3ece1] placeholder-[#9f93ab]"
+              />
+            </div>
           </div>
-        </div>
 
-        {tableRows.length === 0 ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#100c15] p-4 text-xs text-[#b3a8bf]">
-            <span>No candidate heroes match &quot;{tableSearch}&quot;.</span>
-            <button
-              type="button"
-              onClick={() => {
-                setTableSearch('');
-                onChangeOnlyFree(false);
-              }}
-              className="min-h-[34px] rounded-lg border border-[#e2b154]/45 bg-[#e2b154]/12 px-3 py-1.5 font-medium text-[#f5ce7a]"
-            >
-              Clear filters
-            </button>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[780px] text-left text-xs">
-              <thead>
-                <tr className="border-b border-white/10 font-mono-num text-[11px] uppercase tracking-wider text-[#b3a8bf]">
-                  <th className="py-2 pr-3">Hero</th>
-                  <th className="px-2 py-2">Tier</th>
-                  <th className="px-2 py-2 text-right">Strength</th>
-                  <th className="px-2 py-2 text-right">
-                    {activeLiveStats ? 'Live Exact WR' : 'All WR'}
-                  </th>
-                  <th className="px-2 py-2 text-right">Divine+ WR</th>
-                  <th className="px-2 py-2 text-right">Pick %</th>
-                  <th className="px-2 py-2 text-right">
-                    {teammateIds.length > 0 ? 'Synergy Lift' : 'Unlock'}
-                  </th>
-                  <th className="px-2 py-2">Why Pick</th>
-                  <th className="py-2 pl-2 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/[0.06]">
-                {tableRows.map((c) => {
-                  const isActive = c.hero.internalName === activeHero.internalName;
-                  return (
-                    <tr
-                      key={c.hero.id}
-                      className={`transition hover:bg-white/[0.03] ${isActive ? 'bg-[#e2b154]/[0.06]' : ''}`}
-                    >
-                      <td className="py-2.5 pr-3">
-                        <div className="flex items-center gap-2.5">
-                          <img
-                            src={c.hero.portraitUrl}
-                            alt={c.hero.name}
-                            className="h-7 w-12 rounded object-cover ring-1 ring-white/15"
-                            loading="lazy"
-                          />
-                          <div>
-                            <div className="font-semibold text-[#f3ece1]">{c.hero.name}</div>
-                            <div className="text-[11px] text-[#b3a8bf]">{c.hero.roles.join(' · ')}</div>
+          {tableRows.length === 0 ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#100c15] p-4 text-xs text-[#b3a8bf]">
+              <span>No candidate heroes match &quot;{tableSearch}&quot;.</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setTableSearch('');
+                  onChangeOnlyFree(false);
+                  onChangeOnlyComfort(false);
+                }}
+                className="min-h-[34px] rounded-lg border border-[#e2b154]/45 bg-[#e2b154]/12 px-3 py-1.5 font-medium text-[#f5ce7a]"
+              >
+                Clear filters
+              </button>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[820px] text-left text-xs">
+                <thead>
+                  <tr className="border-b border-white/10 font-mono-num text-[11px] uppercase tracking-wider text-[#b3a8bf]">
+                    <th className="py-2 pr-3">Hero</th>
+                    <th className="px-2 py-2">Tier</th>
+                    {hasPersonalizationData && <th className="px-2 py-2">Your History</th>}
+                    <th className="px-2 py-2 text-right">Strength</th>
+                    <th className="px-2 py-2 text-right">
+                      {activeLiveStats ? 'Live Exact WR' : 'All WR'}
+                    </th>
+                    <th className="px-2 py-2 text-right">Divine+ WR</th>
+                    <th className="px-2 py-2 text-right">
+                      {teammateIds.length > 0 ? 'Synergy Lift' : 'Unlock'}
+                    </th>
+                    <th className="px-2 py-2">Why Pick</th>
+                    <th className="py-2 pl-2 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/[0.06]">
+                  {tableRows.map((c) => {
+                    const isActive = c.hero.internalName === activeHero.internalName;
+                    return (
+                      <tr
+                        key={c.hero.id}
+                        className={`transition hover:bg-white/[0.03] ${isActive ? 'bg-[#e2b154]/[0.06]' : ''}`}
+                      >
+                        <td className="py-2.5 pr-3">
+                          <div className="flex items-center gap-2.5">
+                            <img
+                              src={c.hero.portraitUrl}
+                              alt={c.hero.name}
+                              className="h-7 w-12 rounded object-cover ring-1 ring-white/15"
+                              loading="lazy"
+                            />
+                            <div>
+                              <div className="font-semibold text-[#f3ece1]">{c.hero.name}</div>
+                              <div className="text-[11px] text-[#b3a8bf]">{c.hero.roles.join(' · ')}</div>
+                            </div>
                           </div>
-                        </div>
-                      </td>
-                      <td className="px-2 py-2.5">
-                        <span
-                          className={`inline-block rounded border px-1.5 py-0.5 font-mono-num text-[11px] font-bold ${TIER_COLORS[c.hero.tier]}`}
-                        >
-                          {c.hero.tier}
-                        </span>
-                      </td>
-                      <td className="px-2 py-2.5 text-right font-mono-num font-semibold">
-                        <span className={c.hero.strengthDelta >= 0 ? 'text-[#2dd4bf]' : 'text-[#fda4af]'}>
-                          {c.hero.strengthDelta >= 0 ? '+' : ''}
-                          {c.hero.strengthDelta.toFixed(1)}
-                        </span>
-                      </td>
-                      <td className="px-2 py-2.5 text-right font-mono-num text-[#f3ece1]">
-                        {c.exactLiveStat ? (
-                          <span className="font-bold text-[#2dd4bf]">
-                            {c.exactLiveStat.winRate.toFixed(1)}%{' '}
-                            <span className="text-[11px] font-normal text-[#b3a8bf]">
-                              ({c.exactLiveStat.games})
+                        </td>
+                        <td className="px-2 py-2.5">
+                          <span
+                            className={`inline-block rounded border px-1.5 py-0.5 font-mono-num text-[11px] font-bold ${TIER_COLORS[c.hero.tier]}`}
+                          >
+                            {c.hero.tier}
+                          </span>
+                        </td>
+                        {hasPersonalizationData && (
+                          <td className="px-2 py-2.5 font-mono-num">
+                            {c.comfortTier ? (
+                              <span
+                                className={`inline-block rounded border px-1.5 py-0.5 text-[11px] font-semibold ${COMFORT_STYLES[c.comfortTier]}`}
+                              >
+                                {c.personalStat && c.personalStat.allGames > 0
+                                  ? `${c.personalStat.allGames}g · ${c.personalStat.allWinRate.toFixed(0)}%`
+                                  : c.isFavorite
+                                    ? '★ Comfort'
+                                    : '0g · New'}
+                              </span>
+                            ) : (
+                              <span className="text-[#8c819a]">—</span>
+                            )}
+                          </td>
+                        )}
+                        <td className="px-2 py-2.5 text-right font-mono-num font-semibold">
+                          <span className={c.hero.strengthDelta >= 0 ? 'text-[#2dd4bf]' : 'text-[#fda4af]'}>
+                            {c.hero.strengthDelta >= 0 ? '+' : ''}
+                            {c.hero.strengthDelta.toFixed(1)}
+                          </span>
+                        </td>
+                        <td className="px-2 py-2.5 text-right font-mono-num text-[#f3ece1]">
+                          {c.exactLiveStat ? (
+                            <span className="font-bold text-[#2dd4bf]">
+                              {c.exactLiveStat.winRate.toFixed(1)}%{' '}
+                              <span className="text-[11px] font-normal text-[#b3a8bf]">
+                                ({c.exactLiveStat.games})
+                              </span>
                             </span>
-                          </span>
-                        ) : (
-                          `${c.hero.winRate.toFixed(1)}%`
-                        )}
-                      </td>
-                      <td className="px-2 py-2.5 text-right font-mono-num text-[#5eead4]">
-                        {c.hero.highRankWinRate.toFixed(1)}%
-                      </td>
-                      <td className="px-2 py-2.5 text-right font-mono-num text-[#b3a8bf]">
-                        {c.hero.pickRate.toFixed(1)}%
-                      </td>
-                      <td className="px-2 py-2.5 text-right font-mono-num">
-                        {teammateIds.length > 0 ? (
-                          <span className={c.avgSynergyLift >= 0 ? 'text-[#2dd4bf]' : 'text-[#fda4af]'}>
-                            {c.avgSynergyLift >= 0 ? '+' : ''}
-                            {c.avgSynergyLift.toFixed(2)}%
-                          </span>
-                        ) : c.hero.isFree ? (
-                          <span className="text-[#5eead4]">Free</span>
-                        ) : (
-                          <span className="text-[#e2b154]">{c.hero.unlockCostCogs} Cogs</span>
-                        )}
-                      </td>
-                      <td className="max-w-[260px] px-2 py-2.5 text-[11px] text-[#cfc6da]">
-                        {c.reasons.slice(0, 2).join(' · ')}
-                      </td>
-                      <td className="py-2.5 pl-2 text-right">
-                        <div className="inline-flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            disabled={squadFull}
-                            title={squadFull ? '3/3 teammates locked' : `Add ${c.hero.name} as teammate`}
-                            onClick={() => toggleTeammate(c.hero.id)}
-                            className={`inline-flex min-h-[34px] items-center gap-1 rounded-md border px-2.5 py-1 text-[11px] font-medium ${
-                              squadFull
-                                ? 'cursor-not-allowed border-white/10 bg-white/[0.02] text-[#7c7288] opacity-50'
-                                : 'border-[#2dd4bf]/35 bg-[#2dd4bf]/10 text-[#5eead4] hover:bg-[#2dd4bf]/20'
-                            }`}
-                          >
-                            <Plus className="h-3 w-3" /> Ally
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => onLockAndStartGuide(c.hero.internalName)}
-                            className="min-h-[34px] rounded-md border border-[#e2b154]/35 bg-[#e2b154]/10 px-2.5 py-1 text-[11px] font-medium text-[#f5ce7a] hover:bg-[#e2b154]/20"
-                          >
-                            {isActive ? 'Guide' : 'Pick'}
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+                          ) : (
+                            `${c.hero.winRate.toFixed(1)}%`
+                          )}
+                        </td>
+                        <td className="px-2 py-2.5 text-right font-mono-num text-[#5eead4]">
+                          {c.hero.highRankWinRate.toFixed(1)}%
+                        </td>
+                        <td className="px-2 py-2.5 text-right font-mono-num">
+                          {teammateIds.length > 0 ? (
+                            <span className={c.avgSynergyLift >= 0 ? 'text-[#2dd4bf]' : 'text-[#fda4af]'}>
+                              {c.avgSynergyLift >= 0 ? '+' : ''}
+                              {c.avgSynergyLift.toFixed(2)}%
+                            </span>
+                          ) : c.hero.isFree ? (
+                            <span className="text-[#5eead4]">Free</span>
+                          ) : (
+                            <span className="text-[#e2b154]">{c.hero.unlockCostCogs} Cogs</span>
+                          )}
+                        </td>
+                        <td className="max-w-[260px] px-2 py-2.5 text-[11px] text-[#cfc6da]">
+                          {c.reasons.slice(0, 2).join(' · ')}
+                        </td>
+                        <td className="py-2.5 pl-2 text-right">
+                          <div className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              aria-pressed={c.isFavorite}
+                              aria-label={c.isFavorite ? `Unstar ${c.hero.name}` : `Star ${c.hero.name} as comfort hero`}
+                              title={c.isFavorite ? 'Remove comfort star' : 'Star as comfort hero'}
+                              onClick={() => onToggleFavoriteHero(c.hero.id)}
+                              className={`flex h-8 w-8 items-center justify-center rounded-md border transition ${
+                                c.isFavorite
+                                  ? 'border-[#e2b154]/60 bg-[#e2b154]/20 text-[#e2b154]'
+                                  : 'border-white/10 bg-white/[0.03] text-[#8f839e] hover:border-[#e2b154]/45 hover:text-[#ffe29a]'
+                              }`}
+                            >
+                              <Star className={`h-3.5 w-3.5 ${c.isFavorite ? 'fill-[#e2b154]' : ''}`} />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={squadFull}
+                              title={squadFull ? '3/3 teammates locked' : `Add ${c.hero.name} as teammate`}
+                              onClick={() => toggleTeammate(c.hero.id)}
+                              className={`inline-flex min-h-[34px] items-center gap-1 rounded-md border px-2.5 py-1 text-[11px] font-medium ${
+                                squadFull
+                                  ? 'cursor-not-allowed border-white/10 bg-white/[0.02] text-[#7c7288] opacity-50'
+                                  : 'border-[#2dd4bf]/35 bg-[#2dd4bf]/10 text-[#5eead4] hover:bg-[#2dd4bf]/20'
+                              }`}
+                            >
+                              <Plus className="h-3 w-3" /> Ally
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onLockAndStartGuide(c.hero.internalName)}
+                              className="min-h-[34px] rounded-md border border-[#e2b154]/35 bg-[#e2b154]/10 px-2.5 py-1 text-[11px] font-medium text-[#f5ce7a] hover:bg-[#e2b154]/20"
+                            >
+                              {isActive ? 'Guide' : 'Pick'}
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
       )}
 
       {showAllHeroes && (
-      <div className="grid gap-5 lg:grid-cols-2">
-        <div className="carnival-panel rounded-2xl p-4 sm:p-5">
-          <h3 className="flex items-center gap-2 text-base font-bold text-[#5eead4]">
-            <Crown className="h-4 w-4 text-[#e2b154]" />
-            Top Proven 4-Hero Teams (OpenDota Live)
-          </h3>
-          <p className="mt-0.5 text-[11px] text-[#b3a8bf]">
-            Click any squad to load its first 3 heroes as your teammates and see the 4th pick breakdown.
-          </p>
-          <div className="mt-3 space-y-2">
-            {dataset.topTeams.slice(0, 8).map((team, idx) => {
-              const names = team.heroIds
-                .map((hid) => heroById.get(hid)?.name)
-                .filter(Boolean)
-                .join(', ');
-              return (
-                <button
+        <div className="grid gap-5 lg:grid-cols-2">
+          <div className="carnival-panel rounded-2xl p-4 sm:p-5">
+            <h3 className="flex items-center gap-2 text-base font-bold text-[#5eead4]">
+              <Crown className="h-4 w-4 text-[#e2b154]" />
+              Top Proven 4-Hero Teams (OpenDota Live)
+            </h3>
+            <p className="mt-0.5 text-[11px] text-[#b3a8bf]">
+              Click any squad to load its first 3 heroes as your teammates and see the 4th pick breakdown.
+            </p>
+            <div className="mt-3 space-y-2">
+              {dataset.topTeams.slice(0, 8).map((team, idx) => {
+                const names = team.heroIds
+                  .map((hid) => heroById.get(hid)?.name)
+                  .filter(Boolean)
+                  .join(', ');
+                return (
+                  <button
+                    key={team.heroIds.join('-')}
+                    type="button"
+                    onClick={() => onChangeTeammates(team.heroIds.slice(0, 3))}
+                    aria-label={`Load first 3 allies from #${idx + 1} squad (${names}, ${team.winRate.toFixed(1)}% win rate)`}
+                    className="flex w-full flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#120e18] p-2.5 text-left transition hover:border-[#e2b154]/50 hover:bg-[#191322]"
+                  >
+                    <div className="flex items-center gap-1.5">
+                      <span className="w-6 font-mono-num text-[11px] text-[#b3a8bf]">#{idx + 1}</span>
+                      {team.heroIds.map((hid) => {
+                        const h = heroById.get(hid);
+                        if (!h) return null;
+                        return (
+                          <img
+                            key={hid}
+                            src={h.portraitUrl}
+                            alt={h.name}
+                            title={h.name}
+                            className="h-7 w-12 rounded object-cover ring-1 ring-white/15"
+                            loading="lazy"
+                          />
+                        );
+                      })}
+                    </div>
+                    <div className="text-right font-mono-num text-xs">
+                      <div className="font-bold text-[#2dd4bf]">{team.winRate.toFixed(1)}% WR</div>
+                      <div className="text-[11px] text-[#b3a8bf]">
+                        {team.games.toLocaleString()} runs · {formatDuration(team.avgWinDurationSec)}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="carnival-panel rounded-2xl p-4 sm:p-5">
+            <h3 className="flex items-center gap-2 text-base font-bold text-[#fda4af]">
+              <ShieldCheck className="h-4 w-4 text-[#f43f5e]" />
+              Lowest Winrate 4-Hero Teams To Avoid
+            </h3>
+            <div className="mt-3 space-y-2">
+              {dataset.avoidTeams.slice(0, 8).map((team) => (
+                <div
                   key={team.heroIds.join('-')}
-                  type="button"
-                  onClick={() => onChangeTeammates(team.heroIds.slice(0, 3))}
-                  aria-label={`Load first 3 allies from #${idx + 1} squad (${names}, ${team.winRate.toFixed(1)}% win rate)`}
-                  className="flex w-full flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#120e18] p-2.5 text-left transition hover:border-[#e2b154]/50 hover:bg-[#191322]"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#f43f5e]/20 bg-[#150d15] p-2.5"
                 >
                   <div className="flex items-center gap-1.5">
-                    <span className="w-6 font-mono-num text-[11px] text-[#b3a8bf]">#{idx + 1}</span>
                     {team.heroIds.map((hid) => {
                       const h = heroById.get(hid);
                       if (!h) return null;
@@ -767,60 +1411,21 @@ export function HeroDraftView({
                           src={h.portraitUrl}
                           alt={h.name}
                           title={h.name}
-                          className="h-7 w-12 rounded object-cover ring-1 ring-white/15"
+                          className="h-7 w-12 rounded object-cover ring-1 ring-[#f43f5e]/30"
                           loading="lazy"
                         />
                       );
                     })}
                   </div>
                   <div className="text-right font-mono-num text-xs">
-                    <div className="font-bold text-[#2dd4bf]">{team.winRate.toFixed(1)}% WR</div>
-                    <div className="text-[11px] text-[#b3a8bf]">
-                      {team.games.toLocaleString()} runs · {formatDuration(team.avgWinDurationSec)}
-                    </div>
+                    <div className="font-bold text-[#fda4af]">{team.winRate.toFixed(1)}% WR</div>
+                    <div className="text-[11px] text-[#b3a8bf]">{team.games.toLocaleString()} runs</div>
                   </div>
-                </button>
-              );
-            })}
+                </div>
+              ))}
+            </div>
           </div>
         </div>
-
-        <div className="carnival-panel rounded-2xl p-4 sm:p-5">
-          <h3 className="flex items-center gap-2 text-base font-bold text-[#fda4af]">
-            <ShieldCheck className="h-4 w-4 text-[#f43f5e]" />
-            Lowest Winrate 4-Hero Teams To Avoid
-          </h3>
-          <div className="mt-3 space-y-2">
-            {dataset.avoidTeams.slice(0, 8).map((team) => (
-              <div
-                key={team.heroIds.join('-')}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#f43f5e]/20 bg-[#150d15] p-2.5"
-              >
-                <div className="flex items-center gap-1.5">
-                  {team.heroIds.map((hid) => {
-                    const h = heroById.get(hid);
-                    if (!h) return null;
-                    return (
-                      <img
-                        key={hid}
-                        src={h.portraitUrl}
-                        alt={h.name}
-                        title={h.name}
-                        className="h-7 w-12 rounded object-cover ring-1 ring-[#f43f5e]/30"
-                        loading="lazy"
-                      />
-                    );
-                  })}
-                </div>
-                <div className="text-right font-mono-num text-xs">
-                  <div className="font-bold text-[#fda4af]">{team.winRate.toFixed(1)}% WR</div>
-                  <div className="text-[11px] text-[#b3a8bf]">{team.games.toLocaleString()} runs</div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
       )}
     </div>
   );

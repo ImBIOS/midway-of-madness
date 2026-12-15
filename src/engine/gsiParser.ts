@@ -1,4 +1,5 @@
 import type { MidwayDataset } from '../types/midway';
+import { convertSteamIdToAccountId } from './playerHistory';
 
 export interface ValveGsiRawPayload {
   provider?: {
@@ -15,6 +16,8 @@ export interface ValveGsiRawPayload {
     customgamename?: string;
   };
   player?: {
+    steamid?: string;
+    accountid?: string | number;
     name?: string;
     gold?: number;
     gold_reliable?: number;
@@ -38,6 +41,8 @@ export interface ValveGsiRawPayload {
 export interface ParsedGsiState {
   connected: boolean;
   receivedAt: number;
+  accountId: number | null;
+  playerName: string | null;
   heroInternalName: string | null;
   heroDisplayName: string | null;
   gold: number | null;
@@ -80,6 +85,8 @@ function disconnectedState(now: number): ParsedGsiState {
   return {
     connected: false,
     receivedAt: now,
+    accountId: null,
+    playerName: null,
     heroInternalName: null,
     heroDisplayName: null,
     gold: null,
@@ -167,9 +174,19 @@ export function parseValveGsiPayload(
     }
   }
 
+  const accountId =
+    convertSteamIdToAccountId(payload.player?.accountid) ??
+    convertSteamIdToAccountId(payload.player?.steamid);
+  const playerName =
+    typeof payload.player?.name === 'string' && payload.player.name.trim()
+      ? payload.player.name.trim()
+      : null;
+
   return {
     connected: true,
     receivedAt: now,
+    accountId,
+    playerName,
     heroInternalName,
     heroDisplayName,
     gold,
