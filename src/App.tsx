@@ -6,9 +6,11 @@ import {
   Database,
   ExternalLink,
   Github,
+  GripHorizontal,
   HelpCircle,
   Layers,
   MessageSquarePlus,
+  Minus,
   Monitor,
   Radio,
   RefreshCw,
@@ -16,6 +18,7 @@ import {
   Sparkles,
   Store,
   Users,
+  X,
 } from 'lucide-react';
 import type { HeroEntry, MidwayDataset, RunContext, ShopItemEntry } from './types/midway';
 import type { ShopSituationInput } from './engine/shopAdvisor';
@@ -27,15 +30,17 @@ import {
   type ParsedGsiState,
 } from './engine/gsiParser';
 import { analyzeOcrScreenText, type OcrScanResult } from './engine/ocrMatcher';
-import { runLocalOcrOnImage } from './engine/ocrRunner';
+import { runLocalOcrOnImage, terminateOcrWorker } from './engine/ocrRunner';
 import {
   captureGameScreen,
+  closeDesktopWindow,
   getDesktopGsiStatus,
   installDesktopGsiConfig,
   isTauriDesktop,
   listenDesktopClickThrough,
   listenDesktopGsi,
   listenDesktopScanHotkey,
+  minimizeDesktopWindow,
   setDesktopClickThrough,
   setDesktopOverlayCompact,
   type DesktopGsiStatus,
@@ -265,6 +270,8 @@ export default function App() {
   const [helpOpen, setHelpOpen] = useState(false);
   const [desktopModalOpen, setDesktopModalOpen] = useState(false);
   const [gsiState, setGsiState] = useState<ParsedGsiState | null>(null);
+  const [gsiIsDemo, setGsiIsDemo] = useState(false);
+  const [gsiNowMs, setGsiNowMs] = useState(() => Date.now());
   const [gsiStatus, setGsiStatus] = useState<DesktopGsiStatus | null>(null);
   const [ocrResult, setOcrResult] = useState<OcrScanResult | null>(null);
   const [ocrScanning, setOcrScanning] = useState(false);
@@ -276,6 +283,25 @@ export default function App() {
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const datasetRef = useRef<MidwayDataset | null>(null);
   const ctxRef = useRef<RunContext>(ctx);
+  const scanningRef = useRef(false);
+  const gsiLiveRef = useRef(false);
+  const applyGsiRef = useRef<(rawPayload: unknown, announce?: boolean, isDemo?: boolean) => void>(() => {});
+  const desktopScanRef = useRef<() => Promise<void>>(async () => {});
+  const showToastRef = useRef<(message: string) => void>(() => {});
+
+  const gsiLive = Boolean(
+    gsiState?.connected && !gsiIsDemo && gsiNowMs - gsiState.receivedAt < 40_000
+  );
+
+  useEffect(() => {
+    gsiLiveRef.current = gsiLive;
+  }, [gsiLive]);
+
+  useEffect(() => {
+    if (!gsiState?.connected || gsiIsDemo) return;
+    const id = window.setInterval(() => setGsiNowMs(Date.now()), 10_000);
+    return () => window.clearInterval(id);
+  }, [gsiState?.connected, gsiIsDemo]);
 
   useEffect(() => {
     datasetRef.current = dataset;
@@ -307,24 +333,31 @@ export default function App() {
   const setHudMode = useCallback(
     (enabled: boolean) => {
       setHudModeState(enabled);
-      if (isDesktop) {
-        void setDesktopOverlayCompact(enabled).catch(() => undefined);
-      }
       const targetHash = enabled ? '#hud' : `#${tab}`;
       if (window.location.hash !== targetHash) {
         window.history.pushState(null, '', targetHash);
       }
     },
-    [isDesktop, tab]
+    [tab]
   );
 
   useEffect(() => {
+    if (!isDesktop) return;
+    void setDesktopOverlayCompact(hudMode).catch(() => undefined);
+  }, [isDesktop, hudMode]);
+
+  useEffect(() => {
     if (isDesktop && hudMode) {
+      document.documentElement.classList.add('desktop-hud-transparent');
       document.body.classList.add('desktop-hud-transparent');
     } else {
+      document.documentElement.classList.remove('desktop-hud-transparent');
       document.body.classList.remove('desktop-hud-transparent');
     }
-    return () => document.body.classList.remove('desktop-hud-transparent');
+    return () => {
+      document.documentElement.classList.remove('desktop-hud-transparent');
+      document.body.classList.remove('desktop-hud-transparent');
+    };
   }, [isDesktop, hudMode]);
 
   useEffect(() => {
@@ -377,18 +410,21 @@ export default function App() {
   }, [session]);
 
   const applyGsiPayload = useCallback(
-    (rawPayload: unknown, announce = false) => {
+    (rawPayload: unknown, announce = false, isDemo = false) => {
       const ds = datasetRef.current;
       if (!ds) return;
-      const parsed = parseValveGsiPayload(ds, rawPayload);
+      const now = Date.now();
+      const parsed = parseValveGsiPayload(ds, rawPayload, now);
       if (!parsed.connected) return;
       setGsiState(parsed);
+      setGsiIsDemo(isDemo);
+      setGsiNowMs(now);
       setCtx((prev) => ({
         ...prev,
         ...(parsed.heroInternalName ? { heroInternalName: parsed.heroInternalName } : {}),
         ...(parsed.gold !== null ? { gold: parsed.gold } : {}),
       }));
-      if (parsed.ownedItemIds.length > 0) {
+      if (parsed.hasItemsSection) {
         setSession((prev) => ({
           ...prev,
           shopState: {
@@ -399,7 +435,7 @@ export default function App() {
       }
       if (announce) {
         showToast(
-          `Valve GSI synced: ${parsed.heroDisplayName ?? 'Hero'} · ${parsed.gold ?? 0}g · ${parsed.ownedItemIds.length} items`
+          `${isDemo ? 'Demo' : 'Valve'} GSI synced: ${parsed.heroDisplayName ?? 'Hero'} · ${parsed.gold ?? 0}g · ${parsed.ownedItemIds.length} items`
         );
       }
     },
@@ -416,19 +452,29 @@ export default function App() {
       const result = analyzeOcrScreenText(ds, currentCtx, hero, rawText);
       setOcrResult(result);
 
-      if (result.detectedRound !== null || result.detectedGold !== null || result.detectedEldritch || result.detectedHeroInternalName) {
+      const isGsiActive = gsiLiveRef.current;
+      if (
+        result.detectedRound !== null ||
+        (!isGsiActive && result.detectedGold !== null) ||
+        result.detectedEldritch ||
+        (!isGsiActive && result.detectedHeroInternalName)
+      ) {
         setCtx((prev) => ({
           ...prev,
-          ...(result.detectedRound !== null ? { round: result.detectedRound } : {}),
-          ...(result.detectedGold !== null ? { gold: result.detectedGold } : {}),
+          ...(result.detectedRound !== null
+            ? { round: result.detectedRound, rerollsUsedThisRound: 0 }
+            : {}),
+          ...(!isGsiActive && result.detectedGold !== null ? { gold: result.detectedGold } : {}),
           ...(result.detectedEldritch ? { hasEldritchCurse: true } : {}),
-          ...(!gsiState?.connected && result.detectedHeroInternalName
+          ...(!isGsiActive && result.detectedHeroInternalName
             ? { heroInternalName: result.detectedHeroInternalName }
             : {}),
         }));
       }
 
       if (result.matchedItems.length > 0 || result.detectedLtoType !== null) {
+        const ltoMatchedItem =
+          result.detectedLtoType === 'item' ? result.matchedItems[0] ?? null : null;
         setSession((prev) => ({
           ...prev,
           shopState: {
@@ -437,17 +483,24 @@ export default function App() {
               ? { offeredSlots: result.matchedItems.slice(0, 4).map((i) => i.id) }
               : {}),
             ...(result.detectedLtoType ? { ltoType: result.detectedLtoType } : {}),
+            ...(ltoMatchedItem
+              ? {
+                  ltoItemId: ltoMatchedItem.id,
+                  ltoCost: Math.max(0, Math.round(ltoMatchedItem.cost * 0.8)),
+                }
+              : {}),
           },
         }));
       }
       showToast(result.headline);
     },
-    [gsiState?.connected, showToast]
+    [showToast]
   );
 
   const handleScanImageSource = useCallback(
     async (source: string | Blob) => {
-      if (ocrScanning) return;
+      if (scanningRef.current) return;
+      scanningRef.current = true;
       setOcrScanning(true);
       setOcrStatus('Preparing screenshot...');
       try {
@@ -456,15 +509,17 @@ export default function App() {
       } catch (err: unknown) {
         showToast(err instanceof Error ? `OCR failed: ${err.message}` : 'OCR scan failed');
       } finally {
+        scanningRef.current = false;
         setOcrScanning(false);
         setOcrStatus('');
       }
     },
-    [ocrScanning, applyOcrTextResult, showToast]
+    [applyOcrTextResult, showToast]
   );
 
   const handleDesktopScreenScan = useCallback(async () => {
-    if (!isDesktop || ocrScanning) return;
+    if (!isDesktop || scanningRef.current) return;
+    scanningRef.current = true;
     setOcrScanning(true);
     setOcrStatus('Capturing Dota 2 window...');
     try {
@@ -475,39 +530,75 @@ export default function App() {
     } catch (err: unknown) {
       showToast(err instanceof Error ? `Screen capture failed: ${err.message}` : 'Screen capture failed');
     } finally {
+      scanningRef.current = false;
       setOcrScanning(false);
       setOcrStatus('');
     }
-  }, [isDesktop, ocrScanning, applyOcrTextResult, showToast]);
+  }, [isDesktop, applyOcrTextResult, showToast]);
+
+  useEffect(() => {
+    applyGsiRef.current = applyGsiPayload;
+  }, [applyGsiPayload]);
+
+  useEffect(() => {
+    desktopScanRef.current = handleDesktopScreenScan;
+  }, [handleDesktopScreenScan]);
+
+  useEffect(() => {
+    showToastRef.current = showToast;
+  }, [showToast]);
 
   useEffect(() => {
     if (!isDesktop) return;
-    let unsubGsi = () => {};
-    let unsubScan = () => {};
-    let unsubLock = () => {};
-    void getDesktopGsiStatus()
-      .then((st) => setGsiStatus(st))
-      .catch(() => undefined);
-    void listenDesktopGsi((payload) => applyGsiPayload(payload, false)).then((fn) => {
-      unsubGsi = fn;
-    });
-    void listenDesktopScanHotkey(() => {
-      void handleDesktopScreenScan();
-    }).then((fn) => {
-      unsubScan = fn;
-    });
-    void listenDesktopClickThrough((enabled) => {
-      setClickThrough(enabled);
-      showToast(enabled ? 'Overlay click-through locked (press F10 to unlock)' : 'Overlay interactive');
-    }).then((fn) => {
-      unsubLock = fn;
-    });
-    return () => {
-      unsubGsi();
-      unsubScan();
-      unsubLock();
+    let cancelled = false;
+    const unsubs: Array<() => void> = [];
+
+    const register = (promise: Promise<() => void>) => {
+      void promise
+        .then((fn) => {
+          if (cancelled) {
+            fn();
+          } else {
+            unsubs.push(fn);
+          }
+        })
+        .catch(() => undefined);
     };
-  }, [isDesktop, applyGsiPayload, handleDesktopScreenScan, showToast]);
+
+    void getDesktopGsiStatus()
+      .then((st) => {
+        if (!cancelled) setGsiStatus(st);
+      })
+      .catch(() => undefined);
+
+    register(listenDesktopGsi((payload) => applyGsiRef.current(payload, false, false)));
+    register(
+      listenDesktopScanHotkey(() => {
+        void desktopScanRef.current();
+      })
+    );
+    register(
+      listenDesktopClickThrough((enabled) => {
+        setClickThrough(enabled);
+        showToastRef.current(
+          enabled ? 'Overlay click-through locked (press Alt+F10 or Tray to unlock)' : 'Overlay interactive'
+        );
+      })
+    );
+
+    return () => {
+      cancelled = true;
+      for (const fn of unsubs) fn();
+    };
+  }, [isDesktop]);
+
+  useEffect(() => {
+    const onUnload = () => {
+      void terminateOcrWorker();
+    };
+    window.addEventListener('beforeunload', onUnload);
+    return () => window.removeEventListener('beforeunload', onUnload);
+  }, []);
 
   useEffect(() => {
     function onPaste(e: ClipboardEvent) {
@@ -518,7 +609,7 @@ export default function App() {
           const blob = item.getAsFile();
           if (blob) {
             e.preventDefault();
-            if (!hudMode) setHudModeState(true);
+            if (!hudMode && tab !== 'guide') setTab('guide');
             void handleScanImageSource(blob);
           }
           break;
@@ -527,7 +618,7 @@ export default function App() {
     }
     window.addEventListener('paste', onPaste);
     return () => window.removeEventListener('paste', onPaste);
-  }, [hudMode, handleScanImageSource]);
+  }, [hudMode, tab, setTab, handleScanImageSource]);
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -664,7 +755,7 @@ export default function App() {
 
   const handleInstallDesktopGsi = async () => {
     try {
-      const res = await installDesktopGsiConfig(41905);
+      const res = await installDesktopGsiConfig();
       const st = await getDesktopGsiStatus();
       setGsiStatus(st);
       showToast(`Installed Valve GSI config in ${res.dotaDir}`);
@@ -675,14 +766,24 @@ export default function App() {
 
   const handleToggleClickThrough = async () => {
     const next = !clickThrough;
-    setClickThrough(next);
     if (isDesktop) {
-      await setDesktopClickThrough(next);
+      try {
+        await setDesktopClickThrough(next);
+        setClickThrough(next);
+      } catch (err: unknown) {
+        showToast(err instanceof Error ? err.message : 'Could not toggle click-through lock');
+      }
+    } else {
+      setClickThrough(next);
     }
   };
 
+  const canLockClickThrough = Boolean(
+    gsiStatus?.hotkeys.toggleClickThrough || gsiStatus?.trayAvailable
+  );
+
   const runDemoGsi = () => {
-    applyGsiPayload(createSampleGsiPayload(activeHero?.internalName), true);
+    applyGsiPayload(createSampleGsiPayload(activeHero?.internalName), true, true);
   };
 
   const runDemoOcr = () => {
@@ -692,14 +793,15 @@ export default function App() {
   };
 
   const handleTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, idx: number) => {
+    const primaryKeys: TabKey[] = ['draft', 'guide', 'shop'];
     let nextIdx: number | null = null;
-    if (e.key === 'ArrowRight') nextIdx = (idx + 1) % TABS.length;
-    else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + TABS.length) % TABS.length;
+    if (e.key === 'ArrowRight') nextIdx = (idx + 1) % primaryKeys.length;
+    else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + primaryKeys.length) % primaryKeys.length;
     else if (e.key === 'Home') nextIdx = 0;
-    else if (e.key === 'End') nextIdx = TABS.length - 1;
+    else if (e.key === 'End') nextIdx = primaryKeys.length - 1;
     if (nextIdx !== null) {
       e.preventDefault();
-      setTab(TABS[nextIdx].key);
+      setTab(primaryKeys[nextIdx]);
       tabRefs.current[nextIdx]?.focus();
     }
   };
@@ -743,6 +845,10 @@ export default function App() {
           activeHero={activeHero}
           isDesktop={isDesktop}
           gsiState={gsiState}
+          gsiStatus={gsiStatus}
+          gsiLive={gsiLive}
+          gsiIsDemo={gsiIsDemo}
+          canLockClickThrough={canLockClickThrough}
           ocrResult={ocrResult}
           ocrScanning={ocrScanning}
           ocrStatus={ocrStatus}
@@ -752,11 +858,14 @@ export default function App() {
           onToggleClickThrough={handleToggleClickThrough}
           onScanScreen={handleDesktopScreenScan}
           onScanImageFile={(file) => void handleScanImageSource(file)}
+          onInstallDesktopGsi={handleInstallDesktopGsi}
           onRunDemoGsi={runDemoGsi}
           onRunDemoOcr={runDemoOcr}
           onClearOcr={() => setOcrResult(null)}
           onOpenDesktopSetup={() => setDesktopModalOpen(true)}
           onExitHud={() => setHudMode(false)}
+          onMinimizeWindow={() => void minimizeDesktopWindow()}
+          onCloseWindow={() => void closeDesktopWindow()}
           onUpdateContext={updateContext}
         />
 
@@ -764,12 +873,14 @@ export default function App() {
           open={desktopModalOpen}
           isDesktop={isDesktop}
           gsiStatus={gsiStatus}
-          gsiConnected={Boolean(gsiState?.connected)}
+          gsiLive={gsiLive}
           onClose={() => setDesktopModalOpen(false)}
           onInstallDesktopGsi={handleInstallDesktopGsi}
           onOpenHudMode={() => setHudMode(true)}
           onRunDemoGsi={runDemoGsi}
         />
+
+        <HelpModal open={helpOpen} dataset={dataset} onClose={() => setHelpOpen(false)} />
 
         <div
           role="status"
@@ -802,29 +913,55 @@ export default function App() {
         Skip to main content
       </a>
 
+      {isDesktop && (
+        <div
+          data-tauri-drag-region
+          className="flex cursor-move select-none items-center justify-between border-b border-white/10 bg-[#0a080d] px-3 py-1.5 text-[11px] text-[#b3a8bf]"
+        >
+          <div data-tauri-drag-region className="flex items-center gap-1.5 font-semibold text-[#e6dff0]">
+            <GripHorizontal className="pointer-events-none h-3.5 w-3.5 text-[#b3a8bf]" />
+            <span className="pointer-events-none">Midway Oracle Desktop · Drag bar to move</span>
+          </div>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => void minimizeDesktopWindow()}
+              aria-label="Minimize window"
+              className="flex h-6 w-6 items-center justify-center rounded border border-white/10 bg-white/5 text-[#d6cde0] hover:bg-white/15"
+            >
+              <Minus className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => void closeDesktopWindow()}
+              aria-label="Close window"
+              className="flex h-6 w-6 items-center justify-center rounded border border-white/10 bg-white/5 text-[#d6cde0] hover:border-[#f43f5e]/50 hover:bg-[#f43f5e]/20 hover:text-[#fda4af]"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
+
       <header className="border-b border-white/10 bg-[#0d0a11]/85">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#e2b154]/50 bg-gradient-to-br from-[#2a1f36] to-[#120d17] text-[#e2b154] shadow-lg">
-              <Sparkles className="h-5 w-5" />
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#e2b154]/50 bg-gradient-to-br from-[#2a1f36] to-[#120d17] text-[#e2b154] shadow-lg">
+              <Sparkles className="h-4 w-4" />
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-xl font-bold tracking-tight text-[#fff6e5] sm:text-2xl">
+                <h1 className="text-lg font-bold tracking-tight text-[#fff6e5] sm:text-xl">
                   Midway Oracle
                 </h1>
-                <span className="telemetry-chip rounded-full px-2.5 py-0.5 font-mono-num text-[11px] font-semibold text-[#5eead4]">
-                  DAILY LIVE DATA
-                </span>
-                {gsiState?.connected && (
+                {gsiLive && (
                   <span className="inline-flex items-center gap-1 rounded-full border border-[#2dd4bf]/50 bg-[#2dd4bf]/15 px-2 py-0.5 font-mono-num text-[11px] font-semibold text-[#7cf3e2]">
                     <Radio className="h-3 w-3 animate-pulse" /> GSI LIVE
                   </span>
                 )}
               </div>
               <p className="font-mono-num text-[11px] text-[#b3a8bf]">
-                {dataset.meta.totalRuns.toLocaleString()} OpenDota runs · Valve{' '}
-                {dataset.meta.valveCommitSha.slice(0, 7)} · Synced {updatedDate}
+                Daily Dota 2 Midway of Madness Helper · Synced {updatedDate}
               </p>
             </div>
           </div>
@@ -833,105 +970,136 @@ export default function App() {
             <button
               type="button"
               onClick={() => setHudMode(true)}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#2dd4bf]/45 bg-[#2dd4bf]/15 px-3 py-1.5 font-semibold text-[#7cf3e2] transition hover:bg-[#2dd4bf]/25"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[#2dd4bf]/45 bg-[#2dd4bf]/15 px-3 py-1.5 font-semibold text-[#7cf3e2] transition hover:bg-[#2dd4bf]/25"
             >
               <Layers className="h-3.5 w-3.5" />
-              <span>HUD Mode</span>
+              <span>Compact HUD</span>
             </button>
             <button
               type="button"
               onClick={() => setDesktopModalOpen(true)}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#e2b154]/45 bg-[#e2b154]/12 px-3 py-1.5 font-semibold text-[#ffe29a] transition hover:bg-[#e2b154]/22"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[#e2b154]/45 bg-[#e2b154]/12 px-3 py-1.5 font-semibold text-[#ffe29a] transition hover:bg-[#e2b154]/22"
             >
               <Monitor className="h-3.5 w-3.5" />
-              <span>{isDesktop ? 'GSI Setup' : 'Desktop Overlay'}</span>
+              <span>{isDesktop ? 'GSI & Hotkeys' : 'Desktop Overlay'}</span>
             </button>
             <button
               type="button"
               onClick={() => setHelpOpen(true)}
-              aria-label="Open guide and keyboard shortcuts"
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 font-medium text-[#e6dff0] transition hover:border-[#e2b154]/50 hover:bg-white/10"
+              aria-label="Open help and keyboard shortcuts"
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-[#e6dff0] transition hover:border-[#e2b154]/50 hover:bg-white/10"
+              title="Guide & shortcuts (?)"
             >
-              <HelpCircle className="h-3.5 w-3.5 text-[#e2b154]" />
-              <span className="hidden sm:inline">Guide</span>
-              <kbd className="hidden rounded bg-white/10 px-1.5 py-0.5 font-mono-num text-[11px] text-[#b3a8bf] sm:inline">
-                ?
-              </kbd>
+              <HelpCircle className="h-4 w-4 text-[#e2b154]" />
             </button>
-            <a
-              href={FEEDBACK_URL}
-              target="_blank"
-              rel="noreferrer"
-              aria-label="Submit feedback on GitHub Issues"
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 font-medium text-[#d6cde0] transition hover:bg-white/10"
-            >
-              <MessageSquarePlus className="h-3.5 w-3.5 text-[#e2b154]" />
-              <span className="hidden md:inline">Feedback</span>
-            </a>
-            <a
-              href={REPO_URL}
-              target="_blank"
-              rel="noreferrer"
-              aria-label="Open Source GitHub repository"
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 font-medium text-[#d6cde0] transition hover:bg-white/10"
-            >
-              <Github className="h-3.5 w-3.5" />
-              <span className="hidden lg:inline">Open Source</span>
-              <ExternalLink className="h-3 w-3 opacity-70" />
-            </a>
           </div>
         </div>
       </header>
 
-      <RunContextBar
-        dataset={dataset}
-        ctx={ctx}
-        activeHero={activeHero}
-        onChange={updateContext}
-        onResetRun={resetRunContext}
-      />
+      <nav aria-label="Main steps" className="border-b border-white/10 bg-[#100c15]/90">
+        <div className="mx-auto max-w-6xl px-4 py-2 sm:px-6">
+          <div className="grid grid-cols-3 gap-2" role="tablist" aria-label="Midway Oracle steps">
+            {[
+              {
+                key: 'draft' as TabKey,
+                active: tab === 'draft',
+                step: '1',
+                label: 'Pick Hero',
+                icon: Users,
+              },
+              {
+                key: 'guide' as TabKey,
+                active: tab === 'guide',
+                step: '2',
+                label: 'Play Match',
+                icon: Compass,
+              },
+              {
+                key: (tab === 'npcs' || tab === 'codex' ? tab : 'shop') as TabKey,
+                active: tab === 'shop' || tab === 'npcs' || tab === 'codex',
+                step: '3',
+                label: 'Pro Tools',
+                icon: ShoppingBag,
+              },
+            ].map((item, idx) => {
+              const Icon = item.icon;
+              return (
+                <button
+                  key={item.step}
+                  ref={(el) => {
+                    tabRefs.current[idx] = el;
+                  }}
+                  id={`tab-${item.key}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={item.active}
+                  aria-controls={`panel-${tab}`}
+                  tabIndex={item.active ? 0 : -1}
+                  onClick={() => setTab(item.key)}
+                  onKeyDown={(e) => handleTabKeyDown(e, idx)}
+                  className={`flex min-h-[44px] items-center justify-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold transition sm:text-sm ${
+                    item.active
+                      ? 'border-[#e2b154]/70 bg-[#e2b154]/18 text-[#fff6e5] shadow-sm'
+                      : 'border-white/10 bg-white/[0.02] text-[#b3a8bf] hover:border-white/20 hover:bg-white/5 hover:text-[#f3ece1]'
+                  }`}
+                >
+                  <span
+                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full font-mono-num text-[11px] font-bold ${
+                      item.active ? 'bg-[#e2b154] text-[#120d17]' : 'bg-white/10 text-[#b3a8bf]'
+                    }`}
+                  >
+                    {item.step}
+                  </span>
+                  <Icon className={`hidden h-4 w-4 shrink-0 sm:inline ${item.active ? 'text-[#e2b154]' : ''}`} />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
 
-      <nav aria-label="Main sections" className="border-b border-white/10 bg-[#100c15]/85">
-        <div
-          role="tablist"
-          aria-label="Advisor views"
-          className="mx-auto grid max-w-7xl grid-cols-5 gap-1 px-2 py-2 sm:flex sm:items-center sm:gap-1.5 sm:px-6 sm:py-2.5"
-        >
-          {TABS.map(({ key, shortcut, label, mobileLabel, icon: Icon }, idx) => {
-            const active = tab === key;
-            return (
-              <button
-                key={key}
-                ref={(el) => {
-                  tabRefs.current[idx] = el;
-                }}
-                id={`tab-${key}`}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                aria-controls={`panel-${key}`}
-                tabIndex={active ? 0 : -1}
-                onClick={() => setTab(key)}
-                onKeyDown={(e) => handleTabKeyDown(e, idx)}
-                className={`flex min-h-[46px] flex-col items-center justify-center gap-1 rounded-xl border px-1.5 py-1.5 text-[11px] font-semibold transition sm:min-h-[40px] sm:flex-row sm:gap-2 sm:px-3.5 sm:py-2 sm:text-xs ${
-                  active
-                    ? 'border-[#e2b154]/65 bg-[#e2b154]/15 text-[#fff6e5] shadow-sm'
-                    : 'border-transparent bg-transparent text-[#b3a8bf] hover:border-white/15 hover:bg-white/5 hover:text-[#f3ece1]'
-                }`}
-              >
-                <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-[#e2b154]' : ''}`} />
-                <span className="sm:hidden">{mobileLabel}</span>
-                <span className="hidden sm:inline">{label}</span>
-                <kbd className="hidden rounded bg-white/10 px-1.5 py-0.5 font-mono-num text-[11px] text-[#b3a8bf] md:inline">
-                  {shortcut}
-                </kbd>
-              </button>
-            );
-          })}
+          {(tab === 'shop' || tab === 'npcs' || tab === 'codex') && (
+            <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5 border-t border-white/10 pt-2">
+              {(
+                [
+                  { key: 'shop', label: 'Shop Odds Calc', icon: ShoppingBag },
+                  { key: 'npcs', label: 'All 16 Event NPCs', icon: Store },
+                  { key: 'codex', label: 'Antiques & Codex', icon: BookOpen },
+                ] as const
+              ).map(({ key, label, icon: Icon }) => {
+                const active = tab === key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setTab(key)}
+                    className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border px-3 py-1 text-xs font-semibold transition ${
+                      active
+                        ? 'border-[#2dd4bf]/60 bg-[#2dd4bf]/15 text-[#99f6e4]'
+                        : 'border-white/10 bg-white/[0.03] text-[#b3a8bf] hover:text-[#f3ece1]'
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                    <span>{label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
       </nav>
 
-      <main id="main-content" tabIndex={-1} className="mx-auto max-w-7xl px-4 pt-6 sm:px-6">
+      {tab !== 'draft' && (
+        <RunContextBar
+          dataset={dataset}
+          ctx={ctx}
+          activeHero={activeHero}
+          onChange={updateContext}
+          onResetRun={resetRunContext}
+        />
+      )}
+
+      <main id="main-content" tabIndex={-1} className="mx-auto max-w-6xl px-4 pt-5 sm:px-6">
         <div
           id={`panel-${tab}`}
           role="tabpanel"
@@ -968,6 +1136,14 @@ export default function App() {
               dataset={dataset}
               ctx={ctx}
               activeHero={activeHero}
+              isDesktop={isDesktop}
+              ocrResult={ocrResult}
+              ocrScanning={ocrScanning}
+              ocrStatus={ocrStatus}
+              onScanScreen={handleDesktopScreenScan}
+              onScanImageFile={(file) => void handleScanImageSource(file)}
+              onClearOcr={() => setOcrResult(null)}
+              onOpenHudMode={() => setHudMode(true)}
               onUpdateContext={updateContext}
               onTrackAndOpenShop={trackAndOpenShop}
               onOpenShopCalc={() => setTab('shop')}
@@ -1005,7 +1181,7 @@ export default function App() {
         </div>
       </main>
 
-      <footer className="mx-auto mt-14 max-w-7xl border-t border-white/10 px-4 pt-6 text-xs text-[#a99eb5] sm:px-6">
+      <footer className="mx-auto mt-14 max-w-6xl border-t border-white/10 px-4 pt-6 text-xs text-[#a99eb5] sm:px-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <strong className="text-[#e6dff0]">Midway Oracle</strong> is free, ad-free, and open source. Updated daily
@@ -1029,9 +1205,26 @@ export default function App() {
             </a>
             .
           </div>
-          <div className="font-mono-num text-[11px]">
-            Patch: {dataset.meta.patchLabel} · Valve SHA {dataset.meta.valveCommitSha.slice(0, 8)} · Max Match #
-            {dataset.meta.opendotaMaxMatchId.toLocaleString()}
+          <div className="flex flex-wrap items-center gap-3">
+            <a
+              href={FEEDBACK_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 text-[#d6cde0] hover:text-[#ffe29a]"
+            >
+              <MessageSquarePlus className="h-3.5 w-3.5 text-[#e2b154]" />
+              <span>Feedback</span>
+            </a>
+            <a
+              href={REPO_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 text-[#d6cde0] hover:text-[#fff6e5]"
+            >
+              <Github className="h-3.5 w-3.5" />
+              <span>GitHub</span>
+              <ExternalLink className="h-3 w-3 opacity-70" />
+            </a>
           </div>
         </div>
       </footer>
@@ -1041,7 +1234,7 @@ export default function App() {
         open={desktopModalOpen}
         isDesktop={isDesktop}
         gsiStatus={gsiStatus}
-        gsiConnected={Boolean(gsiState?.connected)}
+        gsiLive={gsiLive}
         onClose={() => setDesktopModalOpen(false)}
         onInstallDesktopGsi={handleInstallDesktopGsi}
         onOpenHudMode={() => setHudMode(true)}

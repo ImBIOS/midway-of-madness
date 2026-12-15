@@ -17,10 +17,10 @@ jobs:
         include:
           - platform: windows-latest
             args: ''
-          - platform: ubuntu-24.04
+          - platform: ubuntu-22.04
             args: ''
           - platform: macos-latest
-            args: ''
+            args: '--target universal-apple-darwin'
 
     runs-on: ${{ matrix.platform }}
 
@@ -33,12 +33,14 @@ jobs:
 
       - name: Setup Rust stable
         uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
 
       - name: Install Linux Tauri system libraries
-        if: matrix.platform == 'ubuntu-24.04'
+        if: matrix.platform == 'ubuntu-22.04'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf
 
       - name: Install frontend dependencies
         run: bun install --frozen-lockfile
@@ -52,7 +54,7 @@ jobs:
         working-directory: src-tauri
         run: cargo test
 
-      - name: Build and publish Tauri desktop installers
+      - name: Build and upload draft Tauri desktop installers
         uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -64,18 +66,33 @@ jobs:
 
             Open-source, 100% VAC-safe in-game overlay for Dota 2 **Midway of Madness** featuring:
 
-            - **Always-on-top transparent HUD** (`F8` show/hide, `F10` click-through lock, opacity slider, draggable top bar)
-            - **Automatic Valve Game State Integration (GSI)** on `127.0.0.1:41905` for live Hero, Gold, and Owned Component bait tracking (with 1-click `.cfg` installer)
-            - **Local offline Screen OCR (`F9`)** using native window capture + offline `tesseract.js` WASM to read Funhouse Shop offers, Event NPCs, and Souvenir/Augment popups
-            - **Zero memory reading, zero DLL injection, zero game file modification**
+            - **Always-on-top transparent HUD** (`Alt+F8` show/hide without stealing focus, `Alt+F10` click-through lock + System Tray unlock escape hatch, opacity slider, frameless drag/minimize/close controls)
+            - **Automatic Valve Game State Integration (GSI)** on `127.0.0.1:41905/gsi` for live Hero, Gold, and Owned Component bait tracking (with 1-click `.cfg` installer + manual `.cfg` fallback)
+            - **100% bundled offline Screen OCR (`Alt+F9`)** using native window/display capture (temporarily hiding the overlay on full-display capture to prevent self-OCR) + locally bundled `tesseract.js` WASM and English traineddata (zero CDN fetches, zero screenshot uploads)
+            - **Zero memory reading, zero DLL injection, zero game binary/asset edits** (only writes Valve's official GSI `.cfg` file)
 
             ### Quick setup
-            1. Install the bundle for your OS below (Windows `.exe`/`.msi`, Linux `.AppImage`/`.deb`, macOS `.dmg`).
+            1. Install the bundle for your OS below (Windows `.exe`/`.msi`, Linux `.AppImage`/`.deb`/`.rpm`, macOS Universal `.dmg`).
             2. In Steam, add `-gamestateintegration` to Dota 2 **Launch Options**.
-            3. Launch Midway Oracle, open **GSI & Hotkeys**, and click **1-Click Auto-Install GSI Config**.
-            4. Press **`F9`** in Dota 2 whenever a Shop, Event NPC, or Augment popup opens.
+            3. Launch Midway Oracle, open **GSI & Hotkeys**, and click **1-Click Auto-Install GSI Config** (or **Download .cfg File**).
+            4. Press **`Alt+F9`** in Dota 2 whenever a Shop, Event NPC, or Augment popup opens.
 
             Web app (no download required): https://imbios.github.io/midway-of-madness/
-          releaseDraft: false
+          releaseDraft: true
           prerelease: false
           args: ${{ matrix.args }}
+
+  publish-release:
+    needs: publish-tauri
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Publish completed multi-platform release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          TAG="v${VERSION}"
+          gh release edit "$TAG" --draft=false

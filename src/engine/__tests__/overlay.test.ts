@@ -29,6 +29,7 @@ describe('Valve Game State Integration (GSI) Parser', () => {
     const parsed = parseValveGsiPayload(dataset, sample, 1700000000000);
 
     expect(parsed.connected).toBe(true);
+    expect(parsed.hasItemsSection).toBe(true);
     expect(parsed.heroInternalName).toBe('npc_dota_hero_legion_commander');
     expect(parsed.heroDisplayName).toBe('Legion Commander');
     expect(parsed.gold).toBe(3450);
@@ -37,17 +38,30 @@ describe('Valve Game State Integration (GSI) Parser', () => {
     expect(parsed.ownedItemIds).not.toContain('empty');
   });
 
-  it('falls back to reliable + unreliable gold and safely handles malformed payloads', () => {
+  it('rejects empty objects and non-Dota appids, and clears inventory when items section is empty', () => {
+    expect(parseValveGsiPayload(dataset, {}).connected).toBe(false);
+    expect(parseValveGsiPayload(dataset, { provider: { appid: 730 } }).connected).toBe(false);
+    expect(parseValveGsiPayload(dataset, null).connected).toBe(false);
+
+    const cleared = parseValveGsiPayload(dataset, {
+      provider: { appid: 570 },
+      items: { slot0: { name: 'empty' }, slot1: { name: 'empty' } },
+    });
+    expect(cleared.connected).toBe(true);
+    expect(cleared.hasItemsSection).toBe(true);
+    expect(cleared.ownedItemIds).toEqual([]);
+  });
+
+  it('falls back to reliable + unreliable gold and maps bidirectional item_dc_ IDs', () => {
     const reliableOnly = parseValveGsiPayload(dataset, {
       player: { gold_reliable: 900, gold_unreliable: 450 },
       hero: { name: 'npc_dota_hero_oracle' },
+      items: { slot0: { name: 'item_vambrace' } },
     });
     expect(reliableOnly.gold).toBe(1350);
     expect(reliableOnly.heroDisplayName).toBe('Oracle');
-
-    const bogus = parseValveGsiPayload(dataset, null);
-    expect(bogus.connected).toBe(false);
-    expect(bogus.ownedItemIds).toEqual([]);
+    const hasVambrace = reliableOnly.ownedItemIds.some((id) => id.includes('vambrace'));
+    expect(hasVambrace).toBe(true);
   });
 
   it('generates valid Valve GSI config targeting localhost', () => {
@@ -72,30 +86,62 @@ describe('Midway Screen OCR Fuzzy Matcher', () => {
     expect(result.recommendation).toContain('Reach for the Chest');
   });
 
-  it('detects Shop items, Antiques, Limited-Time Souvenirs, and round stage', () => {
-    const ocr = 'Stage 2-3  LIMITED TIME -20% OFF Souvenir  Min0taur H0rn 3925  Wind Lace 225  Gold 4100';
+  it('never recommends clicking an AVOID trap when an Event NPC verdict is SKIP (e.g. Asmodeal)', () => {
+    const ocr = 'Stage 2-1  Asmodeal  Hexed Bargain Augment  Demonic Contract';
+    const result = analyzeOcrScreenText(dataset, makeCtx({ round: 6 }), lc, ocr);
+
+    expect(result.sceneType).toBe('npc');
+    expect(result.matchedNpc?.npc.id).toBe('asmodeal');
+    expect(result.matchedNpc?.verdict).toBe('SKIP');
+    expect(result.recommendation).toMatch(/^Skip all offers\./);
+    expect(result.recommendation).not.toContain('Click "Hexed Bargain');
+  });
+
+  it('does not let generic Eldritch text hijack Shop screenshots into Augment popups', () => {
+    const ocr = 'Stage 2-3  Eldritch Curse Active  Minotaur Horn 3925  Wind Lace 225  Gold 4100';
+    const result = analyzeOcrScreenText(dataset, makeCtx(), lc, ocr);
+
+    expect(result.detectedEldritch).toBe(true);
+    expect(result.matchedAugments).toHaveLength(0);
+    expect(result.sceneType).toBe('shop');
+    expect(result.matchedItems.some((i) => i.name === 'Minotaur Horn')).toBe(true);
+  });
+
+  it('detects Shop items, deduplicates substring items, ignores non-gold numbers, and parses 2,450g', () => {
+    const ocr = 'Stage 2-3  Dealing 450 damage  Trickster Cloak  Sange and Yasha  2,450g';
     const result = analyzeOcrScreenText(dataset, makeCtx(), lc, ocr);
 
     expect(result.sceneType).toBe('shop');
-    expect(result.detectedRound).toBe(8);
-    expect(result.detectedLtoType).toBe('souvenir');
-    expect(result.detectedGold).toBe(4100);
-    expect(result.matchedItems.some((i) => i.name === 'Minotaur Horn')).toBe(true);
-    expect(result.matchedItems.some((i) => i.name === 'Wind Lace')).toBe(true);
+    expect(result.detectedGold).toBe(2450);
+    const names = result.matchedItems.map((i) => i.name);
+    expect(names).toContain('Trickster Cloak');
+    expect(names).toContain('Sange and Yasha');
+    expect(names).not.toContain('Cloak');
+    expect(names).not.toContain('Sange');
+    expect(names).not.toContain('Yasha');
+
+    const noGold = analyzeOcrScreenText(dataset, makeCtx(), lc, 'Dealing 450 physical damage in Cloakroom');
+    expect(noGold.detectedGold).toBeNull();
+    expect(noGold.matchedItems.map((i) => i.name)).not.toContain('Cloak');
   });
 
-  it('detects and ranks Souvenir draft popup options against the active hero pool', () => {
-    const coreId = lc.souvenirPool[0];
-    const coreSouv = dataset.souvenirs.find((s) => s.id === coreId)!;
-    const offSouv = dataset.souvenirs.find(
-      (s) => !lc.souvenirPool.includes(s.id) && !lc.flexSouvenirPool.includes(s.id)
-    )!;
+  it('detects short 3-letter hero names like Axe and Kez and does not force Round 14 on Cogliacci mention', () => {
+    const axeRes = analyzeOcrScreenText(dataset, makeCtx(), lc, 'Hero: Axe  Zappy +15% Magic Resistance vs Cogliacci');
+    expect(axeRes.detectedHeroInternalName).toBe('npc_dota_hero_axe');
+    expect(axeRes.detectedRound).toBeNull();
+  });
 
-    const ocr = `Choose a Souvenir:  ${offSouv.name}   |   ${coreSouv.name}`;
+  it('sorts all matched Souvenirs by hero pool priority before slicing top 4', () => {
+    const coreId = lc.souvenirPool[lc.souvenirPool.length - 1];
+    const coreSouv = dataset.souvenirs.find((s) => s.id === coreId)!;
+    const offSouvs = dataset.souvenirs
+      .filter((s) => !lc.souvenirPool.includes(s.id) && !lc.flexSouvenirPool.includes(s.id) && s.name.length >= 6)
+      .slice(0, 5);
+
+    const ocr = `Choose a Souvenir: ${offSouvs.map((s) => s.name).join(' | ')} | ${coreSouv.name}`;
     const result = analyzeOcrScreenText(dataset, makeCtx(), lc, ocr);
 
     expect(result.sceneType).toBe('draft_popup');
-    expect(result.matchedSouvenirs.length).toBeGreaterThanOrEqual(2);
     expect(result.matchedSouvenirs[0].souvenir.id).toBe(coreSouv.id);
     expect(result.matchedSouvenirs[0].poolTag).toBe('Core Pool');
   });

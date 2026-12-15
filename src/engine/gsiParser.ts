@@ -41,6 +41,7 @@ export interface ParsedGsiState {
   heroInternalName: string | null;
   heroDisplayName: string | null;
   gold: number | null;
+  hasItemsSection: boolean;
   ownedItemIds: string[];
   gameState: string | null;
   clockTimeSec: number | null;
@@ -75,28 +76,48 @@ function asFiniteNumber(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }
 
+function disconnectedState(now: number): ParsedGsiState {
+  return {
+    connected: false,
+    receivedAt: now,
+    heroInternalName: null,
+    heroDisplayName: null,
+    gold: null,
+    hasItemsSection: false,
+    ownedItemIds: [],
+    gameState: null,
+    clockTimeSec: null,
+    alive: null,
+    healthPercent: null,
+    customGameName: null,
+  };
+}
+
 export function parseValveGsiPayload(
   dataset: MidwayDataset,
   raw: unknown,
   now = Date.now()
 ): ParsedGsiState {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
-    return {
-      connected: false,
-      receivedAt: now,
-      heroInternalName: null,
-      heroDisplayName: null,
-      gold: null,
-      ownedItemIds: [],
-      gameState: null,
-      clockTimeSec: null,
-      alive: null,
-      healthPercent: null,
-      customGameName: null,
-    };
+    return disconnectedState(now);
   }
 
   const payload = raw as ValveGsiRawPayload;
+
+  const hasKnownSection =
+    (payload.provider && typeof payload.provider === 'object') ||
+    (payload.map && typeof payload.map === 'object') ||
+    (payload.player && typeof payload.player === 'object') ||
+    (payload.hero && typeof payload.hero === 'object') ||
+    (payload.items && typeof payload.items === 'object');
+
+  if (!hasKnownSection) {
+    return disconnectedState(now);
+  }
+
+  if (payload.provider?.appid !== undefined && payload.provider.appid !== 570) {
+    return disconnectedState(now);
+  }
 
   let heroInternalName: string | null = null;
   let heroDisplayName: string | null = null;
@@ -126,7 +147,10 @@ export function parseValveGsiPayload(
 
   const knownItemIds = new Set(dataset.items.map((i) => i.id));
   const ownedSet = new Set<string>();
-  if (payload.items && typeof payload.items === 'object') {
+  const hasItemsSection = Boolean(
+    payload.items && typeof payload.items === 'object' && !Array.isArray(payload.items)
+  );
+  if (hasItemsSection && payload.items) {
     for (const slotKey of ITEM_SLOT_KEYS) {
       const slot = payload.items[slotKey];
       const itemName = typeof slot?.name === 'string' ? slot.name.trim() : '';
@@ -136,6 +160,9 @@ export function parseValveGsiPayload(
       } else if (itemName.startsWith('item_dc_')) {
         const baseFallback = itemName.replace(/^item_dc_/, 'item_');
         if (knownItemIds.has(baseFallback)) ownedSet.add(baseFallback);
+      } else if (itemName.startsWith('item_')) {
+        const dcFallback = itemName.replace(/^item_/, 'item_dc_');
+        if (knownItemIds.has(dcFallback)) ownedSet.add(dcFallback);
       }
     }
   }
@@ -146,6 +173,7 @@ export function parseValveGsiPayload(
     heroInternalName,
     heroDisplayName,
     gold,
+    hasItemsSection,
     ownedItemIds: [...ownedSet],
     gameState: typeof payload.map?.game_state === 'string' ? payload.map.game_state : null,
     clockTimeSec: asFiniteNumber(payload.map?.clock_time),

@@ -98,8 +98,14 @@ export function ShopAdvisorView({
   const { ownedComponents, offeredSlots, discountedId, ltoType, ltoItemId, ltoCost, scrollWorthBuying } = shopState;
 
   const visibleOfferedIds = useMemo(
-    () => [...new Set([...trackedTargets, ...relevantComponents.slice(0, 6).map((c) => c.id)])],
-    [trackedTargets, relevantComponents]
+    () => [
+      ...new Set([
+        ...trackedTargets,
+        ...relevantComponents.slice(0, 6).map((c) => c.id),
+        ...offeredSlots.filter((id) => itemById.has(id)),
+      ]),
+    ],
+    [trackedTargets, relevantComponents, offeredSlots, itemById]
   );
 
   const visibleDiscountPool = useMemo(() => {

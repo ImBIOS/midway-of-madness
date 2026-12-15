@@ -64,7 +64,8 @@ export function HeroDraftView({
 }: Props) {
   const [teammateSearch, setTeammateSearch] = useState('');
   const [tableSearch, setTableSearch] = useState('');
-  const [pickerExpanded, setPickerExpanded] = useState(true);
+  const [pickerExpanded, setPickerExpanded] = useState(false);
+  const [showAllHeroes, setShowAllHeroes] = useState(false);
   const [liveLoading, setLiveLoading] = useState(false);
   const [liveError, setLiveError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -154,14 +155,14 @@ export function HeroDraftView({
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="font-mono-num text-xs uppercase tracking-[0.2em] text-[#e2b154]">
-            {dataset.meta.totalRuns.toLocaleString()} OpenDota Public Runs · All 465 Hero Duos · Updated Daily
+            Step 1 of 2 · {dataset.meta.totalRuns.toLocaleString()} Daily Runs
           </p>
           <h2 className="mt-1 text-2xl font-bold text-[#f3ece1] sm:text-3xl">
-            Hero Picker &amp; Team Synergy Recommendations
+            Pick Your Best Hero
           </h2>
-          <p className="mt-1 max-w-2xl text-sm text-[#b3a8bf]">
-            Pick the 1 to 3 heroes your teammates locked. Midway Oracle ranks every remaining hero by daily OpenDota
-            synergy lift, role coverage, and optional live exact-lineup queries.
+          <p className="mt-1 max-w-xl text-sm text-[#b3a8bf]">
+            Optionally pick your teammates, then click <strong>Play as</strong> on your hero for your round-by-round
+            guide.
           </p>
         </div>
 
@@ -257,12 +258,14 @@ export function HeroDraftView({
             const hero = squadEval.heroes[slotIdx];
             if (!hero) {
               return (
-                <div
+                <button
                   key={slotIdx}
-                  className="flex h-14 items-center justify-center rounded-xl border border-dashed border-white/15 bg-[#100c16] text-xs text-[#9f93ab]"
+                  type="button"
+                  onClick={() => setPickerExpanded(true)}
+                  className="flex h-14 items-center justify-center rounded-xl border border-dashed border-white/15 bg-[#100c16] text-xs text-[#9f93ab] transition hover:border-[#e2b154]/50 hover:text-[#ffe29a]"
                 >
-                  Teammate {slotIdx + 1} · Click below
-                </div>
+                  + Teammate {slotIdx + 1}
+                </button>
               );
             }
             return (
@@ -548,7 +551,7 @@ export function HeroDraftView({
                     : 'border border-[#e2b154]/45 bg-[#e2b154]/12 text-[#f5ce7a] hover:bg-[#e2b154]/22'
                 }`}
               >
-                <span>Pick {c.hero.name} &amp; Open Play Guide</span>
+                <span>Play as {c.hero.name}</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </button>
             </article>
@@ -556,6 +559,24 @@ export function HeroDraftView({
         </div>
       </div>
 
+      <div className="flex justify-center">
+        <button
+          type="button"
+          aria-expanded={showAllHeroes}
+          onClick={() => setShowAllHeroes((v) => !v)}
+          className="inline-flex min-h-[42px] items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-5 py-2 text-xs font-semibold text-[#e6dff0] transition hover:border-[#e2b154]/50 hover:bg-white/10"
+        >
+          <Sparkles className="h-4 w-4 text-[#2dd4bf]" />
+          <span>
+            {showAllHeroes
+              ? 'Hide Full 31-Hero Table & Squad Stats'
+              : `Compare All ${allRanked.length} Heroes & Best 4-Hero Teams`}
+          </span>
+          {showAllHeroes ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+        </button>
+      </div>
+
+      {showAllHeroes && (
       <div className="carnival-panel rounded-2xl p-4 sm:p-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h3 className="flex items-center gap-2 text-base font-bold text-[#f3ece1]">
@@ -709,7 +730,9 @@ export function HeroDraftView({
           </div>
         )}
       </div>
+      )}
 
+      {showAllHeroes && (
       <div className="grid gap-5 lg:grid-cols-2">
         <div className="carnival-panel rounded-2xl p-4 sm:p-5">
           <h3 className="flex items-center gap-2 text-base font-bold text-[#5eead4]">
@@ -798,6 +821,7 @@ export function HeroDraftView({
           </div>
         </div>
       </div>
+      )}
     </div>
   );
 }

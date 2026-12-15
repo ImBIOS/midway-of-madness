@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   CheckCircle2,
   Copy,
   Download,
@@ -18,7 +19,7 @@ interface Props {
   open: boolean;
   isDesktop: boolean;
   gsiStatus: DesktopGsiStatus | null;
-  gsiConnected: boolean;
+  gsiLive: boolean;
   onClose: () => void;
   onInstallDesktopGsi: () => Promise<void>;
   onOpenHudMode: () => void;
@@ -31,7 +32,7 @@ export function DesktopModal({
   open,
   isDesktop,
   gsiStatus,
-  gsiConnected,
+  gsiLive,
   onClose,
   onInstallDesktopGsi,
   onOpenHudMode,
@@ -60,6 +61,8 @@ export function DesktopModal({
 
   if (!open) return null;
 
+  const activePort = gsiStatus?.port ?? 41905;
+
   const copyLaunchOption = async () => {
     try {
       await navigator.clipboard.writeText('-gamestateintegration');
@@ -71,14 +74,14 @@ export function DesktopModal({
   };
 
   const downloadGsiCfg = () => {
-    const content = generateValveGsiConfig(41905);
+    const content = generateValveGsiConfig(activePort);
     const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
     a.download = 'gamestate_integration_midway_oracle.cfg';
     a.click();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   const handleInstallGsi = async () => {
@@ -89,6 +92,13 @@ export function DesktopModal({
       setInstalling(false);
     }
   };
+
+  const hotkeyRows: Array<{ key: string; desc: string; ok?: boolean }> = [
+    { key: 'Alt+F8', desc: 'Show or hide overlay window', ok: gsiStatus?.hotkeys.toggleOverlay },
+    { key: 'Alt+F9', desc: 'Scan Dota 2 screen (local OCR)', ok: gsiStatus?.hotkeys.scanScreen },
+    { key: 'Alt+F10', desc: 'Toggle click-through mouse lock', ok: gsiStatus?.hotkeys.toggleClickThrough },
+    { key: 'Ctrl+V', desc: 'Paste screenshot in Web HUD' },
+  ];
 
   return (
     <div
@@ -107,7 +117,7 @@ export function DesktopModal({
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="font-mono-num text-xs uppercase tracking-[0.18em] text-[#2dd4bf]">
-              In-Game Desktop Overlay · Valve GSI · Local Screen OCR
+              In-Game Desktop Overlay · Valve GSI · Local Offline OCR
             </p>
             <h2 id="desktop-modal-title" className="mt-1 text-xl font-bold text-[#fff6e5] sm:text-2xl">
               Midway Oracle Desktop Overlay
@@ -135,7 +145,7 @@ export function DesktopModal({
                   </h3>
                   <p className="mt-1 text-xs text-[#b3a8bf]">
                     Always-on-top transparent HUD with automatic Valve GSI sync (Hero, Gold, Owned Components) and
-                    1-key F9 local Screen OCR for Shop, Event NPCs, and Augment popups.
+                    1-key Alt+F9 bundled offline Screen OCR for Shop, Event NPCs, and Augment popups.
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -146,7 +156,7 @@ export function DesktopModal({
                     className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#e2b154] px-3.5 py-2 text-xs font-bold text-[#120d17] hover:bg-[#efc36b]"
                   >
                     <Download className="h-3.5 w-3.5" />
-                    <span>Download v1.0.0</span>
+                    <span>Download Latest Release</span>
                     <ExternalLink className="h-3 w-3" />
                   </a>
                   <button
@@ -172,12 +182,45 @@ export function DesktopModal({
               </h3>
               <span
                 className={`rounded-full px-2 py-0.5 font-mono-num text-[11px] font-semibold ${
-                  gsiConnected ? 'bg-[#2dd4bf]/20 text-[#7cf3e2]' : 'bg-white/10 text-[#b3a8bf]'
+                  gsiStatus?.bindError
+                    ? 'bg-[#f43f5e]/20 text-[#fda4af]'
+                    : gsiLive
+                      ? 'bg-[#2dd4bf]/20 text-[#7cf3e2]'
+                      : 'bg-white/10 text-[#b3a8bf]'
                 }`}
               >
-                {gsiConnected ? 'CONNECTED' : gsiStatus?.running ? `LISTENING :${gsiStatus.port}` : 'PORT 41905'}
+                {gsiStatus?.bindError
+                  ? 'PORT ERROR'
+                  : gsiLive
+                    ? 'CONNECTED'
+                    : gsiStatus?.running
+                      ? `LISTENING :${activePort}`
+                      : `PORT ${activePort}`}
               </span>
             </div>
+
+            {gsiStatus?.bindError && (
+              <div className="mt-2.5 flex items-start gap-2 rounded-lg border border-[#f43f5e]/40 bg-[#f43f5e]/10 px-3 py-2 text-[11px] text-[#fda4af]">
+                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                <span>{gsiStatus.bindError}</span>
+              </div>
+            )}
+
+            {isDesktop && gsiStatus && (
+              <div className="mt-2.5 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-[11px] text-[#cfc6da]">
+                <div>
+                  Config status:{' '}
+                  <strong className={gsiStatus.configInstalled ? 'text-[#7cf3e2]' : 'text-[#ffe29a]'}>
+                    {gsiStatus.configInstalled ? 'Installed in Dota 2 cfg folder' : 'Not installed yet'}
+                  </strong>
+                </div>
+                {gsiStatus.dotaDir && (
+                  <div className="mt-0.5 truncate font-mono-num text-[#b3a8bf]" title={gsiStatus.dotaDir}>
+                    Dota 2 folder: {gsiStatus.dotaDir}
+                  </div>
+                )}
+              </div>
+            )}
 
             <ol className="mt-2.5 list-decimal space-y-2 pl-5 leading-relaxed text-[#cfc6da]">
               <li>
@@ -197,7 +240,7 @@ export function DesktopModal({
                 Install <code className="text-[#2dd4bf]">gamestate_integration_midway_oracle.cfg</code> into{' '}
                 <code className="text-[#b3a8bf]">dota 2 beta/game/dota/cfg/gamestate_integration/</code>:
                 <div className="mt-2 flex flex-wrap items-center gap-2">
-                  {isDesktop ? (
+                  {isDesktop && (
                     <button
                       type="button"
                       disabled={installing}
@@ -207,16 +250,15 @@ export function DesktopModal({
                       <CheckCircle2 className="h-3.5 w-3.5" />
                       <span>{installing ? 'Installing...' : '1-Click Auto-Install GSI Config'}</span>
                     </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={downloadGsiCfg}
-                      className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[#2dd4bf]/45 bg-[#2dd4bf]/12 px-3 py-1 text-xs font-semibold text-[#7cf3e2] hover:bg-[#2dd4bf]/20"
-                    >
-                      <Download className="h-3.5 w-3.5" />
-                      <span>Download .cfg File</span>
-                    </button>
                   )}
+                  <button
+                    type="button"
+                    onClick={downloadGsiCfg}
+                    className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[#2dd4bf]/45 bg-[#2dd4bf]/12 px-3 py-1 text-xs font-semibold text-[#7cf3e2] hover:bg-[#2dd4bf]/20"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    <span>Download .cfg File</span>
+                  </button>
                   <button
                     type="button"
                     onClick={onRunDemoGsi}
@@ -236,36 +278,46 @@ export function DesktopModal({
                 Desktop Hotkeys
               </h3>
               <dl className="mt-2 space-y-1.5">
-                {[
-                  ['F8', 'Show or hide overlay window'],
-                  ['F9', 'Scan Dota 2 screen (local OCR)'],
-                  ['F10', 'Toggle click-through mouse lock'],
-                  ['Ctrl+V', 'Paste screenshot in Web HUD'],
-                ].map(([k, d]) => (
-                  <div key={k} className="flex items-center justify-between gap-2">
-                    <dt>
+                {hotkeyRows.map((row) => (
+                  <div key={row.key} className="flex items-center justify-between gap-2">
+                    <dt className="flex items-center gap-1.5">
                       <kbd className="rounded border border-white/15 bg-white/10 px-1.5 py-0.5 font-mono-num text-[11px] text-[#fff6e5]">
-                        {k}
+                        {row.key}
                       </kbd>
+                      {isDesktop && row.ok !== undefined && (
+                        <span
+                          className={`h-2 w-2 rounded-full ${row.ok ? 'bg-[#2dd4bf]' : 'bg-[#f43f5e]'}`}
+                          title={row.ok ? 'Registered globally' : 'Unavailable on this session (use System Tray)'}
+                        />
+                      )}
                     </dt>
-                    <dd className="text-[#b3a8bf]">{d}</dd>
+                    <dd className="text-right text-[#b3a8bf]">{row.desc}</dd>
                   </div>
                 ))}
               </dl>
+              <p className="mt-2.5 text-[11px] leading-snug text-[#9f93ab]">
+                Uses Alt+F8/F9/F10 so Dota 2 Quickbuy (F8) and Pause (F9) stay untouched. You can also show, scan,
+                or unlock click-through from the System Tray icon.
+              </p>
             </div>
 
             <div className="rounded-xl border border-[#2dd4bf]/30 bg-[#10181b] p-4">
               <h3 className="flex items-center gap-2 text-sm font-bold text-[#7cf3e2]">
                 <ShieldCheck className="h-4 w-4 text-[#2dd4bf]" />
-                100% VAC-Safe &amp; Offline
+                100% VAC-Safe &amp; Local OCR
               </h3>
               <ul className="mt-2 space-y-1.5 leading-relaxed text-[#cfc6da]">
                 <li className="flex items-start gap-1.5">
                   <ScanSearch className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#2dd4bf]" />
-                  <span>Reads only official Valve GSI JSON and local screen pixels (offline WASM OCR).</span>
+                  <span>
+                    Bundled offline WASM OCR runs locally on screen pixels. Zero screenshots are uploaded anywhere.
+                  </span>
                 </li>
-                <li>• Zero memory reading, zero DLL injection, zero game file modification.</li>
-                <li>• 100% open source — inspect every Rust &amp; TypeScript line on GitHub.</li>
+                <li>
+                  • Zero memory reading, zero DLL injection, zero game binary/asset edits (only writes Valve&apos;s
+                  official GSI .cfg file).
+                </li>
+                <li>• 100% MIT open source. Inspect every Rust and TypeScript line on GitHub.</li>
               </ul>
             </div>
           </section>

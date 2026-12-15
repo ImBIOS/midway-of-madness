@@ -5,12 +5,21 @@ export interface DesktopCaptureResult {
   sourceTitle: string;
 }
 
+export interface DesktopHotkeyStatus {
+  toggleOverlay: boolean;
+  scanScreen: boolean;
+  toggleClickThrough: boolean;
+}
+
 export interface DesktopGsiStatus {
   running: boolean;
   port: number;
+  bindError: string | null;
   configInstalled: boolean;
   dotaDir: string | null;
   lastPayloadAt: number | null;
+  hotkeys: DesktopHotkeyStatus;
+  trayAvailable: boolean;
 }
 
 export interface DesktopInstallGsiResult {
@@ -27,9 +36,9 @@ export async function captureGameScreen(): Promise<DesktopCaptureResult> {
   return invoke<DesktopCaptureResult>('capture_dota_screen');
 }
 
-export async function installDesktopGsiConfig(port = 41905): Promise<DesktopInstallGsiResult> {
+export async function installDesktopGsiConfig(): Promise<DesktopInstallGsiResult> {
   const { invoke } = await import('@tauri-apps/api/core');
-  return invoke<DesktopInstallGsiResult>('install_gsi_config', { port });
+  return invoke<DesktopInstallGsiResult>('install_gsi_config');
 }
 
 export async function getDesktopGsiStatus(): Promise<DesktopGsiStatus> {
@@ -45,6 +54,18 @@ export async function setDesktopClickThrough(enabled: boolean): Promise<void> {
 export async function setDesktopOverlayCompact(compact: boolean): Promise<void> {
   const { invoke } = await import('@tauri-apps/api/core');
   await invoke('set_overlay_compact', { compact });
+}
+
+export async function minimizeDesktopWindow(): Promise<void> {
+  if (!isTauriDesktop()) return;
+  const { getCurrentWindow } = await import('@tauri-apps/api/window');
+  await getCurrentWindow().minimize();
+}
+
+export async function closeDesktopWindow(): Promise<void> {
+  if (!isTauriDesktop()) return;
+  const { getCurrentWindow } = await import('@tauri-apps/api/window');
+  await getCurrentWindow().close();
 }
 
 export async function listenDesktopGsi(onPayload: (payload: unknown) => void): Promise<() => void> {

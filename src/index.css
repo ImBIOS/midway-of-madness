@@ -29,6 +29,7 @@
     color: var(--text-ivory);
   }
 
+  html.desktop-hud-transparent,
   body.desktop-hud-transparent {
     background: transparent !important;
     background-image: none !important;

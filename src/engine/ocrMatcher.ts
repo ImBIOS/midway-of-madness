@@ -62,6 +62,16 @@ function normalizeFuzzyDigits(text: string): string {
     .replace(/3/g, 'e');
 }
 
+function escapeRegExp(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function containsWholePhrase(haystack: string, phrase: string): boolean {
+  if (!phrase) return false;
+  const re = new RegExp(`(?:^|[^a-z0-9])${escapeRegExp(phrase)}(?:$|[^a-z0-9])`);
+  return re.test(haystack);
+}
+
 function levenshtein(a: string, b: string): number {
   const m = a.length;
   const n = b.length;
@@ -81,16 +91,25 @@ function levenshtein(a: string, b: string): number {
   return prev[n];
 }
 
-function matchesPhrase(haystackNorm: string, haystackFuzzy: string, words: string[], targetName: string): number {
+function matchesPhrase(
+  haystackNorm: string,
+  haystackFuzzy: string,
+  words: string[],
+  targetName: string,
+  allowShortExact = false
+): number {
   const targetNorm = normalizeOcrText(targetName);
-  if (targetNorm.length < 4) return 0;
+  const minLen = allowShortExact ? 3 : 4;
+  if (targetNorm.length < minLen) return 0;
 
-  if (haystackNorm.includes(targetNorm)) {
+  if (containsWholePhrase(haystackNorm, targetNorm)) {
     return 100 + targetNorm.length;
   }
 
+  if (targetNorm.length < 4) return 0;
+
   const targetFuzzy = normalizeFuzzyDigits(targetNorm);
-  if (haystackFuzzy.includes(targetFuzzy)) {
+  if (containsWholePhrase(haystackFuzzy, targetFuzzy)) {
     return 95 + targetFuzzy.length;
   }
 
@@ -129,7 +148,7 @@ function matchesPhrase(haystackNorm: string, haystackFuzzy: string, words: strin
 }
 
 function detectRoundFromOcr(norm: string): number | null {
-  if (/grand\s*finale|cogliacci/.test(norm)) return 14;
+  if (/grand\s*finale/.test(norm)) return 14;
   if (/sideshow\s*2/.test(norm)) return 10;
   if (/sideshow\s*1/.test(norm)) return 5;
   if (/starting\s*room|door\s*prize/.test(norm)) return 0;
@@ -166,12 +185,32 @@ function detectLtoFromOcr(norm: string): ShopSituationInput['ltoType'] | null {
 }
 
 function detectGoldFromOcr(rawText: string): number | null {
-  const explicit = rawText.match(/(?:gold|g)\s*[:=]?\s*(\d{1,2},?\d{3}|\d{3,5})\b/i);
-  if (explicit) {
-    const n = Number(explicit[1].replace(/,/g, ''));
+  const explicitLabel = rawText.match(/\bgold\s*[:=]?\s*(\d{1,2},?\d{3}|\d{3,5})\b/i);
+  if (explicitLabel) {
+    const n = Number(explicitLabel[1].replace(/,/g, ''));
+    if (Number.isFinite(n) && n >= 0 && n <= 50000) return n;
+  }
+  const suffixGold = rawText.match(/(?:^|[^a-zA-Z0-9])(\d{1,2},\d{3})\s*g\b/i);
+  if (suffixGold) {
+    const n = Number(suffixGold[1].replace(/,/g, ''));
     if (Number.isFinite(n) && n >= 0 && n <= 50000) return n;
   }
   return null;
+}
+
+function deduplicateSubstringItems(
+  hits: Array<{ score: number; item: ShopItemEntry; normName: string }>
+): ShopItemEntry[] {
+  const sorted = [...hits].sort((a, b) => b.normName.length - a.normName.length || b.score - a.score);
+  const kept: Array<{ score: number; item: ShopItemEntry; normName: string }> = [];
+  for (const h of sorted) {
+    const isContained = kept.some(
+      (existing) => existing.normName !== h.normName && containsWholePhrase(existing.normName, h.normName)
+    );
+    if (!isContained) kept.push(h);
+  }
+  kept.sort((a, b) => b.score - a.score || b.item.cost - a.item.cost);
+  return kept.slice(0, 6).map((x) => x.item);
 }
 
 export function analyzeOcrScreenText(
@@ -210,54 +249,53 @@ export function analyzeOcrScreenText(
   }
   const matchedNpc = bestNpc ? evaluateNpcForContext(dataset, bestNpc.npc, evalCtx) : null;
 
-  const itemHits: Array<{ score: number; item: ShopItemEntry }> = [];
+  const itemHits: Array<{ score: number; item: ShopItemEntry; normName: string }> = [];
   for (const item of dataset.items) {
     const score = matchesPhrase(norm, fuzzy, words, item.name);
     if (score >= 82) {
-      itemHits.push({ score, item });
+      itemHits.push({ score, item, normName: normalizeOcrText(item.name) });
     }
   }
-  itemHits.sort((a, b) => b.score - a.score || b.item.cost - a.item.cost);
-  const matchedItems = itemHits.slice(0, 6).map((x) => x.item);
+  const matchedItems = deduplicateSubstringItems(itemHits);
 
   const coreSouvenirSet = new Set(activeHero.souvenirPool);
   const flexSouvenirSet = new Set(activeHero.flexSouvenirPool);
   const souvenirHits: Array<{ score: number; s: SouvenirEntry }> = [];
   for (const s of dataset.souvenirs) {
-    const score = matchesPhrase(norm, fuzzy, words, s.name);
+    const score = matchesPhrase(norm, fuzzy, words, s.name, true);
     if (score >= 84) {
       souvenirHits.push({ score, s });
     }
   }
-  const matchedSouvenirs: RankedOcrSouvenir[] = souvenirHits
-    .slice(0, 4)
-    .sort((a, b) => {
-      const aPrio = coreSouvenirSet.has(a.s.id) ? 3 : flexSouvenirSet.has(a.s.id) ? 2 : 1;
-      const bPrio = coreSouvenirSet.has(b.s.id) ? 3 : flexSouvenirSet.has(b.s.id) ? 2 : 1;
-      return bPrio - aPrio || b.s.augmentIds.length - a.s.augmentIds.length;
-    })
-    .map((entry, idx) => {
-      const poolTag = coreSouvenirSet.has(entry.s.id)
-        ? 'Core Pool'
-        : flexSouvenirSet.has(entry.s.id)
-          ? 'Flex Pool'
-          : 'Off-Pool';
-      return {
-        souvenir: entry.s,
-        rank: idx + 1,
-        poolTag,
-        reason:
-          poolTag === 'Core Pool'
-            ? `In ${activeHero.name}'s Core Pool (${entry.s.augmentIds.length} scaling augments)`
-            : poolTag === 'Flex Pool'
-              ? `In ${activeHero.name}'s Flex Pool (${entry.s.augmentIds.length} augments)`
-              : `Outside ${activeHero.name}'s primary pools`,
-      };
-    });
+  souvenirHits.sort((a, b) => {
+    const aPrio = coreSouvenirSet.has(a.s.id) ? 3 : flexSouvenirSet.has(a.s.id) ? 2 : 1;
+    const bPrio = coreSouvenirSet.has(b.s.id) ? 3 : flexSouvenirSet.has(b.s.id) ? 2 : 1;
+    return bPrio - aPrio || b.score - a.score || b.s.augmentIds.length - a.s.augmentIds.length;
+  });
+  const matchedSouvenirs: RankedOcrSouvenir[] = souvenirHits.slice(0, 4).map((entry, idx) => {
+    const poolTag = coreSouvenirSet.has(entry.s.id)
+      ? 'Core Pool'
+      : flexSouvenirSet.has(entry.s.id)
+        ? 'Flex Pool'
+        : 'Off-Pool';
+    return {
+      souvenir: entry.s,
+      rank: idx + 1,
+      poolTag,
+      reason:
+        poolTag === 'Core Pool'
+          ? `In ${activeHero.name}'s Core Pool (${entry.s.augmentIds.length} scaling augments)`
+          : poolTag === 'Flex Pool'
+            ? `In ${activeHero.name}'s Flex Pool (${entry.s.augmentIds.length} augments)`
+            : `Outside ${activeHero.name}'s primary pools`,
+    };
+  });
 
-  const relevantAugments = dataset.augments.filter(
-    (a) => a.heroInternalName === activeHero.internalName || a.category === 'general'
-  );
+  const relevantAugments = dataset.augments.filter((a) => {
+    const nameLower = a.name.trim().toLowerCase();
+    if (nameLower === 'eldritch' || nameLower === 'cursed') return false;
+    return a.heroInternalName === activeHero.internalName || a.category === 'general';
+  });
   const augmentHits: Array<{ score: number; aug: AugmentEntry; title: string; detail: string }> = [];
   for (const aug of relevantAugments) {
     const title = formatAugmentTitle(aug.name, activeHero.name);
@@ -265,7 +303,7 @@ export function analyzeOcrScreenText(
       matchesPhrase(norm, fuzzy, words, title),
       matchesPhrase(norm, fuzzy, words, aug.name)
     );
-    if (score >= 82) {
+    if (score >= 84) {
       augmentHits.push({
         score,
         aug,
@@ -274,30 +312,26 @@ export function analyzeOcrScreenText(
       });
     }
   }
-  const matchedAugments: RankedOcrAugment[] = augmentHits
-    .slice(0, 4)
-    .sort((a, b) => {
-      const scoreAug = (x: typeof a) => {
-        let s = x.aug.heroInternalName === activeHero.internalName ? 30 : 0;
-        if (/\bLevel\b/i.test(x.title)) s += 25;
-        if (/Cooldown|Mana Cost/i.test(x.title)) s += 20;
-        if (/Damage|Attack Speed|Radius|Duration/i.test(x.title)) s += 15;
-        return s;
-      };
-      return scoreAug(b) - scoreAug(a);
-    })
-    .map((entry, idx) => ({
-      augment: entry.aug,
-      title: entry.title,
-      detail: entry.detail,
-      rank: idx + 1,
-      tag: entry.aug.heroInternalName === activeHero.internalName ? `${activeHero.name} Ability` : 'General Stat',
-    }));
+  const scoreAugRank = (x: (typeof augmentHits)[number]) => {
+    let s = x.aug.heroInternalName === activeHero.internalName ? 30 : 0;
+    if (/\bLevel\b/i.test(x.title)) s += 25;
+    if (/Cooldown|Mana Cost/i.test(x.title)) s += 20;
+    if (/Damage|Attack Speed|Radius|Duration/i.test(x.title)) s += 15;
+    return s;
+  };
+  augmentHits.sort((a, b) => scoreAugRank(b) - scoreAugRank(a) || b.score - a.score);
+  const matchedAugments: RankedOcrAugment[] = augmentHits.slice(0, 4).map((entry, idx) => ({
+    augment: entry.aug,
+    title: entry.title,
+    detail: entry.detail,
+    rank: idx + 1,
+    tag: entry.aug.heroInternalName === activeHero.internalName ? `${activeHero.name} Ability` : 'General Stat',
+  }));
 
   let detectedHeroInternalName: string | null = null;
   let bestHeroScore = 0;
   for (const h of dataset.heroes) {
-    const s = matchesPhrase(norm, fuzzy, words, h.name);
+    const s = matchesPhrase(norm, fuzzy, words, h.name, true);
     if (s >= 90 && s > bestHeroScore) {
       bestHeroScore = s;
       detectedHeroInternalName = h.internalName;
@@ -311,18 +345,21 @@ export function analyzeOcrScreenText(
 
   if (matchedNpc) {
     sceneType = 'npc';
-    const bestOffer =
-      matchedNpc.offers.find((o) => o.id === matchedNpc.recommendedOfferId) ?? matchedNpc.offers[0];
     headline = `Event NPC Detected: ${matchedNpc.npc.name} (${matchedNpc.verdict.replace('_', ' ')})`;
-    recommendation = bestOffer
-      ? `Click "${bestOffer.label}". ${matchedNpc.headline}`
-      : matchedNpc.headline;
+    if (matchedNpc.verdict === 'SKIP' || matchedNpc.recommendedOfferId === 'skip') {
+      recommendation = `Skip all offers. ${matchedNpc.headline}`;
+    } else {
+      const bestOffer = matchedNpc.offers.find((o) => o.id === matchedNpc.recommendedOfferId);
+      recommendation = bestOffer
+        ? `Click "${bestOffer.label}". ${matchedNpc.headline}`
+        : matchedNpc.headline;
+    }
   } else if (matchedSouvenirs.length > 0 || matchedAugments.length > 0) {
     sceneType = 'draft_popup';
     if (matchedSouvenirs.length > 0) {
       const top = matchedSouvenirs[0];
       headline = `Souvenir Popup Detected (${matchedSouvenirs.length} matched)`;
-      recommendation = `Pick #1 ${top.souvenir.name} — ${top.reason}.`;
+      recommendation = `Pick #1 ${top.souvenir.name}. ${top.reason}.`;
     } else {
       const top = matchedAugments[0];
       headline = `Augment Popup Detected (${matchedAugments.length} matched)`;
@@ -339,9 +376,9 @@ export function analyzeOcrScreenText(
       recommendation = 'BUY the -20% Limited-Time Souvenir first (unpinnable), then check flagged slots below.';
     } else if (matchedItems.some((i) => i.isAntique)) {
       const ant = matchedItems.find((i) => i.isAntique)!;
-      recommendation = `${ant.name} (${ant.cost.toLocaleString()}g) spotted in shop — buy it or PIN it immediately so you do not eat the -95% skip penalty.`;
+      recommendation = `${ant.name} (${ant.cost.toLocaleString()}g) spotted in shop. Buy it or PIN it immediately so you do not eat the -95% skip penalty.`;
     } else {
-      recommendation = `Loaded ${matchedItems.length} shop item(s) into Shop Calc — review BUY / PIN actions right now.`;
+      recommendation = `Loaded ${matchedItems.length} shop item(s) into Shop Calc. Review BUY / PIN actions right now.`;
     }
   }
 
