@@ -29,7 +29,7 @@ interface Props {
   dataset: MidwayDataset;
   ctx: RunContext;
   activeHero: HeroEntry;
-  onChange: (patch: Partial<RunContext>) => void;
+  onChange: (patch: Partial<RunContext> | ((prev: RunContext) => RunContext)) => void;
   onResetRun: () => void;
 }
 
@@ -38,8 +38,10 @@ export function RunContextBar({ dataset, ctx, activeHero, onChange, onResetRun }
   const [mobileExpanded, setMobileExpanded] = useState(false);
   const [heroSearch, setHeroSearch] = useState('');
   const menuRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
+    if (!heroMenuOpen) return;
     function handleClickOutside(e: MouseEvent) {
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
         setHeroMenuOpen(false);
@@ -47,7 +49,9 @@ export function RunContextBar({ dataset, ctx, activeHero, onChange, onResetRun }
     }
     function handleEscape(e: KeyboardEvent) {
       if (e.key === 'Escape') {
+        e.preventDefault();
         setHeroMenuOpen(false);
+        triggerRef.current?.focus();
       }
     }
     document.addEventListener('mousedown', handleClickOutside);
@@ -56,7 +60,7 @@ export function RunContextBar({ dataset, ctx, activeHero, onChange, onResetRun }
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('keydown', handleEscape);
     };
-  }, []);
+  }, [heroMenuOpen]);
 
   const roundCfg = getRoundConfig(dataset, ctx.round);
   const lifePrice = getLifePrice(dataset.shopConfig, ctx.difficulty);
@@ -116,6 +120,7 @@ export function RunContextBar({ dataset, ctx, activeHero, onChange, onResetRun }
         >
           <div className="relative w-full sm:w-auto" ref={menuRef}>
             <button
+              ref={triggerRef}
               type="button"
               aria-expanded={heroMenuOpen}
               aria-haspopup="listbox"
@@ -145,11 +150,7 @@ export function RunContextBar({ dataset, ctx, activeHero, onChange, onResetRun }
             </button>
 
             {heroMenuOpen && (
-              <div
-                role="listbox"
-                aria-label="Choose active hero"
-                className="absolute left-0 top-full z-50 mt-2 w-full rounded-xl border border-[#e2b154]/35 bg-[#15101c] p-2.5 shadow-2xl sm:w-80"
-              >
+              <div className="absolute left-0 top-full z-50 mt-2 w-full rounded-xl border border-[#e2b154]/35 bg-[#15101c] p-2.5 shadow-2xl sm:w-80">
                 <div className="relative mb-2">
                   <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#b3a8bf]" />
                   <input
@@ -162,7 +163,11 @@ export function RunContextBar({ dataset, ctx, activeHero, onChange, onResetRun }
                     className="min-h-[36px] w-full rounded-lg border border-white/15 bg-[#0d0a11] py-1.5 pl-8 pr-3 text-xs text-[#f3ece1] placeholder-[#9f93ab]"
                   />
                 </div>
-                <div className="max-h-72 space-y-1 overflow-y-auto pr-1">
+                <div
+                  role="listbox"
+                  aria-label="Choose active hero"
+                  className="max-h-72 space-y-1 overflow-y-auto pr-1"
+                >
                   {filteredHeroes.length === 0 ? (
                     <div className="px-2 py-4 text-center text-xs text-[#b3a8bf]">
                       No hero matches &quot;{heroSearch}&quot;.
@@ -270,7 +275,7 @@ export function RunContextBar({ dataset, ctx, activeHero, onChange, onResetRun }
             <button
               type="button"
               aria-label="Decrease remaining lives"
-              onClick={() => onChange({ lives: Math.max(0, ctx.lives - 1) })}
+              onClick={() => onChange((prev) => ({ ...prev, lives: Math.max(0, prev.lives - 1) }))}
               className="flex h-8 w-8 items-center justify-center rounded-md bg-white/10 font-mono-num text-sm text-[#f3ece1] hover:bg-white/20"
             >
               -
@@ -281,7 +286,7 @@ export function RunContextBar({ dataset, ctx, activeHero, onChange, onResetRun }
             <button
               type="button"
               aria-label="Increase remaining lives"
-              onClick={() => onChange({ lives: Math.min(ctx.maxLives, ctx.lives + 1) })}
+              onClick={() => onChange((prev) => ({ ...prev, lives: Math.min(prev.maxLives, prev.lives + 1) }))}
               className="flex h-8 w-8 items-center justify-center rounded-md bg-white/10 font-mono-num text-sm text-[#f3ece1] hover:bg-white/20"
             >
               +
@@ -291,7 +296,7 @@ export function RunContextBar({ dataset, ctx, activeHero, onChange, onResetRun }
           <button
             type="button"
             aria-pressed={ctx.hasEldritchCurse}
-            onClick={() => onChange({ hasEldritchCurse: !ctx.hasEldritchCurse })}
+            onClick={() => onChange((prev) => ({ ...prev, hasEldritchCurse: !prev.hasEldritchCurse }))}
             className={`flex min-h-[38px] items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
               ctx.hasEldritchCurse
                 ? 'border-[#f43f5e]/60 bg-[#f43f5e]/15 text-[#fda4af]'

@@ -31,7 +31,7 @@ interface Props {
     patch: Partial<ShopSessionState> | ((prev: ShopSessionState) => ShopSessionState)
   ) => void;
   onResetShopState: () => void;
-  onUpdateContext: (patch: Partial<RunContext>) => void;
+  onUpdateContext: (patch: Partial<RunContext> | ((prev: RunContext) => RunContext)) => void;
   onOpenGuide: () => void;
 }
 
@@ -94,19 +94,46 @@ export function ShopAdvisorView({
 
   const { ownedComponents, offeredSlots, discountedId, ltoType, ltoItemId, ltoCost, scrollWorthBuying } = shopState;
 
+  const visibleOfferedIds = useMemo(
+    () => [...new Set([...trackedTargets, ...relevantComponents.slice(0, 6).map((c) => c.id)])],
+    [trackedTargets, relevantComponents]
+  );
+
+  const visibleDiscountPool = useMemo(() => {
+    const seen = new Set<string>();
+    const out: ShopItemEntry[] = [];
+    for (const it of [...heroAntiques, ...heroCoreItems, ...relevantComponents]) {
+      if (!seen.has(it.id)) {
+        seen.add(it.id);
+        out.push(it);
+      }
+    }
+    return out;
+  }, [heroAntiques, heroCoreItems, relevantComponents]);
+
+  const effectiveOfferedSlots = useMemo(
+    () => offeredSlots.filter((id) => visibleOfferedIds.includes(id)),
+    [offeredSlots, visibleOfferedIds]
+  );
+
+  const effectiveDiscountedId = useMemo(
+    () => (discountedId && visibleDiscountPool.some((it) => it.id === discountedId) ? discountedId : null),
+    [discountedId, visibleDiscountPool]
+  );
+
   const report = useMemo(
     () =>
       evaluateShopSituation(dataset, ctx, {
         targetItemIds: trackedTargets,
         ownedComponentIds: ownedComponents,
-        offeredSlotItemIds: offeredSlots,
-        discountedItemId: discountedId,
+        offeredSlotItemIds: effectiveOfferedSlots,
+        discountedItemId: effectiveDiscountedId,
         ltoType,
         ltoItemId: ltoType === 'item' ? ltoItemId : null,
         ltoCost,
         scrollWorthBuying,
       }),
-    [dataset, ctx, trackedTargets, ownedComponents, offeredSlots, discountedId, ltoType, ltoItemId, ltoCost, scrollWorthBuying]
+    [dataset, ctx, trackedTargets, ownedComponents, effectiveOfferedSlots, effectiveDiscountedId, ltoType, ltoItemId, ltoCost, scrollWorthBuying]
   );
 
   const toggleOwned = (id: string) =>
@@ -119,11 +146,12 @@ export function ShopAdvisorView({
 
   const toggleOffered = (id: string) => {
     onUpdateShopState((prev) => {
-      if (prev.offeredSlots.includes(id)) {
-        return { ...prev, offeredSlots: prev.offeredSlots.filter((x) => x !== id) };
+      const pruned = prev.offeredSlots.filter((x) => visibleOfferedIds.includes(x));
+      if (pruned.includes(id)) {
+        return { ...prev, offeredSlots: pruned.filter((x) => x !== id) };
       }
-      if (prev.offeredSlots.length >= 4) return prev;
-      return { ...prev, offeredSlots: [...prev.offeredSlots, id] };
+      if (pruned.length >= 4) return { ...prev, offeredSlots: pruned };
+      return { ...prev, offeredSlots: [...pruned, id] };
     });
   };
 
@@ -133,11 +161,11 @@ export function ShopAdvisorView({
   );
 
   const cfg = dataset.shopConfig;
-  const offeredFull = offeredSlots.length >= 4;
+  const offeredFull = effectiveOfferedSlots.length >= 4;
   const hasShopInputEdits =
     ownedComponents.length > 0 ||
-    offeredSlots.length > 0 ||
-    discountedId !== null ||
+    effectiveOfferedSlots.length > 0 ||
+    effectiveDiscountedId !== null ||
     scrollWorthBuying ||
     ctx.rerollsUsedThisRound > 0 ||
     ltoType !== 'souvenir';
@@ -396,16 +424,16 @@ export function ShopAdvisorView({
 
               <div>
                 <div className="mb-1.5 flex items-center justify-between gap-2 text-xs text-[#b3a8bf]">
-                  <span>Flag items visible in regular shop slots ({offeredSlots.length}/4):</span>
+                  <span>Flag items visible in regular shop slots ({effectiveOfferedSlots.length}/4):</span>
                   {offeredFull && (
                     <span className="font-mono-num text-[11px] text-[#f59e0b]">4/4 max</span>
                   )}
                 </div>
                 <div className="flex flex-wrap gap-1.5">
-                  {[...trackedTargets, ...relevantComponents.slice(0, 6).map((c) => c.id)].map((id) => {
+                  {visibleOfferedIds.map((id) => {
                     const it = itemById.get(id);
                     if (!it) return null;
-                    const active = offeredSlots.includes(id);
+                    const active = effectiveOfferedSlots.includes(id);
                     const disabled = !active && offeredFull;
                     return (
                       <button
@@ -446,7 +474,12 @@ export function ShopAdvisorView({
                   <button
                     type="button"
                     aria-label="Decrease rerolls used"
-                    onClick={() => onUpdateContext({ rerollsUsedThisRound: Math.max(0, ctx.rerollsUsedThisRound - 1) })}
+                    onClick={() =>
+                      onUpdateContext((prev) => ({
+                        ...prev,
+                        rerollsUsedThisRound: Math.max(0, prev.rerollsUsedThisRound - 1),
+                      }))
+                    }
                     className="flex h-8 w-8 items-center justify-center rounded-md bg-white/10 font-mono-num text-sm hover:bg-white/20"
                   >
                     -
@@ -457,7 +490,12 @@ export function ShopAdvisorView({
                   <button
                     type="button"
                     aria-label="Increase rerolls used"
-                    onClick={() => onUpdateContext({ rerollsUsedThisRound: ctx.rerollsUsedThisRound + 1 })}
+                    onClick={() =>
+                      onUpdateContext((prev) => ({
+                        ...prev,
+                        rerollsUsedThisRound: prev.rerollsUsedThisRound + 1,
+                      }))
+                    }
                     className="flex h-8 w-8 items-center justify-center rounded-md bg-white/10 font-mono-num text-sm hover:bg-white/20"
                   >
                     +
@@ -470,19 +508,19 @@ export function ShopAdvisorView({
                   <span className="shrink-0 text-[#b3a8bf]">-{cfg.priceDiscountPct}% Discounted Slot:</span>
                   <select
                     aria-label="Discounted shop item"
-                    value={discountedId ?? ''}
+                    value={effectiveDiscountedId ?? ''}
                     onChange={(e) => onUpdateShopState({ discountedId: e.target.value || null })}
                     className="min-h-[38px] w-full min-w-0 flex-1 rounded-lg border border-white/15 bg-[#0e0b13] px-2.5 py-1.5 text-xs text-[#f3ece1]"
                   >
                     <option value="">None selected</option>
-                    {[...heroAntiques, ...heroCoreItems, ...relevantComponents].map((it) => (
+                    {visibleDiscountPool.map((it) => (
                       <option key={it.id} value={it.id}>
                         {it.name} ({Math.round(it.cost * (1 - cfg.priceDiscountPct / 100))}g)
                       </option>
                     ))}
                   </select>
                 </label>
-                {discountedId && (
+                {effectiveDiscountedId && (
                   <button
                     type="button"
                     onClick={() => onUpdateShopState({ discountedId: null })}

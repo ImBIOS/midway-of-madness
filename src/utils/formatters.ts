@@ -47,8 +47,8 @@ const PCT_STAT_KEYS = new Set([
 export function cleanTooltipCopy(text: string): string {
   if (!text) return '';
   return text
-    .replace(/(\d+)\.0{3,}\b/g, '$1')
-    .replace(/(\d+\.\d*?[1-9])0{2,}\b/g, '$1')
+    .replace(/(\d+)\.0{3,}(?!\d)/g, '$1')
+    .replace(/(\d+\.\d*?[1-9])0{2,}(?!\d)/g, '$1')
     .replace(/([.!?])\s*·\s*/g, '$1 ')
     .replace(/\s*·\s*·\s*/g, ' · ')
     .replace(/\s+/g, ' ')
@@ -72,9 +72,9 @@ export function formatTierValues(rawValue: string): string {
   const parts = rawValue
     .trim()
     .split(/\s+/)
-    .map((p) => p.replace(/(\d+)\.0{3,}\b/g, '$1').replace(/(\d+\.\d*?[1-9])0{2,}\b/g, '$1'));
+    .map((p) => p.replace(/(\d+)\.0{3,}(?!\d)/g, '$1').replace(/(\d+\.\d*?[1-9])0{2,}(?!\d)/g, '$1'));
   if (parts.length <= 1) return parts[0] ?? '';
-  let firstNonZero = parts.findIndex((p) => Number(p) !== 0);
+  const firstNonZero = parts.findIndex((p) => Number(p) !== 0);
   if (firstNonZero === -1) return parts.join(' / ');
   if (firstNonZero > 0) {
     const active = parts.slice(firstNonZero).join(' / ');
@@ -87,10 +87,13 @@ export function formatItemStatSummary(values: Record<string, string>): string {
   return Object.entries(values)
     .filter(([, v]) => v && Number(v) !== 0)
     .map(([k, v]) => {
-      const cleanedVal = v.replace(/(\d+)\.0{3,}\b/g, '$1');
-      const label = formatStatKey(k);
+      const cleanedVal = v
+        .replace(/(\d+)\.0{3,}(?!\d)/g, '$1')
+        .replace(/(\d+\.\d*?[1-9])0{2,}(?!\d)/g, '$1');
       const isPct = PCT_STAT_KEYS.has(k.toLowerCase()) || k.toLowerCase().endsWith('_pct');
-      return `+${cleanedVal}${isPct ? '%' : ''} ${label}`;
+      const label = formatStatKey(isPct ? k.replace(/_pct$/i, '') : k);
+      const sign = cleanedVal.startsWith('-') || cleanedVal.startsWith('+') ? '' : '+';
+      return `${sign}${cleanedVal}${isPct ? '%' : ''} ${label}`;
     })
     .join(' · ');
 }
@@ -134,8 +137,9 @@ export function formatAugmentDescription(
     if (supportAbility && !supportAbility.startsWith('item_dark_carnival_relic_')) {
       let ability = supportAbility
         .replace(/^item_/, '')
-        .replace(/_dc$/i, '')
-        .replace(/_/g, ' ')
+        .replace(/(?:^|_)dc(?:_|$)/gi, '_')
+        .replace(/_+/g, ' ')
+        .trim()
         .replace(/\b\w/g, (c) => c.toUpperCase());
       if (heroName) {
         const escaped = heroName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

@@ -228,12 +228,18 @@ describe('Build, Souvenir, Antique & Strange Exchange Advisor', () => {
   });
 
   it('cleans noisy floats, double punctuation, antique stats, and internal Valve augment labels', () => {
-    expect(cleanTooltipCopy('Strength: +5.000000 HP Regen. · Agility: +8.000000 Armor.')).toBe(
-      'Strength: +5 HP Regen. Agility: +8 Armor.'
+    expect(cleanTooltipCopy('Strength: +5.000000 HP Regen. · Agility: +8.000000 Armor. Delay 0.10000s.')).toBe(
+      'Strength: +5 HP Regen. Agility: +8 Armor. Delay 0.1s.'
     );
-    expect(formatItemStatSummary({ bonus_damage: '45', attack_lifesteal: '20', manacost_reduction: '0' })).toBe(
-      '+45 Damage · +20% Lifesteal'
-    );
+    expect(
+      formatItemStatSummary({
+        bonus_damage: '45',
+        attack_lifesteal: '20',
+        custom_bonus_pct: '15',
+        armor_penalty: '-4',
+        manacost_reduction: '0',
+      })
+    ).toBe('+45 Damage · +20% Lifesteal · +15% Custom Bonus · -4 Armor Penalty');
     expect(
       formatAugmentTitle(
         'Legion Commander Overwhelming Odds Dc AbilityCooldown AbilityManaCost',
@@ -249,5 +255,13 @@ describe('Build, Souvenir, Antique & Strange Exchange Advisor', () => {
         'Legion Commander'
       )
     ).toBe('Overwhelming Odds: Cooldown: 8 / 12 / 16 / 20 · Mana Cost: 4 / 6 / 8 / 10');
+    expect(
+      formatAugmentDescription(
+        'Largo Dc Catchy Lick — radius: 40 / 60 / 80',
+        { radius: '40 60 80' },
+        'largo_dc_catchy_lick',
+        'Largo'
+      )
+    ).toBe('Catchy Lick: Radius: 40 / 60 / 80');
   });
 });

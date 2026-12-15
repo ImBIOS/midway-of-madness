@@ -323,8 +323,8 @@ function formatTooltipText(raw, values = {}) {
     .replace(/%([a-zA-Z0-9_]+)%%/g, (_, key) => `${values[key] ?? values[key.toLowerCase()] ?? key}%`)
     .replace(/%([a-zA-Z0-9_]+)%/g, (_, key) => values[key] ?? values[key.toLowerCase()] ?? key)
     .replace(/%%/g, '%')
-    .replace(/(\d+)\.0{3,}\b/g, '$1')
-    .replace(/(\d+\.\d*?[1-9])0{2,}\b/g, '$1')
+    .replace(/(\d+)\.0{3,}(?!\d)/g, '$1')
+    .replace(/(\d+\.\d*?[1-9])0{2,}(?!\d)/g, '$1')
     .replace(/([.!?])\s*·\s*/g, '$1 ')
     .replace(/\s*·\s*·\s*/g, ' · ')
     .replace(/\s+/g, ' ')
@@ -361,14 +361,18 @@ function synthesizeItemDescription(values) {
   return Object.entries(values ?? {})
     .filter(([, v]) => v && Number(v) !== 0)
     .map(([k, v]) => {
-      const cleaned = String(v).replace(/(\d+)\.0{3,}\b/g, '$1');
+      const cleaned = String(v)
+        .replace(/(\d+)\.0{3,}(?!\d)/g, '$1')
+        .replace(/(\d+\.\d*?[1-9])0{2,}(?!\d)/g, '$1');
+      const sign = cleaned.startsWith('-') || cleaned.startsWith('+') ? '' : '+';
       const mapped = ITEM_STAT_LABELS[k.toLowerCase()];
-      if (mapped) return `+${cleaned}${mapped[1] ? '%' : ''} ${mapped[0]}`;
+      if (mapped) return `${sign}${cleaned}${mapped[1] ? '%' : ''} ${mapped[0]}`;
+      const isPct = k.toLowerCase().endsWith('_pct');
       const label = k
+        .replace(/_pct$/i, '')
         .replace(/_/g, ' ')
-        .replace(/\bpct\b/gi, '%')
         .replace(/\b\w/g, (c) => c.toUpperCase());
-      return `+${cleaned}${k.toLowerCase().endsWith('_pct') ? '%' : ''} ${label}`;
+      return `${sign}${cleaned}${isPct ? '%' : ''} ${label}`;
     })
     .join(' · ');
 }
@@ -824,13 +828,20 @@ async function main() {
       ? `${supportAbility.replace(/^item_/, '').replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())} — `
       : '';
     let heroInternalName = null;
-    for (const h of heroes) {
-      if (
-        id.includes(`_${h.slug}_`) ||
-        (typeof supportAbility === 'string' && supportAbility.startsWith(`${h.slug}_`))
-      ) {
-        heroInternalName = h.internalName;
-        break;
+    if (typeof supportAbility === 'string') {
+      for (const h of heroes) {
+        if (supportAbility.startsWith(`${h.slug}_`)) {
+          heroInternalName = h.internalName;
+          break;
+        }
+      }
+    }
+    if (!heroInternalName) {
+      for (const h of heroes) {
+        if (id.startsWith(`item_dark_carnival_affix_${h.slug}_`) || id.includes(`_${h.slug}_`)) {
+          heroInternalName = h.internalName;
+          break;
+        }
       }
     }
     augments.push({

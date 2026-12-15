@@ -41,6 +41,8 @@ export function NumericInput({
     onChange(clamped);
   };
 
+  const currentForAria = draft === '' ? undefined : Number(draft);
+
   return (
     <input
       type="text"
@@ -50,7 +52,7 @@ export function NumericInput({
       aria-label={ariaLabel}
       aria-valuemin={min}
       aria-valuemax={max}
-      aria-valuenow={value}
+      aria-valuenow={Number.isFinite(currentForAria) ? currentForAria : min}
       value={draft}
       onFocus={() => setFocused(true)}
       onBlur={() => {
@@ -60,12 +62,14 @@ export function NumericInput({
       onKeyDown={(e) => {
         if (e.key === 'ArrowUp') {
           e.preventDefault();
-          const next = Math.min(max, value + step);
+          const base = draft === '' ? min : value;
+          const next = Math.min(max, base + step);
           setDraft(String(next));
           onChange(next);
         } else if (e.key === 'ArrowDown') {
           e.preventDefault();
-          const next = Math.max(min, value - step);
+          const base = draft === '' ? min : value;
+          const next = Math.max(min, base - step);
           setDraft(String(next));
           onChange(next);
         } else if (e.key === 'Enter') {
@@ -79,9 +83,11 @@ export function NumericInput({
           return;
         }
         const normalized = digitsOnly.replace(/^0+(?=\d)/, '');
-        const clamped = Math.min(max, Math.max(min, Number(normalized)));
-        setDraft(String(clamped));
-        onChange(clamped);
+        const parsed = Math.min(max, Number(normalized));
+        setDraft(String(parsed));
+        if (parsed >= min) {
+          onChange(parsed);
+        }
       }}
       className={className}
     />

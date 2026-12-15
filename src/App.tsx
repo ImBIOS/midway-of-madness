@@ -99,11 +99,48 @@ function readTabFromHash(): TabKey {
   return VALID_TAB_KEYS.has(raw) ? raw : 'draft';
 }
 
+function isPlainObject(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+function asFiniteInt(v: unknown, fallback: number, min: number, max: number): number {
+  if (typeof v !== 'number' || !Number.isFinite(v)) return fallback;
+  return Math.min(max, Math.max(min, Math.round(v)));
+}
+
+function asStringArray(v: unknown): string[] {
+  return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+}
+
+const VALID_LTO_TYPES = new Set<ShopSituationInput['ltoType']>([
+  'souvenir',
+  'shard',
+  'upgrader',
+  'cleanser',
+  'item',
+  'none',
+]);
+
 function loadSavedContext(): RunContext {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_CTX;
-    return { ...DEFAULT_CTX, ...JSON.parse(raw) };
+    const parsed: unknown = JSON.parse(raw);
+    if (!isPlainObject(parsed)) return DEFAULT_CTX;
+    const maxLives = asFiniteInt(parsed.maxLives, DEFAULT_CTX.maxLives, 1, 5);
+    return {
+      heroInternalName:
+        typeof parsed.heroInternalName === 'string' && parsed.heroInternalName.trim()
+          ? parsed.heroInternalName
+          : DEFAULT_CTX.heroInternalName,
+      difficulty: asFiniteInt(parsed.difficulty, DEFAULT_CTX.difficulty, 0, 5) as RunContext['difficulty'],
+      round: asFiniteInt(parsed.round, DEFAULT_CTX.round, 0, 14),
+      gold: asFiniteInt(parsed.gold, DEFAULT_CTX.gold, 0, 50000),
+      lives: asFiniteInt(parsed.lives, DEFAULT_CTX.lives, 0, maxLives),
+      maxLives,
+      hasEldritchCurse: typeof parsed.hasEldritchCurse === 'boolean' ? parsed.hasEldritchCurse : DEFAULT_CTX.hasEldritchCurse,
+      rerollsUsedThisRound: asFiniteInt(parsed.rerollsUsedThisRound, DEFAULT_CTX.rerollsUsedThisRound, 0, 50),
+    };
   } catch {
     return DEFAULT_CTX;
   }
@@ -113,16 +150,44 @@ function loadSavedSession(): PersistedSessionState {
   try {
     const raw = localStorage.getItem(SESSION_KEY);
     if (!raw) return DEFAULT_SESSION;
-    const parsed = JSON.parse(raw) as Partial<PersistedSessionState>;
+    const parsed: unknown = JSON.parse(raw);
+    if (!isPlainObject(parsed)) return DEFAULT_SESSION;
+
+    const teammateIds = Array.isArray(parsed.teammateIds)
+      ? [...new Set(parsed.teammateIds.filter((x): x is number => typeof x === 'number' && Number.isFinite(x) && x > 0))].slice(0, 3)
+      : [];
+
+    const trackedTargetsByHero: Record<string, string[]> = {};
+    if (isPlainObject(parsed.trackedTargetsByHero)) {
+      for (const [k, v] of Object.entries(parsed.trackedTargetsByHero)) {
+        if (Array.isArray(v)) {
+          trackedTargetsByHero[k] = asStringArray(v);
+        }
+      }
+    }
+
+    const rawShop = isPlainObject(parsed.shopState) ? parsed.shopState : {};
+    const ltoType =
+      typeof rawShop.ltoType === 'string' && VALID_LTO_TYPES.has(rawShop.ltoType as ShopSituationInput['ltoType'])
+        ? (rawShop.ltoType as ShopSituationInput['ltoType'])
+        : DEFAULT_SHOP_STATE.ltoType;
+
+    const shopState: ShopSessionState = {
+      ownedComponents: asStringArray(rawShop.ownedComponents),
+      offeredSlots: asStringArray(rawShop.offeredSlots).slice(0, 4),
+      discountedId: typeof rawShop.discountedId === 'string' && rawShop.discountedId ? rawShop.discountedId : null,
+      ltoType,
+      ltoItemId: typeof rawShop.ltoItemId === 'string' && rawShop.ltoItemId ? rawShop.ltoItemId : DEFAULT_SHOP_STATE.ltoItemId,
+      ltoCost: asFiniteInt(rawShop.ltoCost, DEFAULT_SHOP_STATE.ltoCost, 0, 20000),
+      scrollWorthBuying: typeof rawShop.scrollWorthBuying === 'boolean' ? rawShop.scrollWorthBuying : false,
+    };
+
     return {
-      teammateIds: Array.isArray(parsed.teammateIds) ? parsed.teammateIds.slice(0, 3) : [],
+      teammateIds,
       draftMode: parsed.draftMode === 'highRank' ? 'highRank' : 'all',
-      onlyFree: Boolean(parsed.onlyFree),
-      trackedTargetsByHero:
-        parsed.trackedTargetsByHero && typeof parsed.trackedTargetsByHero === 'object'
-          ? parsed.trackedTargetsByHero
-          : {},
-      shopState: { ...DEFAULT_SHOP_STATE, ...(parsed.shopState ?? {}) },
+      onlyFree: typeof parsed.onlyFree === 'boolean' ? parsed.onlyFree : false,
+      trackedTargetsByHero,
+      shopState,
     };
   } catch {
     return DEFAULT_SESSION;
@@ -234,12 +299,13 @@ export default function App() {
         setHelpOpen((prev) => !prev);
         return;
       }
+      if (helpOpen) return;
       const found = TABS.find((t) => t.shortcut === e.key);
       if (found) setTab(found.key);
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [setTab]);
+  }, [setTab, helpOpen]);
 
   const activeHero = useMemo(() => {
     if (!dataset) return null;
@@ -257,8 +323,8 @@ export default function App() {
     return getDefaultTargetsForHero(dataset, activeHero);
   }, [dataset, activeHero, session.trackedTargetsByHero]);
 
-  const updateContext = (patch: Partial<RunContext>) => {
-    setCtx((prev) => ({ ...prev, ...patch }));
+  const updateContext = (patch: Partial<RunContext> | ((prev: RunContext) => RunContext)) => {
+    setCtx((prev) => (typeof patch === 'function' ? patch(prev) : { ...prev, ...patch }));
   };
 
   const resetRunContext = () => {

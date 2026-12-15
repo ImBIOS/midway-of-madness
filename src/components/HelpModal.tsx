@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { BookOpen, Keyboard, Scale, Sparkles, X } from 'lucide-react';
 import type { MidwayDataset } from '../types/midway';
 
@@ -9,8 +9,13 @@ interface Props {
 }
 
 export function HelpModal({ open, dataset, onClose }: Props) {
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+
   useEffect(() => {
     if (!open) return;
+    const prevFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    closeBtnRef.current?.focus();
+
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === 'Escape') {
         e.preventDefault();
@@ -18,7 +23,10 @@ export function HelpModal({ open, dataset, onClose }: Props) {
       }
     }
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      prevFocus?.focus();
+    };
   }, [open, onClose]);
 
   if (!open) return null;
@@ -49,6 +57,7 @@ export function HelpModal({ open, dataset, onClose }: Props) {
             </h2>
           </div>
           <button
+            ref={closeBtnRef}
             type="button"
             onClick={onClose}
             aria-label="Close guide"

@@ -69,9 +69,12 @@ async function main() {
   assert(antiques.length >= 20, `expected >= 20 antiques, got ${antiques.length}`);
   for (const a of antiques) {
     assert(typeof a.description === 'string' && a.description.trim().length > 0, `antique ${a.name} has empty description`);
-    assert(!/\.\d{4,}/.test(a.description), `antique ${a.name} has unformatted float: ${a.description}`);
+  }
+  for (const it of data.items) {
+    assert(!/\.\d{4,}/.test(it.description), `item ${it.name} has unformatted float: ${it.description}`);
   }
   for (const s of data.souvenirs) {
+    assert(!/\.\d{4,}/.test(s.description), `souvenir ${s.name} has unformatted float: ${s.description}`);
     assert(!/[.!?]\s*·\s*/.test(s.description), `souvenir ${s.name} has double punctuation: ${s.description}`);
   }
   assert(data.shopConfig.upgradeWeightMultiplier > 1, 'missing shopConfig.upgradeWeightMultiplier');
