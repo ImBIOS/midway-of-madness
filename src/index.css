@@ -1,0 +1,76 @@
+@import "tailwindcss";
+
+:root {
+  --bg-obsidian: #0a080c;
+  --bg-velvet: #130f18;
+  --bg-panel: #191421;
+  --bg-panel-elevated: #221b2c;
+  --border-brass: rgba(226, 177, 84, 0.22);
+  --border-subtle: rgba(243, 236, 225, 0.09);
+  --accent-gold: #e2b154;
+  --accent-jade: #2dd4bf;
+  --accent-crimson: #f43f5e;
+  --accent-amber: #f59e0b;
+  --text-ivory: #f3ece1;
+  --text-muted: #a69bb0;
+}
+
+@layer base {
+  body {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    background-color: var(--bg-obsidian);
+    background-image:
+      radial-gradient(ellipse 75% 45% at 15% -5%, rgba(226, 177, 84, 0.11), transparent 60%),
+      radial-gradient(ellipse 65% 40% at 88% 0%, rgba(45, 212, 191, 0.08), transparent 55%),
+      radial-gradient(ellipse 50% 35% at 50% 100%, rgba(159, 18, 57, 0.09), transparent 65%);
+    background-attachment: fixed;
+    min-height: 100vh;
+    color: var(--text-ivory);
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: 'Fraunces', Georgia, serif;
+    letter-spacing: -0.015em;
+  }
+
+  .font-mono-num {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.carnival-panel {
+  background: linear-gradient(180deg, rgba(28, 22, 37, 0.92) 0%, rgba(19, 15, 24, 0.95) 100%);
+  border: 1px solid var(--border-subtle);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 246, 229, 0.05),
+    0 12px 32px rgba(0, 0, 0, 0.4);
+}
+
+.carnival-panel-gold {
+  background: linear-gradient(180deg, rgba(35, 27, 43, 0.95) 0%, rgba(20, 15, 25, 0.98) 100%);
+  border: 1px solid var(--border-brass);
+  box-shadow:
+    inset 0 1px 0 rgba(226, 177, 84, 0.18),
+    0 14px 36px rgba(0, 0, 0, 0.45);
+}
+
+.brass-divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(226, 177, 84, 0.35), transparent);
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #0d0a10;
+}
+::-webkit-scrollbar-thumb {
+  background: #30263a;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #473957;
+}

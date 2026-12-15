@@ -1,0 +1,32 @@
+{
+  "name": "midway-of-madness",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Data-driven Dota 2 Midway of Madness companion for hero picks, Valve-exact shop strategy, Event NPC offers, antiques, souvenirs, and augments. Updated daily.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "data:update": "node scripts/fetch-midway-data.mjs",
+    "data:verify": "node scripts/verify-data.mjs"
+  },
+  "dependencies": {
+    "lucide-react": "^0.469.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.0.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "tailwindcss": "^4.0.0",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.7",
+    "vitest": "^3.0.4"
+  }
+}
