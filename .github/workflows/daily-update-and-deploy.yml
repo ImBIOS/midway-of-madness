@@ -23,14 +23,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: '22'
-          cache: 'npm'
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
 
       - name: Install dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile
 
       - name: Refresh daily Valve and OpenDota data
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
@@ -38,8 +35,8 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           OPENDOTA_API_KEY: ${{ secrets.OPENDOTA_API_KEY }}
         run: |
-          npm run data:update
-          npm run data:verify
+          bun run data:update
+          bun run data:verify
 
       - name: Commit updated daily snapshot
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
@@ -55,11 +52,11 @@ jobs:
 
       - name: Verify data integrity and run engine tests
         run: |
-          npm run data:verify
-          npm test
+          bun run data:verify
+          bun run test
 
       - name: Build production bundle
-        run: npm run build
+        run: bun run build
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v6

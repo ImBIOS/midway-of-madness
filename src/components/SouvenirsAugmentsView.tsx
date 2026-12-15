@@ -8,6 +8,8 @@ import {
   getHeroSouvenirs,
   maxPointsForCogs,
 } from '../engine/buildAdvisor';
+import { cleanTooltipCopy, formatAugmentDescription, formatAugmentTitle } from '../utils/formatters';
+import { NumericInput } from './NumericInput';
 
 interface Props {
   dataset: MidwayDataset;
@@ -55,19 +57,43 @@ export function SouvenirsAugmentsView({ dataset, activeHero }: Props) {
 
   const filteredHeroAugments = useMemo(
     () =>
-      heroAugmentGroups.heroAugments.filter(
-        (a) => !q || a.name.toLowerCase().includes(q) || a.description.toLowerCase().includes(q)
-      ),
-    [heroAugmentGroups.heroAugments, q]
+      heroAugmentGroups.heroAugments.filter((a) => {
+        if (!q) return true;
+        const cleanTitle = formatAugmentTitle(a.name, activeHero.name).toLowerCase();
+        const cleanDesc = formatAugmentDescription(a.description, a.values, a.supportAbility, activeHero.name).toLowerCase();
+        return cleanTitle.includes(q) || cleanDesc.includes(q) || a.name.toLowerCase().includes(q);
+      }),
+    [heroAugmentGroups.heroAugments, activeHero.name, q]
+  );
+
+  const filteredSouvenirAugments = useMemo(
+    () =>
+      heroAugmentGroups.souvenirAugments.filter((a) => {
+        if (!q) return true;
+        const cleanTitle = formatAugmentTitle(a.name).toLowerCase();
+        const cleanDesc = formatAugmentDescription(a.description, a.values, a.supportAbility).toLowerCase();
+        return cleanTitle.includes(q) || cleanDesc.includes(q);
+      }),
+    [heroAugmentGroups.souvenirAugments, q]
   );
 
   const filteredGeneralAugments = useMemo(
     () =>
       heroAugmentGroups.generalAugments
-        .filter((a) => !q || a.name.toLowerCase().includes(q) || a.description.toLowerCase().includes(q))
+        .filter((a) => {
+          if (!q) return true;
+          const cleanTitle = formatAugmentTitle(a.name).toLowerCase();
+          const cleanDesc = formatAugmentDescription(a.description, a.values, a.supportAbility).toLowerCase();
+          return cleanTitle.includes(q) || cleanDesc.includes(q);
+        })
         .slice(0, 60),
     [heroAugmentGroups.generalAugments, q]
   );
+
+  const totalAugmentCount =
+    heroAugmentGroups.heroAugments.length +
+    heroAugmentGroups.souvenirAugments.length +
+    Math.min(heroAugmentGroups.generalAugments.length, 60);
 
   return (
     <div className="space-y-6">
@@ -86,7 +112,7 @@ export function SouvenirsAugmentsView({ dataset, activeHero }: Props) {
             {(
               [
                 ['souvenirs', `Souvenirs (${souvenirGroups.corePool.length + souvenirGroups.flexPool.length})`],
-                ['augments', `Augments (${heroAugmentGroups.heroAugments.length + heroAugmentGroups.souvenirAugments.length})`],
+                ['augments', `Augments (${totalAugmentCount})`],
                 ['perks', 'Strange Exchange'],
                 ['patches', 'Valve Patch Notes'],
               ] as const
@@ -161,7 +187,9 @@ export function SouvenirsAugmentsView({ dataset, activeHero }: Props) {
                               )}
                             </div>
                           </div>
-                          <p className="mt-1.5 text-xs leading-relaxed text-[#cfc6da]">{s.description}</p>
+                          <p className="mt-1.5 text-xs leading-relaxed text-[#cfc6da]">
+                            {cleanTooltipCopy(s.description)}
+                          </p>
                           {linkedAugs.length > 0 && (
                             <div className="mt-3 space-y-1 border-t border-white/10 pt-2.5">
                               <div className="font-mono-num text-[11px] uppercase tracking-wider text-[#e2b154]">
@@ -169,8 +197,12 @@ export function SouvenirsAugmentsView({ dataset, activeHero }: Props) {
                               </div>
                               {linkedAugs.map((aug) => (
                                 <div key={aug.id} className="rounded-lg bg-[#100c15] px-2.5 py-1.5 text-[11px]">
-                                  <span className="font-semibold text-[#f3ece1]">{aug.name}: </span>
-                                  <span className="text-[#b3a8bf]">{aug.description}</span>
+                                  <span className="font-semibold text-[#f3ece1]">
+                                    {formatAugmentTitle(aug.name)}:{' '}
+                                  </span>
+                                  <span className="text-[#b3a8bf]">
+                                    {formatAugmentDescription(aug.description, aug.values, aug.supportAbility)}
+                                  </span>
                                 </div>
                               ))}
                             </div>
@@ -186,7 +218,9 @@ export function SouvenirsAugmentsView({ dataset, activeHero }: Props) {
       )}
 
       {subtab === 'augments' && (
-        filteredHeroAugments.length === 0 && filteredGeneralAugments.length === 0 ? (
+        filteredHeroAugments.length === 0 &&
+        filteredSouvenirAugments.length === 0 &&
+        filteredGeneralAugments.length === 0 ? (
           <div className="carnival-panel flex flex-wrap items-center justify-between gap-3 rounded-2xl p-5 text-sm text-[#b3a8bf]">
             <span>No Augments match &quot;{search}&quot;.</span>
             <button
@@ -209,7 +243,9 @@ export function SouvenirsAugmentsView({ dataset, activeHero }: Props) {
                   {filteredHeroAugments.map((aug) => (
                     <div key={aug.id} className="carnival-panel rounded-xl p-3.5">
                       <div className="flex items-start justify-between gap-2">
-                        <div className="text-xs font-bold text-[#f3ece1]">{aug.name}</div>
+                        <div className="text-xs font-bold text-[#f3ece1]">
+                          {formatAugmentTitle(aug.name, activeHero.name)}
+                        </div>
                         {aug.isEldritchCapable && (
                           <span className="inline-flex shrink-0 items-center gap-1 rounded bg-[#f43f5e]/15 px-1.5 py-0.5 font-mono-num text-[11px] text-[#fda4af]">
                             <ShieldAlert className="h-3 w-3" /> Eldritch
@@ -217,7 +253,32 @@ export function SouvenirsAugmentsView({ dataset, activeHero }: Props) {
                         )}
                       </div>
                       <p className="mt-1 text-[11px] leading-relaxed text-[#cfc6da]">
-                        {aug.description || Object.entries(aug.values).map(([k, v]) => `${k}: ${v}`).join(' · ')}
+                        {formatAugmentDescription(aug.description, aug.values, aug.supportAbility, activeHero.name)}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {filteredSouvenirAugments.length > 0 && (
+              <div className="space-y-3">
+                <h3 className="text-lg font-bold text-[#f5ce7a]">
+                  {activeHero.name} Souvenir Augments ({filteredSouvenirAugments.length})
+                </h3>
+                <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+                  {filteredSouvenirAugments.map((aug) => (
+                    <div key={aug.id} className="carnival-panel rounded-xl p-3.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="text-xs font-bold text-[#f3ece1]">{formatAugmentTitle(aug.name)}</div>
+                        {aug.isEldritchCapable && (
+                          <span className="inline-flex shrink-0 items-center gap-1 rounded bg-[#f43f5e]/15 px-1.5 py-0.5 font-mono-num text-[11px] text-[#fda4af]">
+                            <ShieldAlert className="h-3 w-3" /> Eldritch
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-1 text-[11px] leading-relaxed text-[#cfc6da]">
+                        {formatAugmentDescription(aug.description, aug.values, aug.supportAbility)}
                       </p>
                     </div>
                   ))}
@@ -233,9 +294,9 @@ export function SouvenirsAugmentsView({ dataset, activeHero }: Props) {
                 <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
                   {filteredGeneralAugments.map((aug) => (
                     <div key={aug.id} className="carnival-panel rounded-xl p-3">
-                      <div className="text-xs font-semibold text-[#f3ece1]">{aug.name}</div>
+                      <div className="text-xs font-semibold text-[#f3ece1]">{formatAugmentTitle(aug.name)}</div>
                       <p className="mt-1 text-[11px] text-[#b3a8bf]">
-                        {aug.description || Object.entries(aug.values).map(([k, v]) => `${k}: ${v}`).join(' · ')}
+                        {formatAugmentDescription(aug.description, aug.values, aug.supportAbility)}
                       </p>
                     </div>
                   ))}
@@ -262,14 +323,13 @@ export function SouvenirsAugmentsView({ dataset, activeHero }: Props) {
               <div className="flex items-center gap-3">
                 <label className="flex min-h-[42px] items-center gap-2 rounded-xl border border-[#e2b154]/40 bg-[#100c15] px-3 py-2 text-xs">
                   <span className="text-[#b3a8bf]">Your Cogs</span>
-                  <input
-                    type="number"
-                    aria-label="Your Cogs balance"
+                  <NumericInput
+                    ariaLabel="Your Cogs balance"
                     min={0}
                     max={20000}
                     step={50}
                     value={cogsInput}
-                    onChange={(e) => setCogsInput(Math.max(0, Number(e.target.value) || 0))}
+                    onChange={setCogsInput}
                     className="w-20 rounded bg-transparent font-mono-num text-sm font-bold text-[#e2b154]"
                   />
                 </label>
@@ -330,7 +390,7 @@ export function SouvenirsAugmentsView({ dataset, activeHero }: Props) {
                       {b.category}
                     </span>
                   </div>
-                  <p className="mt-1 text-[11px] text-[#b3a8bf]">{b.description}</p>
+                  <p className="mt-1 text-[11px] text-[#b3a8bf]">{cleanTooltipCopy(b.description)}</p>
                 </div>
               ))}
             </div>

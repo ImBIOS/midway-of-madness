@@ -67,6 +67,13 @@ async function main() {
 
   const antiques = data.items.filter((i) => i.isAntique);
   assert(antiques.length >= 20, `expected >= 20 antiques, got ${antiques.length}`);
+  for (const a of antiques) {
+    assert(typeof a.description === 'string' && a.description.trim().length > 0, `antique ${a.name} has empty description`);
+    assert(!/\.\d{4,}/.test(a.description), `antique ${a.name} has unformatted float: ${a.description}`);
+  }
+  for (const s of data.souvenirs) {
+    assert(!/[.!?]\s*·\s*/.test(s.description), `souvenir ${s.name} has double punctuation: ${s.description}`);
+  }
   assert(data.shopConfig.upgradeWeightMultiplier > 1, 'missing shopConfig.upgradeWeightMultiplier');
   assert(data.shopConfig.skippedAffordableWeightMultiplier > 0 && data.shopConfig.skippedAffordableWeightMultiplier < 1, 'invalid skippedAffordableWeightMultiplier');
   assert(Array.isArray(data.rounds) && data.rounds.length >= 15, `expected 15 rounds, got ${data.rounds?.length}`);

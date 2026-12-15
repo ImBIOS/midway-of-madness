@@ -18,6 +18,13 @@ import {
   getHeroSouvenirs,
   maxPointsForCogs,
 } from '../buildAdvisor';
+import {
+  cleanTooltipCopy,
+  formatAugmentDescription,
+  formatAugmentTitle,
+  formatItemStatSummary,
+  formatTierValues,
+} from '../../utils/formatters';
 
 const DATA_PATH = path.resolve(process.cwd(), 'public', 'data', 'midway-data.json');
 const dataset: MidwayDataset = JSON.parse(fs.readFileSync(DATA_PATH, 'utf8'));
@@ -218,5 +225,29 @@ describe('Build, Souvenir, Antique & Strange Exchange Advisor', () => {
     expect(cogsForPerkPoints(25)).toBe(1100);
     expect(maxPointsForCogs(150)).toBe(6);
     expect(maxPointsForCogs(1100)).toBe(25);
+  });
+
+  it('cleans noisy floats, double punctuation, antique stats, and internal Valve augment labels', () => {
+    expect(cleanTooltipCopy('Strength: +5.000000 HP Regen. · Agility: +8.000000 Armor.')).toBe(
+      'Strength: +5 HP Regen. Agility: +8 Armor.'
+    );
+    expect(formatItemStatSummary({ bonus_damage: '45', attack_lifesteal: '20', manacost_reduction: '0' })).toBe(
+      '+45 Damage · +20% Lifesteal'
+    );
+    expect(
+      formatAugmentTitle(
+        'Legion Commander Overwhelming Odds Dc AbilityCooldown AbilityManaCost',
+        'Legion Commander'
+      )
+    ).toBe('Overwhelming Odds Cooldown Mana Cost');
+    expect(formatTierValues('0 0 8 10')).toBe('8 / 10 (T3+)');
+    expect(
+      formatAugmentDescription(
+        'Legion Commander Overwhelming Odds Dc — AbilityCooldown: 8 / 12 / 16 / 20 · AbilityManaCost: 4 / 6 / 8 / 10',
+        { AbilityCooldown: '8 12 16 20', AbilityManaCost: '4 6 8 10' },
+        'legion_commander_overwhelming_odds_dc',
+        'Legion Commander'
+      )
+    ).toBe('Overwhelming Odds: Cooldown: 8 / 12 / 16 / 20 · Mana Cost: 4 / 6 / 8 / 10');
   });
 });

@@ -7201,7 +7201,7 @@
     {
       "id": "item_dark_carnival_relic_admirals_cutlass",
       "name": "Admiral's Cutlass",
-      "description": "Your next attack deals 35 + 150% of your Strength as bonus damage and has 150% cleave damage in a 775 long and 550 wide area. · Cooldown: 10.0s",
+      "description": "Your next attack deals 35 + 150% of your Strength as bonus damage and has 150% cleave damage in a 775 long and 550 wide area. Cooldown: 10.0s",
       "heroInternalName": "npc_dota_hero_kunkka",
       "restriction": "Melee",
       "activatable": false,
@@ -7230,7 +7230,7 @@
     {
       "id": "item_dark_carnival_relic_aether_echoes",
       "name": "Aether Echoes",
-      "description": "Astral Step can be learned at level 1. · Whenever Void Spirit teleports, including Astral Step and Dissimilate, he leaves an Aether Remnant at the start and end of the teleport, each one facing the other. These remnants last 4 seconds and have 70% of Aether Remnant's damage and pull duration. Requires Aether Remnant to be learned.",
+      "description": "Astral Step can be learned at level 1. Whenever Void Spirit teleports, including Astral Step and Dissimilate, he leaves an Aether Remnant at the start and end of the teleport, each one facing the other. These remnants last 4 seconds and have 70% of Aether Remnant's damage and pull duration. Requires Aether Remnant to be learned.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -7285,7 +7285,7 @@
     {
       "id": "item_dark_carnival_relic_arctic_coat",
       "name": "Arctic Coat",
-      "description": "Freezing Field can be learned at level 1 and gains +1 max level. · Freezing Field becomes point targeted with 800 cast range. While it is active, Crystal Maiden stays in place and right-clicking moves the field toward that point at 400 speed.",
+      "description": "Freezing Field can be learned at level 1 and gains +1 max level. Freezing Field becomes point targeted with 800 cast range. While it is active, Crystal Maiden stays in place and right-clicking moves the field toward that point at 400 speed.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -7302,7 +7302,7 @@
     {
       "id": "item_dark_carnival_relic_attunement_core",
       "name": "Attunement Core",
-      "description": "Tempest Double can be learned at level 1 and gains +1 max level. · Tempest Double no longer has any penalties and lasts 6s longer.",
+      "description": "Tempest Double can be learned at level 1 and gains +1 max level. Tempest Double no longer has any penalties and lasts 6s longer.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -7318,7 +7318,7 @@
     {
       "id": "item_dark_carnival_relic_autocannon",
       "name": "Autocannon",
-      "description": "Mortimer Kisses can be learned at level 1 and gains +1 max level. · While Mortimer Kisses is active, Snapfire blasts the closest enemy within 450 range with Scatterblast every 1.0s.",
+      "description": "Mortimer Kisses can be learned at level 1 and gains +1 max level. While Mortimer Kisses is active, Snapfire blasts the closest enemy within 450 range with Scatterblast every 1.0s.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -7335,7 +7335,7 @@
     {
       "id": "item_dark_carnival_relic_aviators_radio",
       "name": "Aviator's Radio",
-      "description": "Call Down can be learned at level 1. · When Homing Missile hits its target, it calls in a single Call Down strike at the target's location with 60% of its damage and slow duration.",
+      "description": "Call Down can be learned at level 1. When Homing Missile hits its target, it calls in a single Call Down strike at the target's location with 60% of its damage and slow duration.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -7462,7 +7462,7 @@
     {
       "id": "item_dark_carnival_relic_barbed_plate",
       "name": "Barbed Plate",
-      "description": "Chakram can be learned at level 1. · For every 10 active Reactive Armor stacks, a miniature chakram orbits Timbersaw, dealing 50% of Chakram's pass damage as pure damage to enemies it passes through. Each chakram can hit the same enemy once every 0.5 seconds.",
+      "description": "Chakram can be learned at level 1. For every 10 active Reactive Armor stacks, a miniature chakram orbits Timbersaw, dealing 50% of Chakram's pass damage as pure damage to enemies it passes through. Each chakram can hit the same enemy once every 0.5 seconds.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -7539,7 +7539,7 @@
     {
       "id": "item_dark_carnival_relic_bladed_fletchettes",
       "name": "Bladed Fletchettes",
-      "description": "Windrun is now a global aura that affects all allied heroes. · Whenever Windranger or an ally with Windrun evades an attack, she fires an arrow back at the attacker that deals 70% attack damage and applies attack modifiers.",
+      "description": "Windrun is now a global aura that affects all allied heroes. Whenever Windranger or an ally with Windrun evades an attack, she fires an arrow back at the attacker that deals 70% attack damage and applies attack modifiers.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -7573,7 +7573,7 @@
     {
       "id": "item_dark_carnival_relic_bloated_bilesac",
       "name": "Bloated Bilesac",
-      "description": "Cosmic Horrors explode when they die, dealing 100% of Cosmic Horrors' Impact Damage and Madness to all enemies within its Impact Radius. Enemies hit are slowed by 100% for 0.2s. · Lesser horrors explode for 50% of the damage, Madness, and slow duration.",
+      "description": "Cosmic Horrors explode when they die, dealing 100% of Cosmic Horrors' Impact Damage and Madness to all enemies within its Impact Radius. Enemies hit are slowed by 100% for 0.2s. Lesser horrors explode for 50% of the damage, Madness, and slow duration.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -7629,7 +7629,7 @@
     {
       "id": "item_dark_carnival_relic_bombastic_ordnance",
       "name": "Bombastic Ordnance",
-      "description": "Proximity Mines can be learned at level 1 and gains +1 max level. · When Techies steps within 50 units of one of his Proximity Mines, it detonates instantly, launching him 450 units forward. The explosion's area is 100% of normal, and enemies caught in it are knocked 350 units away from the mine.",
+      "description": "Proximity Mines can be learned at level 1 and gains +1 max level. When Techies steps within 50 units of one of his Proximity Mines, it detonates instantly, launching him 450 units forward. The explosion's area is 100% of normal, and enemies caught in it are knocked 350 units away from the mine.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -7693,7 +7693,7 @@
     {
       "id": "item_dark_carnival_relic_sun_beam",
       "name": "Bright Feather",
-      "description": "Casting a unit-targeted ability unleashes a 1000 unit beam in the direction you face, dealing 60 + 100% of your Strength as magical damage per second to enemies and healing allies for 30 + 50% of your Strength as health per second. · The beam lasts 3s and has a cooldown of 7s.",
+      "description": "Casting a unit-targeted ability unleashes a 1000 unit beam in the direction you face, dealing 60 + 100% of your Strength as magical damage per second to enemies and healing allies for 30 + 50% of your Strength as health per second. The beam lasts 3s and has a cooldown of 7s.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -7799,7 +7799,7 @@
     {
       "id": "item_dark_carnival_relic_captains_wheel",
       "name": "Captain's Wheel",
-      "description": "Ghostship can be learned at level 1 and gains +1 max level. · When Ghostship crashes, Torrents erupt at random points within 300 range of the crash site every 0.25 seconds for 3 seconds.",
+      "description": "Ghostship can be learned at level 1 and gains +1 max level. When Ghostship crashes, Torrents erupt at random points within 300 range of the crash site every 0.25 seconds for 3 seconds.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -7976,7 +7976,7 @@
     {
       "id": "item_dark_carnival_relic_commanders_warhorn",
       "name": "Commander's Warhorn",
-      "description": "Gladiators, Unite! can be learned at level 1 and gains +1 max level. · Gladiators Unite summons 3 invulnerable Stonehall Troopers that fight enemies inside its arena for its duration. Each Trooper's base attack damage is 20 plus 3x Gladiators Unite's max permanent damage per cast for Legion Commander, plus all the permanent bonus damage Legion Commander has earned from Gladiators Unite. Kills by Troopers grant Gladiators Unite's rewards to all allies in the arena.",
+      "description": "Gladiators, Unite! can be learned at level 1 and gains +1 max level. Gladiators Unite summons 3 invulnerable Stonehall Troopers that fight enemies inside its arena for its duration. Each Trooper's base attack damage is 20 plus 3x Gladiators Unite's max permanent damage per cast for Legion Commander, plus all the permanent bonus damage Legion Commander has earned from Gladiators Unite. Kills by Troopers grant Gladiators Unite's rewards to all allies in the arena.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -8082,7 +8082,7 @@
     {
       "id": "item_dark_carnival_relic_dimensional_blade",
       "name": "Dimensional Blade",
-      "description": "Astral Step can be learned at level 1 and gains +1 max level. · After casting Astral Step, Void Spirit's next 3 attacks cleave 700 units ahead of him. Every enemy caught in the cleave is struck and marked by Astral Step.",
+      "description": "Astral Step can be learned at level 1 and gains +1 max level. After casting Astral Step, Void Spirit's next 3 attacks cleave 700 units ahead of him. Every enemy caught in the cleave is struck and marked by Astral Step.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -8118,7 +8118,7 @@
     {
       "id": "item_dark_carnival_relic_double_bubble",
       "name": "Double Bubble",
-      "description": "Magnetic Field has 2 charges. Magnetic Field Attack Speed Bonus stacks with itself, and each Magnetic Field also grants stacking +50 Attack Damage and +50 Attack Range. · Melee units receive 25% of the Attack Range Bonus.",
+      "description": "Magnetic Field has 2 charges. Magnetic Field Attack Speed Bonus stacks with itself, and each Magnetic Field also grants stacking +50 Attack Damage and +50 Attack Range. Melee units receive 25% of the Attack Range Bonus.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -8137,7 +8137,7 @@
     {
       "id": "item_dark_carnival_relic_dragon_shells",
       "name": "Dragon Shells",
-      "description": "Mortimer Kisses can be learned at level 1. · Scatterblast gains 2 charges. Enemies hit by Scatterblast are knocked back 300 units and burned by Mortimer Kisses' magma for the duration of its pools.",
+      "description": "Mortimer Kisses can be learned at level 1. Scatterblast gains 2 charges. Enemies hit by Scatterblast are knocked back 300 units and burned by Mortimer Kisses' magma for the duration of its pools.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -8157,7 +8157,7 @@
     {
       "id": "item_dark_carnival_relic_dancing_dragon",
       "name": "Dragon Wings",
-      "description": "Dragon Slave gains 100 cast range. Every 250 units Dragon Slave travels, it calls down a Light Strike Array with 50% radius and damage. · While Dragon Slave is on alt-cast, Lina rides it to the target location, invulnerable and out of the world until she arrives.",
+      "description": "Dragon Slave gains 100 cast range. Every 250 units Dragon Slave travels, it calls down a Light Strike Array with 50% radius and damage. While Dragon Slave is on alt-cast, Lina rides it to the target location, invulnerable and out of the world until she arrives.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -8191,7 +8191,7 @@
     {
       "id": "item_dark_carnival_relic_engorgers_orb",
       "name": "Engorger's Orb",
-      "description": "The Howling Mass can be learned at level 1 and gains +1 max level. · While The Howling Mass is active, each enemy Bex kills within 600 units grants +1 AoE bonus for the rest of The Howling Mass and extends its duration by 1s for captains or 0.1s for other units. Bonus duration is capped at 200% of the base duration.",
+      "description": "The Howling Mass can be learned at level 1 and gains +1 max level. While The Howling Mass is active, each enemy Bex kills within 600 units grants +1 AoE bonus for the rest of The Howling Mass and extends its duration by 1s for captains or 0.1s for other units. Bonus duration is capped at 200% of the base duration.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -8227,7 +8227,7 @@
     {
       "id": "item_dark_carnival_relic_proximity_mine",
       "name": "Explosive Boots",
-      "description": "Plant a Proximity Mine every 1000 units you walk. Mines arm after 1s and explode when an enemy comes within 175 units, dealing 200 magical damage to enemies within 300 units. · Enemies hit receive a stacking 10% magic resistance reduction debuff for 5s.",
+      "description": "Plant a Proximity Mine every 1000 units you walk. Mines arm after 1s and explode when an enemy comes within 175 units, dealing 200 magical damage to enemies within 300 units. Enemies hit receive a stacking 10% magic resistance reduction debuff for 5s.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -8254,7 +8254,7 @@
     {
       "id": "item_dark_carnival_relic_false_prophets_manuscripts",
       "name": "False Prophet's Manuscripts",
-      "description": "False Promise can be learned at level 1. · After False Promise ends on a hero or whenever an allied hero dies and is revived, they gain 15% movement speed and 20% damage amplification for the rest of the stage, stacking. Oracle receives 1.5x the bonuses.",
+      "description": "False Promise can be learned at level 1. After False Promise ends on a hero or whenever an allied hero dies and is revived, they gain 15% movement speed and 20% damage amplification for the rest of the stage, stacking. Oracle receives 1.5x the bonuses.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -8306,7 +8306,7 @@
     {
       "id": "item_dark_carnival_relic_kraken_shell",
       "name": "Fishing Pole",
-      "description": "Blocks 20 physical damage from each attack. Every 600 damage you take applies a strong dispel to you. · Killing a Captain, or a Captain dying with one of your debuffs on it, drops a fish. Eating a fish permanently grants 5 attack range and 2 damage block.",
+      "description": "Blocks 20 physical damage from each attack. Every 600 damage you take applies a strong dispel to you. Killing a Captain, or a Captain dying with one of your debuffs on it, drops a fish. Eating a fish permanently grants 5 attack range and 2 damage block.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -8413,7 +8413,7 @@
     {
       "id": "item_dark_carnival_relic_froglings",
       "name": "Frogling Bell",
-      "description": "Casting a spell or applying a buff to an ally summons a Frogling for 10s that plays a song every 2s. Each new Frogling plays the next song in turn: · Bullbelly Blitz: deals 30 magical damage to nearby enemies and gives allied heroes 25% of attack damage as bonus magical damage and 8% spell amplification. · Hotfeet Hustle: gives allies 12% movement speed and 75% slow resistance. · Island Elixir: heals allied heroes for 40.",
+      "description": "Casting a spell or applying a buff to an ally summons a Frogling for 10s that plays a song every 2s. Each new Frogling plays the next song in turn: · Bullbelly Blitz: deals 30 magical damage to nearby enemies and gives allied heroes 25% of attack damage as bonus magical damage and 8% spell amplification. Hotfeet Hustle: gives allies 12% movement speed and 75% slow resistance. Island Elixir: heals allied heroes for 40.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -8496,7 +8496,7 @@
     {
       "id": "item_dark_carnival_relic_tether",
       "name": "Fundamental Threads",
-      "description": "Automatically tether to the nearest 1 allied heroes within 600 units, granting 8% bonus movement speed to both. When you restore health or mana, the tethered unit gains a 40% of that amount. · The tether breaks when the allied unit moves over 1000 distance away.",
+      "description": "Automatically tether to the nearest 1 allied heroes within 600 units, granting 8% bonus movement speed to both. When you restore health or mana, the tethered unit gains a 40% of that amount. The tether breaks when the allied unit moves over 1000 distance away.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -8566,7 +8566,7 @@
     {
       "id": "item_dark_carnival_relic_gleaming_hammer",
       "name": "Gleaming Hammer",
-      "description": "Solar Guardian can be learned at level 1. · Celestial Hammer stays on the ground for 10 seconds, or until Dawnbreaker recalls it with Converge. While grounded, it radiates a Solar Guardian aura with 50% of Solar Guardian's radius, pulsing for 40% of Solar Guardian's damage and healing. Starbreaker can be casted while the hammer is on the ground.",
+      "description": "Solar Guardian can be learned at level 1. Celestial Hammer stays on the ground for 10 seconds, or until Dawnbreaker recalls it with Converge. While grounded, it radiates a Solar Guardian aura with 50% of Solar Guardian's radius, pulsing for 40% of Solar Guardian's damage and healing. Starbreaker can be casted while the hammer is on the ground.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -8601,7 +8601,7 @@
     {
       "id": "item_dark_carnival_relic_curiosity",
       "name": "Grand Magus Staff",
-      "description": "Whenever you or an allied unit within 800 units casts an ability, gain 1 Curiosity for 10s. Killing a captain with an ability grants 1 permanent Curiosity. · Each Curiosity grants 1 base attack damage, 0.5% buff and debuff duration, and 2 AoE bonus.",
+      "description": "Whenever you or an allied unit within 800 units casts an ability, gain 1 Curiosity for 10s. Killing a captain with an ability grants 1 permanent Curiosity. Each Curiosity grants 1 base attack damage, 0.5% buff and debuff duration, and 2 AoE bonus.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -8663,7 +8663,7 @@
     {
       "id": "item_dark_carnival_relic_heavy_dice",
       "name": "Heavy Dice",
-      "description": "Greater Bash heals Spirit Breaker for 50% of the damage it deals. · When Greater Bash ends, it has a chance to bash the same unit again equal to 60% of Greater Bash's chance to bash. This can chain indefinitely.",
+      "description": "Greater Bash heals Spirit Breaker for 50% of the damage it deals. When Greater Bash ends, it has a chance to bash the same unit again equal to 60% of Greater Bash's chance to bash. This can chain indefinitely.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -8698,7 +8698,7 @@
     {
       "id": "item_dark_carnival_relic_hypnotic_salts",
       "name": "Hypnotic Salts",
-      "description": "Battle Trance can be learned at level 1 and gains +1 max level. · When Troll Warlord kills an enemy during Battle Trance, its duration is extended by 0.1 seconds, or 2 seconds for captains and bosses. Bonus duration is capped at 200% of the base duration.",
+      "description": "Battle Trance can be learned at level 1 and gains +1 max level. When Troll Warlord kills an enemy during Battle Trance, its duration is extended by 0.1 seconds, or 2 seconds for captains and bosses. Bonus duration is capped at 200% of the base duration.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -8773,7 +8773,7 @@
     {
       "id": "item_dark_carnival_relic_deploy_turrets",
       "name": "Keen Beacon",
-      "description": "Every 3 spells you cast drops 2 turrets around you. The drop deals 50 magical damage to enemies within 250 units and knocks them back. · Each turret fires a missile every 1s for 9s. Missiles deal 40 + 50% of your Intelligence as magical damage and 50% of that to enemies within 200 units.",
+      "description": "Every 3 spells you cast drops 2 turrets around you. The drop deals 50 magical damage to enemies within 250 units and knocks them back. Each turret fires a missile every 1s for 9s. Missiles deal 40 + 50% of your Intelligence as magical damage and 50% of that to enemies within 200 units.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -8831,7 +8831,7 @@
     {
       "id": "item_dark_carnival_relic_kraws_old_faithful",
       "name": "Kraw's Old Faithful",
-      "description": "Raptor Dance can be learned at level 1. · Grappling Claw's attack has 100% lifesteal. · Casting Grappling Claw leaves an image behind at your starting position, every 250 distance you are pulled, and where you land. After 1.0 second, each image performs a Raptor Dance strike with 25% of its radius and 100% of its damage.",
+      "description": "Raptor Dance can be learned at level 1. Grappling Claw's attack has 100% lifesteal. Casting Grappling Claw leaves an image behind at your starting position, every 250 distance you are pulled, and where you land. After 1.0 second, each image performs a Raptor Dance strike with 25% of its radius and 100% of its damage.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -8936,7 +8936,7 @@
     {
       "id": "item_dark_carnival_relic_medic_spring",
       "name": "Medic Spring",
-      "description": "Blast Off! gains 400 cast range. · While casting Blast Off!, right-click allied heroes within 300 range to load them in, or have allies right-click Techies to climb aboard. Use Launch to end the windup early. Loaded allies are carried along with him. When he lands, Techies, the allies he carried, and allies in the explosion are healed for 50% of Blast Off!'s damage.",
+      "description": "Blast Off! gains 400 cast range. While casting Blast Off!, right-click allied heroes within 300 range to load them in, or have allies right-click Techies to climb aboard. Use Launch to end the windup early. Loaded allies are carried along with him. When he lands, Techies, the allies he carried, and allies in the explosion are healed for 50% of Blast Off!'s damage.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -9108,7 +9108,7 @@
     {
       "id": "item_dark_carnival_relic_nothl_sigil",
       "name": "Nothl Sigil",
-      "description": "Nothl Projection can be learned at level 1 and gains +1 max level. · Dazzle's soul gains +50 attack speed and its attacks heal the body for 20% of the damage dealt.",
+      "description": "Nothl Projection can be learned at level 1 and gains +1 max level. Dazzle's soul gains +50 attack speed and its attacks heal the body for 20% of the damage dealt.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -9189,7 +9189,7 @@
     {
       "id": "item_dark_carnival_relic_oyo_malt_draught",
       "name": "Oyo Malt Draught",
-      "description": "Gain 20% Status Resistance. · Alternate between a 25% movespeed bonus or 10% movespeed slow every 1s. When below 25% health gain 2% Max HP Regen.",
+      "description": "Gain 20% Status Resistance. Alternate between a 25% movespeed bonus or 10% movespeed slow every 1s. When below 25% health gain 2% Max HP Regen.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -9230,7 +9230,7 @@
     {
       "id": "item_dark_carnival_relic_supernova",
       "name": "Phoenix Ash",
-      "description": "Upon dying, turn into a burning sun that burns nearby enemies for 40 + 100% of your Strength as magical damage per second. After 6 seconds the sun explodes, stunning nearby enemies for 1.5 seconds and reviving you with full health and mana and refreshed abilities. The sun has 8 pip health. · Can only trigger once per stage.",
+      "description": "Upon dying, turn into a burning sun that burns nearby enemies for 40 + 100% of your Strength as magical damage per second. After 6 seconds the sun explodes, stunning nearby enemies for 1.5 seconds and reviving you with full health and mana and refreshed abilities. The sun has 8 pip health. Can only trigger once per stage.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -9252,7 +9252,7 @@
     {
       "id": "item_dark_carnival_relic_planeshifting_gauntlets",
       "name": "Planeshifting Gauntlets",
-      "description": "Nether Strike can be learned at level 1 and gains +1 max level. · After casting Nether Strike, Spirit Breaker becomes ethereal for 6s and gains 75 attack speed, 75 movement speed, and 25% enhanced chance for random effects to occur. He can still attack while ethereal.",
+      "description": "Nether Strike can be learned at level 1 and gains +1 max level. After casting Nether Strike, Spirit Breaker becomes ethereal for 6s and gains 75 attack speed, 75 movement speed, and 25% enhanced chance for random effects to occur. He can still attack while ethereal.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -9272,7 +9272,7 @@
     {
       "id": "item_dark_carnival_relic_pocket_mirror",
       "name": "Pocket Mirror",
-      "description": "Wall of Replica can be learned at level 1 and gains +1 max level. · Whenever you cast a spell, create a Wall of Replica illusion of yourself that lasts 12s. These illusions take 2x as much damage as Wall of Replica illusions.",
+      "description": "Wall of Replica can be learned at level 1 and gains +1 max level. Whenever you cast a spell, create a Wall of Replica illusion of yourself that lasts 12s. These illusions take 2x as much damage as Wall of Replica illusions.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -9324,7 +9324,7 @@
     {
       "id": "item_dark_carnival_relic_pulsar_explosion",
       "name": "Pulsar Explosion",
-      "description": "Solar Guardian can be learned at level 1 and gains +1 max level. · When Dawnbreaker lands with Solar Guardian, 8 Celestial Hammers fire in all directions. Each hammer stays on the ground for 1 second, then returns to Dawnbreaker, leaving a burning trail. Landing also doubles Break of Dawn's max stacks, fills them, and holds them for 8 seconds.",
+      "description": "Solar Guardian can be learned at level 1 and gains +1 max level. When Dawnbreaker lands with Solar Guardian, 8 Celestial Hammers fire in all directions. Each hammer stays on the ground for 1 second, then returns to Dawnbreaker, leaving a burning trail. Landing also doubles Break of Dawn's max stacks, fills them, and holds them for 8 seconds.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -9421,7 +9421,7 @@
     {
       "id": "item_dark_carnival_relic_rampage_paws",
       "name": "Rampage Paws",
-      "description": "Enrage can be learned at level 1 and gains +1 max level. · When Enrage is cast, Ursa releases an Earthshock at his position, and again every 1.0s while it is active. It uses Earthshock's current damage, slow and radius, and costs no mana.",
+      "description": "Enrage can be learned at level 1 and gains +1 max level. When Enrage is cast, Ursa releases an Earthshock at his position, and again every 1.0s while it is active. It uses Earthshock's current damage, slow and radius, and costs no mana.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -9527,7 +9527,7 @@
     {
       "id": "item_dark_carnival_relic_rift_aid_kit",
       "name": "Rift Aid Kit",
-      "description": "Increases Dissimilate's phase duration to 1.5 seconds. · Void Spirit can load allied units into Dissimilate who are within 350 units. Additionally opens a portal next to every allied hero not nearby. Loaded allies travel with him to the exit portal and upon exiting, all receive a heal for 50% of Dissimilate's damage.",
+      "description": "Increases Dissimilate's phase duration to 1.5 seconds. Void Spirit can load allied units into Dissimilate who are within 350 units. Additionally opens a portal next to every allied hero not nearby. Loaded allies travel with him to the exit portal and upon exiting, all receive a heal for 50% of Dissimilate's damage.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -9546,7 +9546,7 @@
     {
       "id": "item_dark_carnival_relic_bristleback",
       "name": "Rigwarl's Backplate",
-      "description": "Take 10% less damage from the sides and 25% less damage from behind. · Every 3s, and every 200 damage taken from behind, releases a Quill Spray that deals 40 physical damage to enemies within 650 units. Each hit adds 15 damage to later Quill Sprays on that enemy for 14s, up to 400.",
+      "description": "Take 10% less damage from the sides and 25% less damage from behind. Every 3s, and every 200 damage taken from behind, releases a Quill Spray that deals 40 physical damage to enemies within 650 units. Each hit adds 15 damage to later Quill Sprays on that enemy for 14s, up to 400.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -9573,7 +9573,7 @@
     {
       "id": "item_dark_carnival_relic_whirling_death",
       "name": "Rizzrak's Saw",
-      "description": "Casting an ability whirls extremely sharp edges around you, dealing 100 + 10 times your armor as pure damage to enemies within 325 units and cutting down trees, with 16 bonus damage per tree. · Being attacked grants a Reactive Armor stack for 10s, up to 10 stacks. Each stack grants 1 armor and 0.5 health regeneration.",
+      "description": "Casting an ability whirls extremely sharp edges around you, dealing 100 + 10 times your armor as pure damage to enemies within 325 units and cutting down trees, with 16 bonus damage per tree. Being attacked grants a Reactive Armor stack for 10s, up to 10 stacks. Each stack grants 1 armor and 0.5 health regeneration.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -9598,7 +9598,7 @@
     {
       "id": "item_dark_carnival_relic_rocket_rig",
       "name": "Rocket Rig",
-      "description": "Rocket Barrage lasts 1 second(s) longer. · Rocket Barrage becomes ally or ground targeted with 650 cast range. Targeting an ally makes them fire the barrage. Targeting the ground deploys a turret that fires the barrage and is invulnerable to enemies.",
+      "description": "Rocket Barrage lasts 1 second(s) longer. Rocket Barrage becomes ally or ground targeted with 650 cast range. Targeting an ally makes them fire the barrage. Targeting the ground deploys a turret that fires the barrage and is invulnerable to enemies.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -9689,7 +9689,7 @@
     {
       "id": "item_dark_carnival_relic_sawed_off_barrel",
       "name": "Sawed-off Barrel",
-      "description": "Headshot can be cast to fire Sniper's attack at every enemy in a 600 range cone in front of him. Each enemy hit takes a guaranteed Headshot with 2x damage, 10x slow, and 50% of that multiplier as knockback. · Cooldown: 8s. Mana cost: 40.",
+      "description": "Headshot can be cast to fire Sniper's attack at every enemy in a 600 range cone in front of him. Each enemy hit takes a guaranteed Headshot with 2x damage, 10x slow, and 50% of that multiplier as knockback. Cooldown: 8s. Mana cost: 40.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -9713,7 +9713,7 @@
     {
       "id": "item_dark_carnival_relic_scattering_prism",
       "name": "Scattering Prism",
-      "description": "Focus Fire can be self-cast to cast Whirlwind, firing at random enemies within her attack range + 150 instead of a single target. Whirlwind fires a fixed number of attacks per second, can only hit the same enemy every 4 shots, and prioritizes Heroes. · Whirlwind lasts 75% as long as Focus Fire.",
+      "description": "Focus Fire can be self-cast to cast Whirlwind, firing at random enemies within her attack range + 150 instead of a single target. Whirlwind fires a fixed number of attacks per second, can only hit the same enemy every 4 shots, and prioritizes Heroes. Whirlwind lasts 75% as long as Focus Fire.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -9767,7 +9767,7 @@
     {
       "id": "item_dark_carnival_relic_serpent_locket",
       "name": "Serpent Locket",
-      "description": "Attacks by allies under the effect of Snakekiss instantly deal 40% of the target's remaining Poison Sting damage, consuming it. If the target has no Poison Sting, the attack applies it instead. · Snakekiss also sacrifices itself to strong dispel the next 1 debuff(s) enemies apply to its target.",
+      "description": "Attacks by allies under the effect of Snakekiss instantly deal 40% of the target's remaining Poison Sting damage, consuming it. If the target has no Poison Sting, the attack applies it instead. Snakekiss also sacrifices itself to strong dispel the next 1 debuff(s) enemies apply to its target.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -9809,7 +9809,7 @@
     {
       "id": "item_dark_carnival_relic_shadowhawks_charm",
       "name": "Shadowhawk's Charm",
-      "description": "Raven's Veil can be learned at level 1 and gains +1 max level. · Raven's Veil also grants its buff to allies as it spreads. Triggering a mark reduces the cooldown of Kez's ability with the longest cooldown and its paired ability by 3s, and grants 3s of Raven's Veil invisibility.",
+      "description": "Raven's Veil can be learned at level 1 and gains +1 max level. Raven's Veil also grants its buff to allies as it spreads. Triggering a mark reduces the cooldown of Kez's ability with the longest cooldown and its paired ability by 3s, and grants 3s of Raven's Veil invisibility.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -9842,7 +9842,7 @@
     {
       "id": "item_dark_carnival_relic_mark",
       "name": "Shodo Tanto",
-      "description": "The highest health enemy within 700 units becomes Marked for 10.0s. Attacking the Marked target deals 175% Critical Damage and stuns for 0.6s to them and all enemies within 250 units. · The next Mark gets applied after 4s.",
+      "description": "The highest health enemy within 700 units becomes Marked for 10.0s. Attacking the Marked target deals 175% Critical Damage and stuns for 0.6s to them and all enemies within 250 units. The next Mark gets applied after 4s.",
       "heroInternalName": "npc_dota_hero_kez",
       "restriction": null,
       "activatable": false,
@@ -9900,7 +9900,7 @@
     {
       "id": "item_dark_carnival_relic_bone_guard",
       "name": "Skeletal Grimoire",
-      "description": "Each kill raises a Skeleton Warrior or Skeleton Archer for 10s. Skeletons fight on their own and cannot be controlled. · Skeleton Warriors have 200 health and deal 30 damage. Skeleton Archers have 150 health and deal 25 damage. · Max Skeletons: 20",
+      "description": "Each kill raises a Skeleton Warrior or Skeleton Archer for 10s. Skeletons fight on their own and cannot be controlled. Skeleton Warriors have 200 health and deal 30 damage. Skeleton Archers have 150 health and deal 25 damage. Max Skeletons: 20",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -9957,7 +9957,7 @@
     {
       "id": "item_dark_carnival_relic_eldwurms_heart",
       "name": "Slyrak's Heart",
-      "description": "Turn into a ranged Dragon after killing 20 enemies for 15s. · While a dragon, you gain 35 movement speed, 300 attack range and 150 ability cast range. Additionally your attacks deal 35% splash damage to enemies within 275 units.",
+      "description": "Turn into a ranged Dragon after killing 20 enemies for 15s. While a dragon, you gain 35 movement speed, 300 attack range and 150 ability cast range. Additionally your attacks deal 35% splash damage to enemies within 275 units.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -10009,7 +10009,7 @@
     {
       "id": "item_dark_carnival_relic_tag_team",
       "name": "Snowball from Cobalt",
-      "description": "Enemies within 350 units are slowed by 10%, lose 40 attack speed and take 10% more physical damage. · Your attacks have a 20% chance to Walrus Punch for a 250% critical strike, and a 5% chance to Walrus Kick for a 150% critical strike.",
+      "description": "Enemies within 350 units are slowed by 10%, lose 40 attack speed and take 10% more physical damage. Your attacks have a 20% chance to Walrus Punch for a 250% critical strike, and a 5% chance to Walrus Kick for a 150% critical strike.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -10079,7 +10079,7 @@
     {
       "id": "item_dark_carnival_relic_spare_coil",
       "name": "Spare Coil",
-      "description": "Reactive Tazer's explosion radius is increased by 200 and causes it to periodically shock nearby enemies within Reactive Tazer's explosion radius every 1.0 second(s). · Reactive Tazer can also target the ground to place a Tesla Coil that shocks enemies and that lasts twice as long as Reactive Tazer's duration, exploding when it expires.",
+      "description": "Reactive Tazer's explosion radius is increased by 200 and causes it to periodically shock nearby enemies within Reactive Tazer's explosion radius every 1.0 second(s). Reactive Tazer can also target the ground to place a Tesla Coil that shocks enemies and that lasts twice as long as Reactive Tazer's duration, exploding when it expires.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -10099,7 +10099,7 @@
     {
       "id": "item_dark_carnival_relic_spectral_prowlers",
       "name": "Spectral Prowlers",
-      "description": "Become permanently phased and gain 20% movement speed. · As you move, you leave a spectral trail that lasts 1s. Allies on the trail are phased and gain the same movement speed. Enemies on the trail take 20 + 50% of your Agility as pure damage per second.",
+      "description": "Become permanently phased and gain 20% movement speed. As you move, you leave a spectral trail that lasts 1s. Allies on the trail are phased and gain the same movement speed. Enemies on the trail take 20 + 50% of your Agility as pure damage per second.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -10121,7 +10121,7 @@
     {
       "id": "item_dark_carnival_relic_spiteblood_gland",
       "name": "Spiteblood Gland",
-      "description": "Noxious Plague can be learned at level 1 and gains +1 max level. · Once every AbilityCooldown seconds, when Venomancer loses more than 30% of his max health within 2.0 seconds, he spreads Noxious Plague to the attacker. That plague deals 50% of its impact damage and damage per second. · Venomancer takes 20% less damage from enemies affected by his Noxious Plague.",
+      "description": "Noxious Plague can be learned at level 1 and gains +1 max level. Once every AbilityCooldown seconds, when Venomancer loses more than 30% of his max health within 2.0 seconds, he spreads Noxious Plague to the attacker. That plague deals 50% of its impact damage and damage per second. Venomancer takes 20% less damage from enemies affected by his Noxious Plague.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -10142,7 +10142,7 @@
     {
       "id": "item_dark_carnival_relic_splintered_bolt",
       "name": "Splintered Bolt",
-      "description": "Laguna Blade can be learned at level 1 and gains +1 max level. · Laguna Blade deals 200 more damage. Casting it also fires 2 extra bolts at the highest health enemies in a cone in front of Lina, one every 0.4 seconds. Extra bolts can hit the same target if no other targets are around.",
+      "description": "Laguna Blade can be learned at level 1 and gains +1 max level. Laguna Blade deals 200 more damage. Casting it also fires 2 extra bolts at the highest health enemies in a cone in front of Lina, one every 0.4 seconds. Extra bolts can hit the same target if no other targets are around.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -10179,7 +10179,7 @@
     {
       "id": "item_dark_carnival_relic_springstep_boots",
       "name": "Springstep Boots",
-      "description": "Unleash can be learned at level 1. · If Marci has Unleash leveled, after landing from Rebound she gains a full Fury combo with 50% effectiveness. If Unleash is already active, its duration is instead extended by 3 seconds.",
+      "description": "Unleash can be learned at level 1. If Marci has Unleash leveled, after landing from Rebound she gains a full Fury combo with 50% effectiveness. If Unleash is already active, its duration is instead extended by 3 seconds.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -10196,7 +10196,7 @@
     {
       "id": "item_dark_carnival_relic_squirrel_scope",
       "name": "Squirrel Scope",
-      "description": "Sharpshooter can be learned at level 1 and gains +1 max level. · Killing an enemy Captain with Sharpshooter refreshes its cooldown and permanently grants 1% Spell Amplification, up to 5% per stage.",
+      "description": "Sharpshooter can be learned at level 1 and gains +1 max level. Killing an enemy Captain with Sharpshooter refreshes its cooldown and permanently grants 1% Spell Amplification, up to 5% per stage.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -10252,7 +10252,7 @@
     {
       "id": "item_dark_carnival_relic_stomping_metronome",
       "name": "Stomping Metronome",
-      "description": "Amphibian Rhapsody can be learned at level 1 and gains +1 max level. · Whenever Largo hits a song on the beat during Amphibian Rhapsody, a single-pulse Frogstomp dealing 30% of Frogstomp's damage flies out at a random enemy within 400 units.",
+      "description": "Amphibian Rhapsody can be learned at level 1 and gains +1 max level. Whenever Largo hits a song on the beat during Amphibian Rhapsody, a single-pulse Frogstomp dealing 30% of Frogstomp's damage flies out at a random enemy within 400 units.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -10311,7 +10311,7 @@
     {
       "id": "item_dark_carnival_relic_strygwyrs_tooth",
       "name": "Strygwyr's Tooth",
-      "description": "Heal 1% max health on killing a unit. · Casting your first ability paints a Blood Rite with a 600 radius at its target. After 2.6s, it deals 150 + 10% of your current health as pure damage to enemies inside. · Cooldown: 10s",
+      "description": "Heal 1% max health on killing a unit. Casting your first ability paints a Blood Rite with a 600 radius at its target. After 2.6s, it deals 150 + 10% of your current health as pure damage to enemies inside. Cooldown: 10s",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -10368,7 +10368,7 @@
     {
       "id": "item_dark_carnival_relic_sunburst_quiver",
       "name": "Sunburst Quiver",
-      "description": "Solar Flare can be learned at level 1 and gains +1 max level. · Casting Solar Flare gives Mirana and her allies' attacks 50% of Celestial Quiver's bonus magical damage and item potency for the duration.",
+      "description": "Solar Flare can be learned at level 1 and gains +1 max level. Casting Solar Flare gives Mirana and her allies' attacks 50% of Celestial Quiver's bonus magical damage and item potency for the duration.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -10434,7 +10434,7 @@
     {
       "id": "item_dark_carnival_relic_tempest_wraps",
       "name": "Tempest Wraps",
-      "description": "Unleash can be learned at level 1 and gains +1 max level. · Whenever Marci finishes a Fury combo, she gains 500 movement speed for 2.5 seconds. This speed ignores the movement speed limit. · Each Unleash pulse that hits an enemy reduces the remaining cooldowns of Marci's non-ultimate abilities by 2 seconds.",
+      "description": "Unleash can be learned at level 1 and gains +1 max level. Whenever Marci finishes a Fury combo, she gains 500 movement speed for 2.5 seconds. This speed ignores the movement speed limit. Each Unleash pulse that hits an enemy reduces the remaining cooldowns of Marci's non-ultimate abilities by 2 seconds.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -10452,7 +10452,7 @@
     {
       "id": "item_dark_carnival_relic_tiny_boat",
       "name": "Tiny Boat",
-      "description": "Ghostship can be learned at level 1. · Casting Torrent sends a small Ghostship toward the Torrent, crashing as it erupts. The boat is 20% the size of Ghostship, deals 20% of its damage to enemies it passes through, and grants allied heroes 20% of its Rum effect and duration.",
+      "description": "Ghostship can be learned at level 1. Casting Torrent sends a small Ghostship toward the Torrent, crashing as it erupts. The boat is 20% the size of Ghostship, deals 20% of its damage to enemies it passes through, and grants allied heroes 20% of its Rum effect and duration.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -10486,7 +10486,7 @@
     {
       "id": "item_dark_carnival_relic_training_scope",
       "name": "Training Scope",
-      "description": "Assassinate can be learned at level 1 and gains +1 max level. · Assassinate punches through into a cone behind the target, dealing 60% of its damage to everything caught in it. Each Captain killed by Assassinate permanently grants Sniper +3 agility, +30 Assassinate damage, and 5% Assassinate cast time reduction, up to 50%. Up to 5 Captain kills count per stage.",
+      "description": "Assassinate can be learned at level 1 and gains +1 max level. Assassinate punches through into a cone behind the target, dealing 60% of its damage to everything caught in it. Each Captain killed by Assassinate permanently grants Sniper +3 agility, +30 Assassinate damage, and 5% Assassinate cast time reduction, up to 50%. Up to 5 Captain kills count per stage.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -10528,7 +10528,7 @@
     {
       "id": "item_dark_carnival_relic_trick_hatchets",
       "name": "Trick Hatchets",
-      "description": "After switching to Ranged Form, Troll Warlord's first attack also throws a Whirling Axe (Ranged) at each of up to 1 different random enemies within 700 range. After switching to Melee Form, his first attack releases a single Whirling Axe (Melee) that whirls around him. · Cooldown: 3s",
+      "description": "After switching to Ranged Form, Troll Warlord's first attack also throws a Whirling Axe (Ranged) at each of up to 1 different random enemies within 700 range. After switching to Melee Form, his first attack releases a single Whirling Axe (Melee) that whirls around him. Cooldown: 3s",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -10591,7 +10591,7 @@
     {
       "id": "item_dark_carnival_relic_veil_of_avernus",
       "name": "Veil of Avernus",
-      "description": "20% of your max health is converted into an all-damage barrier. Every 22 seconds receive a strong dispel and a new barrier. · When a barrier is fully depleted or replaced, it detonates, dealing damage equal to 80% of the barrier's maximum to enemies within 675 range.",
+      "description": "20% of your max health is converted into an all-damage barrier. Every 22 seconds receive a strong dispel and a new barrier. When a barrier is fully depleted or replaced, it detonates, dealing damage equal to 80% of the barrier's maximum to enemies within 675 range.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -10611,7 +10611,7 @@
     {
       "id": "item_dark_carnival_relic_veilwalkers_shroud",
       "name": "Veilwalker's Shroud",
-      "description": "Pierce the Veil can be learned at level 1 and gains +1 max level. · While Pierce the Veil is active, Muerta gains 20% movement speed and flying movement. Each kill extends Pierce the Veil by 0.10000s, or 2s for captains and bosses. Bonus duration is capped at 200% of the base duration.",
+      "description": "Pierce the Veil can be learned at level 1 and gains +1 max level. While Pierce the Veil is active, Muerta gains 20% movement speed and flying movement. Each kill extends Pierce the Veil by 0.10000s, or 2s for captains and bosses. Bonus duration is capped at 200% of the base duration.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -10630,7 +10630,7 @@
     {
       "id": "item_dark_carnival_relic_death_ward",
       "name": "Voodoo Staff",
-      "description": "Casting your ultimate summons a Death Ward at your location for 7s. The ward attacks nearby enemies for 75 pure damage, and its attacks bounce up to 6 times between enemies within 575 units. · Cooldown: 20",
+      "description": "Casting your ultimate summons a Death Ward at your location for 7s. The ward attacks nearby enemies for 75 pure damage, and its attacks bounce up to 6 times between enemies within 575 units. Cooldown: 20",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -10652,7 +10652,7 @@
     {
       "id": "item_dark_carnival_relic_warped_saw",
       "name": "Warped Saw",
-      "description": "Chakram can be learned at level 1 and gains +1 max level. · Once Chakram is learned, grants Twisted Chakram, which launches a second independent Chakram that follows a curved path and returns to Timbersaw, damaging and slowing enemies it passes through.",
+      "description": "Chakram can be learned at level 1 and gains +1 max level. Once Chakram is learned, grants Twisted Chakram, which launches a second independent Chakram that follows a curved path and returns to Timbersaw, damaging and slowing enemies it passes through.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -10701,7 +10701,7 @@
     {
       "id": "item_dark_carnival_relic_wingmans_badge",
       "name": "Wingman's Badge",
-      "description": "Call Down can be learned at level 1 and gains +1 max level. · Each Call Down strike summons 2 wingmen that fly over the battlefield, hitting every enemy in range with Rocket Barrage.",
+      "description": "Call Down can be learned at level 1 and gains +1 max level. Each Call Down strike summons 2 wingmen that fly over the battlefield, hitting every enemy in range with Rocket Barrage.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -10719,7 +10719,7 @@
     {
       "id": "item_dark_carnival_relic_wizards_staff",
       "name": "Wizard's Staff",
-      "description": "Spirit Form can be learned at level 1 and gains +1 max level. · While in Spirit Form, Keeper of the Light has phased movement and deals 10 + 15% of his Intelligence as magical damage per second to enemies within 250 units. · Casting a spell increases the damage and radius by 50% for 6s. Stacks independently.",
+      "description": "Spirit Form can be learned at level 1 and gains +1 max level. While in Spirit Form, Keeper of the Light has phased movement and deals 10 + 15% of his Intelligence as magical damage per second to enemies within 250 units. Casting a spell increases the damage and radius by 50% for 6s. Stacks independently.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -10741,7 +10741,7 @@
     {
       "id": "item_dark_carnival_relic_fire_remnant",
       "name": "Xin's Flame",
-      "description": "Enemies within 300 units of you take 50% of your primary attribute as magical damage per second. · When you teleport or are moved by an allied spell or item, leave a Fire Remnant of yourself which lasts for 60s. Right click the remnant to dash to it and explode in a 450 unit radius. All enemies you pass through and are caught in the explosion are dealt 500% of your primary attribute as magical damage.",
+      "description": "Enemies within 300 units of you take 50% of your primary attribute as magical damage per second. When you teleport or are moved by an allied spell or item, leave a Fire Remnant of yourself which lasts for 60s. Right click the remnant to dash to it and explode in a 450 unit radius. All enemies you pass through and are caught in the explosion are dealt 500% of your primary attribute as magical damage.",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -10768,7 +10768,7 @@
     {
       "id": "item_dark_carnival_relic_blade_dance",
       "name": "Yurnero's Katana",
-      "description": "Your attacks have a 15% chance to critically strike. The critical strike deals 100% + 1% per point of Agility. · Your next attack triggers a Swiftslash for 2s, granting 50 attack speed. Every Swiftslash attack critically strikes. You are invulnerable for 0.3s after it ends. · Cooldown: 15s",
+      "description": "Your attacks have a 15% chance to critically strike. The critical strike deals 100% + 1% per point of Agility. Your next attack triggers a Swiftslash for 2s, granting 50 attack speed. Every Swiftslash attack critically strikes. You are invulnerable for 0.3s after it ends. Cooldown: 15s",
       "heroInternalName": null,
       "restriction": null,
       "activatable": false,
@@ -23719,7 +23719,7 @@
     {
       "id": "item_dc_arcanists_armor",
       "name": "Arcanist's Armor",
-      "description": "Active: Mega Shield: Grants nearby allied units a barrier that absorbs 425 pure damage and reflects 25% of damage taken back to the attacker. Lasts 8.0 seconds. · Radius: 1200 Passive: Shield: Grants nearby allies +5 armor and +10% magic resistance. · Radius: 1200 Passive: Consecrated: When you take damage, consumes all stacks to grant a barrier that absorbs 120 damage per stack for 5 seconds. Stacks restore one at a time every 4 seconds after you last took damage, up to 3. Each restored stack grants 15% movement speed for 5 seconds.",
+      "description": "Active: Mega Shield: Grants nearby allied units a barrier that absorbs 425 pure damage and reflects 25% of damage taken back to the attacker. Lasts 8.0 seconds. Radius: 1200 Passive: Shield: Grants nearby allies +5 armor and +10% magic resistance. Radius: 1200 Passive: Consecrated: When you take damage, consumes all stacks to grant a barrier that absorbs 120 damage per stack for 5 seconds. Stacks restore one at a time every 4 seconds after you last took damage, up to 3. Each restored stack grants 15% movement speed for 5 seconds.",
       "cost": 8250,
       "imgUrl": null,
       "isAntique": true,
@@ -23836,7 +23836,7 @@
     {
       "id": "item_necronomicon_4",
       "name": "Book of the Dead",
-      "description": "Active: Greater Demonic Summoning: Summons 2 Warriors and 2 Archers to fight for you for 65 seconds. · Warrior:: Burns mana every hit, and deals magical damage to whoever kills it. · Health: 1600 · Damage: 134 · Mana Break Damage: 50 · Last Will Damage: 800 · Archer:: Has a basic dispel ability with a slow and a passive movement speed aura. · Health: 1300 · Damage: 131 · Aura Move Speed: 9 · Aura Radius: 1200",
+      "description": "Active: Greater Demonic Summoning: Summons 2 Warriors and 2 Archers to fight for you for 65 seconds. Warrior:: Burns mana every hit, and deals magical damage to whoever kills it. Health: 1600 · Damage: 134 · Mana Break Damage: 50 · Last Will Damage: 800 · Archer:: Has a basic dispel ability with a slow and a passive movement speed aura. Health: 1300 · Damage: 131 · Aura Move Speed: 9 · Aura Radius: 1200",
       "cost": 6450,
       "imgUrl": null,
       "isAntique": true,
@@ -23892,7 +23892,7 @@
     {
       "id": "item_dc_devils_will",
       "name": "Devil's Will",
-      "description": "Active: Energy Burst: Emits a powerful burst of magical damage upon a targeted enemy unit. · Damage: 900 Passive: Profane Power: Each Captain that dies within 3 seconds of being hit by Energy Burst permanently increases the power of Devil's Will. Each level increases damage by 100 and cast range bonus by 30, but takes 1 more Captain kill than the last to improve. · Level: 1 · Captain Kills to Next Level: 1",
+      "description": "Active: Energy Burst: Emits a powerful burst of magical damage upon a targeted enemy unit. Damage: 900 Passive: Profane Power: Each Captain that dies within 3 seconds of being hit by Energy Burst permanently increases the power of Devil's Will. Each level increases damage by 100 and cast range bonus by 30, but takes 1 more Captain kill than the last to improve. Level: 1 · Captain Kills to Next Level: 1",
       "cost": 8500,
       "imgUrl": null,
       "isAntique": true,
@@ -23941,7 +23941,7 @@
     {
       "id": "item_dc_elven_tunic",
       "name": "Elven Tunic",
-      "description": "",
+      "description": "+6 Armor · +30 Move Speed · +30% Evasion · +60 Attack Speed",
       "cost": 5500,
       "imgUrl": null,
       "isAntique": true,
@@ -24250,7 +24250,7 @@
     {
       "id": "item_dc_paladin_sword",
       "name": "Paladin Sword",
-      "description": "",
+      "description": "+45 Damage · +20 Strength · +30% Slow Resistance · +15% HP Regen Amp · +20% Lifesteal · +10% Spell Lifesteal",
       "cost": 4950,
       "imgUrl": null,
       "isAntique": true,
@@ -24590,7 +24590,7 @@
     {
       "id": "item_dc_timeless_relic",
       "name": "Timeless Relic",
-      "description": "",
+      "description": "+225 Health · +35 Intelligence · +15% Spell Amp · +15% Debuff Amp · +5% Mana Cost Reduction",
       "cost": 4650,
       "imgUrl": null,
       "isAntique": true,
@@ -24649,7 +24649,7 @@
     {
       "id": "item_treads_of_ermacor",
       "name": "Treads of Ermacor",
-      "description": "Active: Switch Attribute: Switches between +30 Strength, +30 Agility, or +30 Intelligence. The other attributes receive +12. Movement speed bonuses from multiple pairs of boots do not stack. Strength: +275 Health and +5.000000 Health Regeneration. Agility: +8.00000 Armor and +40 Attack Speed. Intelligence: +12% Max Mana and +5.000000 Mana Regeneration.",
+      "description": "Active: Switch Attribute: Switches between +30 Strength, +30 Agility, or +30 Intelligence. The other attributes receive +12. Movement speed bonuses from multiple pairs of boots do not stack. Strength: +275 Health and +5 Health Regeneration. Agility: +8 Armor and +40 Attack Speed. Intelligence: +12% Max Mana and +5 Mana Regeneration.",
       "cost": 5400,
       "imgUrl": null,
       "isAntique": true,
@@ -24711,7 +24711,7 @@
     {
       "id": "item_dc_trickster_cloak",
       "name": "Trickster Cloak",
-      "description": "Active: Glimmering Crest: Grants a target allied unit and yourself 5.5 armor, 60 attack speed, 25% movement speed and a barrier that absorbs up to 550 damage of any type for 7 seconds. · After a 0.5 second delay the affected units also turn invisible and gain 20 movement speed while unseen. · Can be cast while channeling.",
+      "description": "Active: Glimmering Crest: Grants a target allied unit and yourself 5.5 armor, 60 attack speed, 25% movement speed and a barrier that absorbs up to 550 damage of any type for 7 seconds. After a 0.5 second delay the affected units also turn invisible and gain 20 movement speed while unseen. Can be cast while channeling.",
       "cost": 5925,
       "imgUrl": null,
       "isAntique": true,
@@ -24768,7 +24768,7 @@
     {
       "id": "item_dc_trident",
       "name": "Trident",
-      "description": "",
+      "description": "+30 Strength · +30 Agility · +30 Intelligence · +30 Damage · +30% Status Resistance · +30% Slow Resistance · +30% HP Regen Amp · +30 Attack Speed · +15% Move Speed · +15% Spell Amp · +30% Mana Regen Amp · +30% Cast Speed",
       "cost": 7000,
       "imgUrl": null,
       "isAntique": true,
@@ -24849,7 +24849,7 @@
     {
       "id": "item_dc_vermillion_robe",
       "name": "Vermillion Robe",
-      "description": "Active: True Flame: For 7 seconds, grant nearby allied heroes and buildings a 100% chance to block damage equal to 70 plus 2.0% of your max health from each incoming attack. The robe also erupts in flame, dealing 200 plus 10% of your max health as magical damage to nearby enemies. · Radius: 1200 Passive: Burn: Scorches nearby enemies for 75 magical damage per second. Illusions deal 35 magical damage per second. · Radius: 650 Passive: Damage Block: Grants a 60% chance to block 75 damage from incoming attacks on melee heroes, and 50 damage on ranged. Passive: Buckler Aura: Grants 2 armor to allied player units. · Radius: 1200",
+      "description": "Active: True Flame: For 7 seconds, grant nearby allied heroes and buildings a 100% chance to block damage equal to 70 plus 2.0% of your max health from each incoming attack. The robe also erupts in flame, dealing 200 plus 10% of your max health as magical damage to nearby enemies. Radius: 1200 Passive: Burn: Scorches nearby enemies for 75 magical damage per second. Illusions deal 35 magical damage per second. Radius: 650 Passive: Damage Block: Grants a 60% chance to block 75 damage from incoming attacks on melee heroes, and 50 damage on ranged. Passive: Buckler Aura: Grants 2 armor to allied player units. Radius: 1200",
       "cost": 9425,
       "imgUrl": null,
       "isAntique": true,
@@ -25228,7 +25228,7 @@
     {
       "id": "item_arcane_boots",
       "name": "Arcane Boots",
-      "description": "Active: Replenish: Restores replenish_amount mana to all nearby allies. · Radius: replenish_radius Passive: Basilius Aura: Grants aura_mana_regen mana regeneration to allies. · Radius: aura_radius Movement speed bonuses from multiple pairs of boots do not stack.",
+      "description": "Active: Replenish: Restores replenish_amount mana to all nearby allies. Radius: replenish_radius Passive: Basilius Aura: Grants aura_mana_regen mana regeneration to allies. Radius: aura_radius Movement speed bonuses from multiple pairs of boots do not stack.",
       "cost": 1500,
       "imgUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/arcane_boots.png",
       "isAntique": false,
@@ -25270,7 +25270,7 @@
     {
       "id": "item_assault",
       "name": "Assault Cuirass",
-      "description": "Passive: Assault Aura: Grants aura_attack_speed attack speed and aura_positive_armor armor to nearby allied units and structures, and decreases nearby enemy unit and structure armor by aura_negative_armor. · Radius: aura_radius",
+      "description": "Passive: Assault Aura: Grants aura_attack_speed attack speed and aura_positive_armor armor to nearby allied units and structures, and decreases nearby enemy unit and structure armor by aura_negative_armor. Radius: aura_radius",
       "cost": 5125,
       "imgUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/assault.png",
       "isAntique": false,
@@ -25330,7 +25330,7 @@
     {
       "id": "item_dark_carnival_socket_tool_extract",
       "name": "Augment Extractor",
-      "description": "Use: Extract: Removes the augment from its socket and returns it to your inventory. · Drag this item onto a socketed augment to use it. (View socketed augments by clicking on lower left of an item)",
+      "description": "Use: Extract: Removes the augment from its socket and returns it to your inventory. Drag this item onto a socketed augment to use it. (View socketed augments by clicking on lower left of an item)",
       "cost": 500,
       "imgUrl": null,
       "isAntique": false,
@@ -25553,7 +25553,7 @@
     {
       "id": "item_bloodstone",
       "name": "Bloodstone",
-      "description": "Active: Bloodpact: Increases Bloodstone's Spell Lifesteal to spell_lifesteal_while_active%. Lasts buff_duration seconds. Passive: Spell Weakness Aura: Enemy units take aura_spell_vulnerability% increased damage from spells. · Radius: aura_radius",
+      "description": "Active: Bloodpact: Increases Bloodstone's Spell Lifesteal to spell_lifesteal_while_active%. Lasts buff_duration seconds. Passive: Spell Weakness Aura: Enemy units take aura_spell_vulnerability% increased damage from spells. Radius: aura_radius",
       "cost": 4700,
       "imgUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/bloodstone.png",
       "isAntique": false,
@@ -25606,7 +25606,7 @@
     {
       "id": "item_dc_boots_of_bearing",
       "name": "Boots of Bearing",
-      "description": "Active: Endurance: Gives +50 attack speed and +15% movement speed to nearby allies for 6 seconds. For the first 1.5 seconds allies are immune to slows. Also heals you for 400 health over 8 seconds. · Radius: 1200 Passive: Swiftness Aura: Grants 15 movement speed and 2.5 health regeneration to allies. · Radius: 1200 Movement speed bonuses from multiple pairs of boots do not stack. Multiple instances of Endurance can stack between Boots of Bearing owned by different heroes.",
+      "description": "Active: Endurance: Gives +50 attack speed and +15% movement speed to nearby allies for 6 seconds. For the first 1.5 seconds allies are immune to slows. Also heals you for 400 health over 8 seconds. Radius: 1200 Passive: Swiftness Aura: Grants 15 movement speed and 2.5 health regeneration to allies. Radius: 1200 Movement speed bonuses from multiple pairs of boots do not stack. Multiple instances of Endurance can stack between Boots of Bearing owned by different heroes.",
       "cost": 4225,
       "imgUrl": null,
       "isAntique": false,
@@ -25659,7 +25659,7 @@
     {
       "id": "item_boots_of_bearing",
       "name": "Boots of Bearing",
-      "description": "Active: Endurance: Gives +bonus_attack_speed_pct attack speed and +bonus_movement_speed_pct% movement speed to nearby allies for duration seconds. For the first bonus_ms_duration seconds allies are immune to slows. · Radius: radius Passive: Swiftness Aura: Grants aura_movement_speed movement speed and aura_health_regen health regeneration to allies. · Radius: radius Movement speed bonuses from multiple pairs of boots do not stack. Multiple instances of Endurance can stack between Boots of Bearing owned by different heroes.",
+      "description": "Active: Endurance: Gives +bonus_attack_speed_pct attack speed and +bonus_movement_speed_pct% movement speed to nearby allies for duration seconds. For the first bonus_ms_duration seconds allies are immune to slows. Radius: radius Passive: Swiftness Aura: Grants aura_movement_speed movement speed and aura_health_regen health regeneration to allies. Radius: radius Movement speed bonuses from multiple pairs of boots do not stack. Multiple instances of Endurance can stack between Boots of Bearing owned by different heroes.",
       "cost": 4225,
       "imgUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/boots_of_bearing.png",
       "isAntique": false,
@@ -25770,7 +25770,7 @@
     {
       "id": "item_buckler",
       "name": "Buckler",
-      "description": "Passive: Buckler Aura: Grants bonus_aoe_armor armor to allied player units. · Radius: bonus_aoe_radius",
+      "description": "Passive: Buckler Aura: Grants bonus_aoe_armor armor to allied player units. Radius: bonus_aoe_radius",
       "cost": 425,
       "imgUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/buckler.png",
       "isAntique": false,
@@ -25824,7 +25824,7 @@
     {
       "id": "item_caduceus",
       "name": "Caduceus",
-      "description": "Active: Force: Pushes any target unit push_length units in the direction it is facing, and applies one instance of Empower Spell to them. Passive: Empower Spell: The next Unit Target spell you cast on an enemy deals a separate bonus_spell_damage bonus damage to the target and slows them by slow% for slow_durations. · The next Unit Target spell you cast on an ally heals them for bonus_heal and increases their movement speed by haste% for haste_durations.",
+      "description": "Active: Force: Pushes any target unit push_length units in the direction it is facing, and applies one instance of Empower Spell to them. Passive: Empower Spell: The next Unit Target spell you cast on an enemy deals a separate bonus_spell_damage bonus damage to the target and slows them by slow% for slow_durations. The next Unit Target spell you cast on an ally heals them for bonus_heal and increases their movement speed by haste% for haste_durations.",
       "cost": 5400,
       "imgUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/caduceus.png",
       "isAntique": false,
@@ -25949,7 +25949,7 @@
     {
       "id": "item_consecrated_wraps",
       "name": "Consecrated Wraps",
-      "description": "Passive: Hallowed: Gain a charge every AbilityChargeRestoreTimes, up to a maximum of AbilityCharges charges. Upon gaining a charge, your movement speed is increased by movement_speed_pct_on_stack_gain% for durations. · Whenever you take damage, consume all charges to gain an all damage barrier for durations that absorbs barrier_per_stack damage per charge (max_barrier_tooltip max).",
+      "description": "Passive: Hallowed: Gain a charge every AbilityChargeRestoreTimes, up to a maximum of AbilityCharges charges. Upon gaining a charge, your movement speed is increased by movement_speed_pct_on_stack_gain% for durations. Whenever you take damage, consume all charges to gain an all damage barrier for durations that absorbs barrier_per_stack damage per charge (max_barrier_tooltip max).",
       "cost": 2600,
       "imgUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/consecrated_wraps.png",
       "isAntique": false,
@@ -25970,7 +25970,7 @@
     {
       "id": "item_crellas_crozier",
       "name": "Crella's Crozier",
-      "description": "Active: Rite of Rumusque: You enter ghost form for duration seconds, becoming immune to physical damage, but are unable to attack and extra_spell_damage_percent% more vulnerable to magic damage. · Steal movespeed_steal_pct% movement speed from enemy heroes in active_radius range every second. Movement speed steal lasts stack_durations. · Putrefaction Aura's effect is increased to active_health_steal%. All of the lost Health Restoration is redirected to you every second. Passive: Putrefaction Aura: Reduces nearby enemy heroes' Health Restoration by health_steal%. · Radius: radius",
+      "description": "Active: Rite of Rumusque: You enter ghost form for duration seconds, becoming immune to physical damage, but are unable to attack and extra_spell_damage_percent% more vulnerable to magic damage. Steal movespeed_steal_pct% movement speed from enemy heroes in active_radius range every second. Movement speed steal lasts stack_durations. Putrefaction Aura's effect is increased to active_health_steal%. All of the lost Health Restoration is redirected to you every second. Passive: Putrefaction Aura: Reduces nearby enemy heroes' Health Restoration by health_steal%. Radius: radius",
       "cost": 4800,
       "imgUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/crellas_crozier.png",
       "isAntique": false,
@@ -26001,7 +26001,7 @@
     {
       "id": "item_crimson_guard",
       "name": "Crimson Guard",
-      "description": "Active: Guard: For duration seconds, grant nearby allied heroes and buildings a block_chance_active% chance to block damage equal to block_damage_active plus max_hp_pct% of the caster's max health value from each incoming attack. · Radius: bonus_aoe_radius Passive: Damage Block: Grants a block_chance% chance to block block_damage_melee damage from incoming attacks on melee heroes, and block_damage_ranged damage on ranged Passive: Buckler Aura: Grants bonus_aoe_armor armor to allied player units. · Radius: aura_radius",
+      "description": "Active: Guard: For duration seconds, grant nearby allied heroes and buildings a block_chance_active% chance to block damage equal to block_damage_active plus max_hp_pct% of the caster's max health value from each incoming attack. Radius: bonus_aoe_radius Passive: Damage Block: Grants a block_chance% chance to block block_damage_melee damage from incoming attacks on melee heroes, and block_damage_ranged damage on ranged Passive: Buckler Aura: Grants bonus_aoe_armor armor to allied player units. Radius: aura_radius",
       "cost": 3725,
       "imgUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/crimson_guard.png",
       "isAntique": false,
@@ -26196,7 +26196,7 @@
     {
       "id": "item_ancient_janggo",
       "name": "Drum of Endurance",
-      "description": "Active: Endurance: Gives +bonus_attack_speed_pct attack speed and +bonus_movement_speed_pct% movement speed to nearby allies for duration seconds. · Radius: radius Passive: Swiftness Aura: Grants aura_movement_speed movement speed and aura_health_regen health regeneration to allies. · Radius: radius",
+      "description": "Active: Endurance: Gives +bonus_attack_speed_pct attack speed and +bonus_movement_speed_pct% movement speed to nearby allies for duration seconds. Radius: radius Passive: Swiftness Aura: Grants aura_movement_speed movement speed and aura_health_regen health regeneration to allies. Radius: radius",
       "cost": 1625,
       "imgUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/ancient_janggo.png",
       "isAntique": false,
@@ -26311,7 +26311,7 @@
     {
       "id": "item_ethereal_blade",
       "name": "Ethereal Blade",
-      "description": "Active: Ether Blast: Converts the target unit to ethereal form, rendering them immune to physical damage, but unable to attack and ethereal_damage_bonus% more vulnerable to magic damage. · Enemy targets are also slowed by blast_movement_slow%, and take blast_stat_multiplierx the sum of all your attributes + blast_damage_base as magical damage. · Duration: duration seconds",
+      "description": "Active: Ether Blast: Converts the target unit to ethereal form, rendering them immune to physical damage, but unable to attack and ethereal_damage_bonus% more vulnerable to magic damage. Enemy targets are also slowed by blast_movement_slow%, and take blast_stat_multiplierx the sum of all your attributes + blast_damage_base as magical damage. Duration: duration seconds",
       "cost": 5200,
       "imgUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/ethereal_blade.png",
       "isAntique": false,
@@ -26515,7 +26515,7 @@
     {
       "id": "item_gungir",
       "name": "Gleipnir",
-      "description": "Active: Eternal Chains: Roots all enemies in the target area for durations. · Radius: radius_tooltip Deals active_damage magic damage to the targets and all units the chains pass through.",
+      "description": "Active: Eternal Chains: Roots all enemies in the target area for durations. Radius: radius_tooltip Deals active_damage magic damage to the targets and all units the chains pass through.",
       "cost": 4650,
       "imgUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/gungir.png",
       "isAntique": false,
@@ -26584,7 +26584,7 @@
     {
       "id": "item_guardian_greaves",
       "name": "Guardian Greaves",
-      "description": "Active: Mend: Restores replenish_health health and replenish_mana mana to nearby allies, and removes most negative effects from the caster. · Radius: replenish_radius · Dispel Type: Basic Dispel Passive: Guardian Aura: Grants aura_health_regen health regeneration and aura_mana_regen mana regeneration to allied units. · Radius: aura_radius Movement speed bonuses from multiple pairs of boots do not stack. Mend heals from Guardian Greaves owned by different heroes can stack.",
+      "description": "Active: Mend: Restores replenish_health health and replenish_mana mana to nearby allies, and removes most negative effects from the caster. Radius: replenish_radius · Dispel Type: Basic Dispel Passive: Guardian Aura: Grants aura_health_regen health regeneration and aura_mana_regen mana regeneration to allied units. Radius: aura_radius Movement speed bonuses from multiple pairs of boots do not stack. Mend heals from Guardian Greaves owned by different heroes can stack.",
       "cost": 4350,
       "imgUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/guardian_greaves.png",
       "isAntique": false,
@@ -26647,7 +26647,7 @@
     {
       "id": "item_headdress",
       "name": "Headdress",
-      "description": "Passive: Regeneration Aura: Grants aura_health_regen health regeneration to allied player units. · Radius: aura_radius",
+      "description": "Passive: Regeneration Aura: Grants aura_health_regen health regeneration to allied player units. Radius: aura_radius",
       "cost": 425,
       "imgUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/headdress.png",
       "isAntique": false,
@@ -27400,7 +27400,7 @@
     {
       "id": "item_overwhelming_blink",
       "name": "Overwhelming Blink",
-      "description": "Active: Overwhelming Blink: Teleport to a target point up to blink_range units away. · After teleportation, all enemies in a radius AoE take damage equal to damage_base + damage_pct_instant% of your strength and an additional damage_pct_over_time% over time, and have movement_slow% movement speed slow and attack_slow attack speed slow for duration seconds. · Overwhelming Blink cannot be used for blink_damage_cooldown seconds after taking damage from an enemy hero or Roshan.",
+      "description": "Active: Overwhelming Blink: Teleport to a target point up to blink_range units away. After teleportation, all enemies in a radius AoE take damage equal to damage_base + damage_pct_instant% of your strength and an additional damage_pct_over_time% over time, and have movement_slow% movement speed slow and attack_slow attack speed slow for duration seconds. Overwhelming Blink cannot be used for blink_damage_cooldown seconds after taking damage from an enemy hero or Roshan.",
       "cost": 6800,
       "imgUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/overwhelming_blink.png",
       "isAntique": false,
@@ -27575,7 +27575,7 @@
     {
       "id": "item_pipe",
       "name": "Pipe of Insight",
-      "description": "Active: Barrier: Gives a magic damage barrier that absorbs barrier_block damage to all nearby allies. Lasts barrier_duration seconds. · Radius: barrier_radius Passive: Insight Aura: Gives allied units magic_resistance_aura% magic resistance. · Radius: aura_radius",
+      "description": "Active: Barrier: Gives a magic damage barrier that absorbs barrier_block damage to all nearby allies. Lasts barrier_duration seconds. Radius: barrier_radius Passive: Insight Aura: Gives allied units magic_resistance_aura% magic resistance. Radius: aura_radius",
       "cost": 3725,
       "imgUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/pipe.png",
       "isAntique": false,
@@ -27722,7 +27722,7 @@
     {
       "id": "item_radiance",
       "name": "Radiance",
-      "description": "Toggle: Burn: When active, scorches enemies for aura_damage magical damage per second. Illusions deal aura_damage_illusions magical damage per second. · Radius: aura_radius Multiple instances of Burn can stack between Radiances owned by different heroes.",
+      "description": "Toggle: Burn: When active, scorches enemies for aura_damage magical damage per second. Illusions deal aura_damage_illusions magical damage per second. Radius: aura_radius Multiple instances of Burn can stack between Radiances owned by different heroes.",
       "cost": 4700,
       "imgUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/radiance.png",
       "isAntique": false,
@@ -27783,7 +27783,7 @@
     {
       "id": "item_ring_of_basilius",
       "name": "Ring of Basilius",
-      "description": "Passive: Basilius Aura: Grants aura_mana_regen mana regeneration to allies. · Radius: aura_radius",
+      "description": "Passive: Basilius Aura: Grants aura_mana_regen mana regeneration to allies. Radius: aura_radius",
       "cost": 425,
       "imgUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/ring_of_basilius.png",
       "isAntique": false,
@@ -27882,7 +27882,7 @@
     {
       "id": "item_ristuls_devotion",
       "name": "Ristul's Devotion",
-      "description": "Passive: Ristul's Aura: Grants lifesteal_aura% lifesteal, spell_lifesteal_aura% spell lifesteal, damage_aura% bonus damage, mana_regen_aura mana regeneration, and armor_aura armor to nearby allies. · Radius: aura_radius",
+      "description": "Passive: Ristul's Aura: Grants lifesteal_aura% lifesteal, spell_lifesteal_aura% spell lifesteal, damage_aura% bonus damage, mana_regen_aura mana regeneration, and armor_aura armor to nearby allies. Radius: aura_radius",
       "cost": 3800,
       "imgUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/ristuls_devotion.png",
       "isAntique": false,
@@ -28149,7 +28149,7 @@
     {
       "id": "item_shivas_guard",
       "name": "Shiva's Guard",
-      "description": "Active: Arctic Blast: Emits a freezing wave that deals blast_damage magical damage to enemies and slows their movement by blast_movement_speed% for blast_debuff_duration seconds. · Radius: blast_radius Passive: Freezing Aura: Reduces the attack speed of all enemies by aura_attack_speed. · Radius: aura_radius",
+      "description": "Active: Arctic Blast: Emits a freezing wave that deals blast_damage magical damage to enemies and slows their movement by blast_movement_speed% for blast_debuff_duration seconds. Radius: blast_radius Passive: Freezing Aura: Reduces the attack speed of all enemies by aura_attack_speed. Radius: aura_radius",
       "cost": 4500,
       "imgUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/shivas_guard.png",
       "isAntique": false,
@@ -28202,7 +28202,7 @@
     {
       "id": "item_solar_crest",
       "name": "Solar Crest",
-      "description": "Active: Shine: When cast on an ally, grants them target_armor armor, target_attack_speed attack speed, target_movement_speed% movement speed and a absorb_amount physical damage barrier. · Bonus armor, movement and attack speed have self_efficacy% effectiveness when cast on self. · Duration: duration Multiple instances of Shine can stack between Solar Crests owned by different heroes, and the barrier can also stack with barriers from Pavises.",
+      "description": "Active: Shine: When cast on an ally, grants them target_armor armor, target_attack_speed attack speed, target_movement_speed% movement speed and a absorb_amount physical damage barrier. Bonus armor, movement and attack speed have self_efficacy% effectiveness when cast on self. Duration: duration Multiple instances of Shine can stack between Solar Crests owned by different heroes, and the barrier can also stack with barriers from Pavises.",
       "cost": 2575,
       "imgUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/solar_crest.png",
       "isAntique": false,
@@ -28326,7 +28326,7 @@
     {
       "id": "item_starforge",
       "name": "Starforge",
-      "description": "Active: Meteor Hammer: CHANNELED - After a max_durations channel, summons a meteor after land_times that strikes a impact_radius AoE, stunning enemies for stun_durations and dealing impact_damage_units impact damage. Continues to deal burn_dps_units damage per second for burn_durations. · Non-building units are slowed by burn_slow% for burn_durations. · Deals building_damage_pct% damage to buildings. Passive: Celestial Flare: After any of your disables ends on an enemy unit, they burn for burn_per_second damage a second and move slow_pct% slower for passive_debuff_durations. · Celestial Flare can trigger from any of your abilities or items. · Celestial Flare stacks with Meteor Hammer's Burn.",
+      "description": "Active: Meteor Hammer: CHANNELED - After a max_durations channel, summons a meteor after land_times that strikes a impact_radius AoE, stunning enemies for stun_durations and dealing impact_damage_units impact damage. Continues to deal burn_dps_units damage per second for burn_durations. Non-building units are slowed by burn_slow% for burn_durations. Deals building_damage_pct% damage to buildings. Passive: Celestial Flare: After any of your disables ends on an enemy unit, they burn for burn_per_second damage a second and move slow_pct% slower for passive_debuff_durations. Celestial Flare can trigger from any of your abilities or items. Celestial Flare stacks with Meteor Hammer's Burn.",
       "cost": 6000,
       "imgUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/starforge.png",
       "isAntique": false,
@@ -28658,7 +28658,7 @@
     {
       "id": "item_vladmir",
       "name": "Vladmir's Offering",
-      "description": "Passive: Vladmir's Aura: Grants lifesteal_aura% lifesteal, damage_aura% bonus damage, mana_regen_aura mana regeneration, and armor_aura armor to nearby allies. · Radius: aura_radius",
+      "description": "Passive: Vladmir's Aura: Grants lifesteal_aura% lifesteal, damage_aura% bonus damage, mana_regen_aura mana regeneration, and armor_aura armor to nearby allies. Radius: aura_radius",
       "cost": 2200,
       "imgUrl": "https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/items/vladmir.png",
       "isAntique": false,

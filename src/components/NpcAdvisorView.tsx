@@ -76,8 +76,8 @@ export function NpcAdvisorView({ dataset, ctx, activeHero }: Props) {
               aria-label="Search Event NPCs or offers"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Jump to NPC (Fortuna, Asmodeal, Ditto...)"
-              className="min-h-[38px] w-64 rounded-lg border border-white/15 bg-[#15101c] py-1.5 pl-8 pr-3 text-xs text-[#f3ece1] placeholder-[#9f93ab]"
+              placeholder="Search NPC or offer (Fortuna, Ditto)..."
+              className="min-h-[38px] w-full rounded-lg border border-white/15 bg-[#15101c] py-1.5 pl-8 pr-3 text-xs text-[#f3ece1] placeholder-[#9f93ab] sm:w-72"
             />
           </div>
         </div>

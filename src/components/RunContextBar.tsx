@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import type { DifficultyLevel, HeroEntry, MidwayDataset, RunContext } from '../types/midway';
 import { getLifePrice, getNextRerollCost, getRoundConfig } from '../engine/shopAdvisor';
+import { NumericInput } from './NumericInput';
 
 const DIFFICULTIES: Array<{ level: DifficultyLevel; name: string; shortName: string; tag: string }> = [
   { level: 0, name: 'Clown', shortName: 'Clown', tag: 'Asc 0' },
@@ -202,13 +203,13 @@ export function RunContextBar({ dataset, ctx, activeHero, onChange, onResetRun }
             )}
           </div>
 
-          <label className="flex min-h-[38px] flex-1 items-center gap-1.5 rounded-lg border border-white/15 bg-[#17121f] px-2 py-1 text-xs sm:flex-none">
+          <label className="flex min-h-[38px] w-full items-center gap-1.5 rounded-lg border border-white/15 bg-[#17121f] px-2.5 py-1 text-xs md:w-auto md:px-2">
             <Flame className="h-3.5 w-3.5 shrink-0 text-[#f59e0b]" />
             <select
               aria-label="Difficulty"
               value={ctx.difficulty}
               onChange={(e) => onChange({ difficulty: Number(e.target.value) as DifficultyLevel })}
-              className="w-full max-w-[165px] bg-transparent font-medium text-[#f3ece1]"
+              className="min-w-0 flex-1 bg-transparent font-medium text-[#f3ece1] md:max-w-[165px]"
             >
               {DIFFICULTIES.map((d) => (
                 <option key={d.level} value={d.level} className="bg-[#15101c] text-[#f3ece1]">
@@ -218,13 +219,13 @@ export function RunContextBar({ dataset, ctx, activeHero, onChange, onResetRun }
             </select>
           </label>
 
-          <label className="flex min-h-[38px] flex-1 items-center gap-1.5 rounded-lg border border-white/15 bg-[#17121f] px-2 py-1 text-xs sm:flex-none">
+          <label className="flex min-h-[38px] w-full items-center gap-1.5 rounded-lg border border-white/15 bg-[#17121f] px-2.5 py-1 text-xs md:w-auto md:px-2">
             <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#2dd4bf]" />
             <select
               aria-label="Current round"
               value={ctx.round}
               onChange={(e) => onChange({ round: Number(e.target.value), rerollsUsedThisRound: 0 })}
-              className="w-full max-w-[205px] bg-transparent font-mono-num font-semibold text-[#f3ece1]"
+              className="min-w-0 flex-1 bg-transparent font-mono-num font-semibold text-[#f3ece1] md:max-w-[205px]"
             >
               {dataset.rounds.map((r) => (
                 <option key={r.round} value={r.round} className="bg-[#15101c] text-[#f3ece1]">
@@ -236,15 +237,14 @@ export function RunContextBar({ dataset, ctx, activeHero, onChange, onResetRun }
 
           <div className="flex min-h-[38px] items-center gap-1 rounded-lg border border-[#e2b154]/30 bg-[#17121f] px-2 py-1 text-xs">
             <Coins className="h-3.5 w-3.5 shrink-0 text-[#e2b154]" />
-            <input
-              type="number"
-              aria-label="Current gold"
+            <NumericInput
+              ariaLabel="Current gold"
               min={0}
               max={50000}
               step={100}
               value={ctx.gold}
-              onChange={(e) => onChange({ gold: Math.min(50000, Math.max(0, Number(e.target.value) || 0)) })}
-              className="w-14 bg-transparent font-mono-num font-semibold text-[#e2b154]"
+              onChange={(gold) => onChange({ gold })}
+              className="w-16 bg-transparent font-mono-num font-semibold text-[#e2b154]"
             />
             <span className="text-[#b3a8bf]">g</span>
             <div className="ml-1 hidden items-center gap-1 2xl:flex">

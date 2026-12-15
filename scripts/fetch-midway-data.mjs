@@ -323,10 +323,54 @@ function formatTooltipText(raw, values = {}) {
     .replace(/%([a-zA-Z0-9_]+)%%/g, (_, key) => `${values[key] ?? values[key.toLowerCase()] ?? key}%`)
     .replace(/%([a-zA-Z0-9_]+)%/g, (_, key) => values[key] ?? values[key.toLowerCase()] ?? key)
     .replace(/%%/g, '%')
+    .replace(/(\d+)\.0{3,}\b/g, '$1')
+    .replace(/(\d+\.\d*?[1-9])0{2,}\b/g, '$1')
+    .replace(/([.!?])\s*·\s*/g, '$1 ')
     .replace(/\s*·\s*·\s*/g, ' · ')
     .replace(/\s+/g, ' ')
     .trim();
   return text;
+}
+
+const ITEM_STAT_LABELS = {
+  bonus_damage: ['Damage', false],
+  bonus_strength: ['Strength', false],
+  bonus_agility: ['Agility', false],
+  bonus_intellect: ['Intelligence', false],
+  bonus_all_stats: ['All Stats', false],
+  bonus_health: ['Health', false],
+  bonus_mana: ['Mana', false],
+  bonus_armor: ['Armor', false],
+  bonus_evasion: ['Evasion', true],
+  bonus_attack_speed: ['Attack Speed', false],
+  bonus_move_speed: ['Move Speed', false],
+  movement_speed_percent_bonus: ['Move Speed', true],
+  slow_resistance: ['Slow Resistance', true],
+  status_resistance: ['Status Resistance', true],
+  hp_regen_amp: ['HP Regen Amp', true],
+  attack_lifesteal: ['Lifesteal', true],
+  spell_lifesteal: ['Spell Lifesteal', true],
+  spell_amp: ['Spell Amp', true],
+  debuff_amp: ['Debuff Amp', true],
+  manacost_reduction: ['Mana Cost Reduction', true],
+  mana_regen_multiplier: ['Mana Regen Amp', true],
+  cast_speed_pct: ['Cast Speed', true],
+};
+
+function synthesizeItemDescription(values) {
+  return Object.entries(values ?? {})
+    .filter(([, v]) => v && Number(v) !== 0)
+    .map(([k, v]) => {
+      const cleaned = String(v).replace(/(\d+)\.0{3,}\b/g, '$1');
+      const mapped = ITEM_STAT_LABELS[k.toLowerCase()];
+      if (mapped) return `+${cleaned}${mapped[1] ? '%' : ''} ${mapped[0]}`;
+      const label = k
+        .replace(/_/g, ' ')
+        .replace(/\bpct\b/gi, '%')
+        .replace(/\b\w/g, (c) => c.toUpperCase());
+      return `+${cleaned}${k.toLowerCase().endsWith('_pct') ? '%' : ''} ${label}`;
+    })
+    .join(' · ');
 }
 
 function humanizeKey(id) {
@@ -966,7 +1010,7 @@ async function main() {
     itemMap.set(id, {
       id,
       name: formatTooltipText(rawName, values),
-      description: formatTooltipText(rawDesc, values),
+      description: formatTooltipText(rawDesc, values) || (isAntique ? synthesizeItemDescription(values) : ''),
       cost,
       imgUrl: od?.img ? `${STEAM_CDN}${od.img.split('?')[0]}` : null,
       isAntique,

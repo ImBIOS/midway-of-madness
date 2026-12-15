@@ -10,8 +10,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "data:update": "node scripts/fetch-midway-data.mjs",
-    "data:verify": "node scripts/verify-data.mjs"
+    "data:update": "bun scripts/fetch-midway-data.mjs",
+    "data:verify": "bun scripts/verify-data.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.469.0",

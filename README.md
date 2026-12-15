@@ -22,14 +22,14 @@ GitHub Actions runs `.github/workflows/daily-update-and-deploy.yml` every day at
 ## Local development
 
 ```bash
-npm install
-npm run data:update
-npm run data:verify
-npm test
-npm run dev
+bun install
+bun run data:update
+bun run data:verify
+bun run test
+bun run dev
 ```
 
-Build the production bundle with `npm run build`.
+Build the production bundle with `bun run build`.
 
 ## Feedback and issues
 

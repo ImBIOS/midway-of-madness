@@ -13,7 +13,9 @@ import {
   Store,
   Users,
 } from 'lucide-react';
-import type { MidwayDataset, RunContext } from './types/midway';
+import type { HeroEntry, MidwayDataset, RunContext, ShopItemEntry } from './types/midway';
+import type { ShopSituationInput } from './engine/shopAdvisor';
+import type { LiveLineupQueryResult } from './engine/liveOpenDota';
 import { RunContextBar } from './components/RunContextBar';
 import { ShopAdvisorView } from './components/ShopAdvisorView';
 import { NpcAdvisorView } from './components/NpcAdvisorView';
@@ -24,7 +26,26 @@ import { HelpModal } from './components/HelpModal';
 
 type TabKey = 'draft' | 'shop' | 'npcs' | 'items' | 'souvenirs';
 
+export interface ShopSessionState {
+  ownedComponents: string[];
+  offeredSlots: string[];
+  discountedId: string | null;
+  ltoType: ShopSituationInput['ltoType'];
+  ltoItemId: string;
+  ltoCost: number;
+  scrollWorthBuying: boolean;
+}
+
+interface PersistedSessionState {
+  teammateIds: number[];
+  draftMode: 'all' | 'highRank';
+  onlyFree: boolean;
+  trackedTargetsByHero: Record<string, string[]>;
+  shopState: ShopSessionState;
+}
+
 const STORAGE_KEY = 'midway-oracle-context-v1';
+const SESSION_KEY = 'midway-oracle-session-v1';
 const REPO_URL = 'https://github.com/ImBIOS/midway-of-madness';
 const FEEDBACK_URL = 'https://github.com/ImBIOS/midway-of-madness/issues/new';
 
@@ -37,6 +58,24 @@ const DEFAULT_CTX: RunContext = {
   maxLives: 3,
   hasEldritchCurse: false,
   rerollsUsedThisRound: 0,
+};
+
+const DEFAULT_SHOP_STATE: ShopSessionState = {
+  ownedComponents: [],
+  offeredSlots: [],
+  discountedId: null,
+  ltoType: 'souvenir',
+  ltoItemId: 'item_force_staff',
+  ltoCost: 1600,
+  scrollWorthBuying: false,
+};
+
+const DEFAULT_SESSION: PersistedSessionState = {
+  teammateIds: [],
+  draftMode: 'all',
+  onlyFree: false,
+  trackedTargetsByHero: {},
+  shopState: DEFAULT_SHOP_STATE,
 };
 
 const TABS: Array<{
@@ -70,13 +109,52 @@ function loadSavedContext(): RunContext {
   }
 }
 
+function loadSavedSession(): PersistedSessionState {
+  try {
+    const raw = localStorage.getItem(SESSION_KEY);
+    if (!raw) return DEFAULT_SESSION;
+    const parsed = JSON.parse(raw) as Partial<PersistedSessionState>;
+    return {
+      teammateIds: Array.isArray(parsed.teammateIds) ? parsed.teammateIds.slice(0, 3) : [],
+      draftMode: parsed.draftMode === 'highRank' ? 'highRank' : 'all',
+      onlyFree: Boolean(parsed.onlyFree),
+      trackedTargetsByHero:
+        parsed.trackedTargetsByHero && typeof parsed.trackedTargetsByHero === 'object'
+          ? parsed.trackedTargetsByHero
+          : {},
+      shopState: { ...DEFAULT_SHOP_STATE, ...(parsed.shopState ?? {}) },
+    };
+  } catch {
+    return DEFAULT_SESSION;
+  }
+}
+
+function getDefaultTargetsForHero(dataset: MidwayDataset, hero: HeroEntry): string[] {
+  const itemById = new Map(dataset.items.map((i) => [i.id, i]));
+  const heroAntiques = hero.antiquePool
+    .map((id) => itemById.get(id))
+    .filter((i): i is ShopItemEntry => Boolean(i))
+    .sort((a, b) => a.cost - b.cost);
+  const heroCoreItems = hero.itemPool
+    .map((id) => itemById.get(id))
+    .filter((i): i is ShopItemEntry => Boolean(i))
+    .sort((a, b) => a.cost - b.cost);
+
+  const defaults: string[] = [];
+  if (heroAntiques[0]) defaults.push(heroAntiques[0].id);
+  const firstCraftableCore = heroCoreItems.find((i) => i.components.length > 0) ?? heroCoreItems[0];
+  if (firstCraftableCore) defaults.push(firstCraftableCore.id);
+  return defaults;
+}
+
 export default function App() {
   const [dataset, setDataset] = useState<MidwayDataset | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [tab, setTabState] = useState<TabKey>(readTabFromHash);
   const [ctx, setCtx] = useState<RunContext>(loadSavedContext);
-  const [trackedTargets, setTrackedTargets] = useState<string[]>([]);
+  const [session, setSession] = useState<PersistedSessionState>(loadSavedSession);
+  const [liveDraftResult, setLiveDraftResult] = useState<LiveLineupQueryResult | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -139,6 +217,14 @@ export default function App() {
   }, [ctx]);
 
   useEffect(() => {
+    try {
+      localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+    } catch {
+      return;
+    }
+  }, [session]);
+
+  useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       const target = e.target as HTMLElement | null;
       if (target && ['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName)) return;
@@ -160,6 +246,17 @@ export default function App() {
     return dataset.heroes.find((h) => h.internalName === ctx.heroInternalName) ?? dataset.heroes[0];
   }, [dataset, ctx.heroInternalName]);
 
+  const activeTrackedTargets = useMemo(() => {
+    if (!dataset || !activeHero) return [];
+    const saved = session.trackedTargetsByHero[activeHero.internalName];
+    if (saved !== undefined) {
+      return saved.filter(
+        (id) => activeHero.antiquePool.includes(id) || activeHero.itemPool.includes(id)
+      );
+    }
+    return getDefaultTargetsForHero(dataset, activeHero);
+  }, [dataset, activeHero, session.trackedTargetsByHero]);
+
   const updateContext = (patch: Partial<RunContext>) => {
     setCtx((prev) => ({ ...prev, ...patch }));
   };
@@ -178,14 +275,68 @@ export default function App() {
   };
 
   const toggleTarget = (itemId: string) => {
-    setTrackedTargets((prev) => (prev.includes(itemId) ? prev.filter((x) => x !== itemId) : [...prev, itemId]));
+    if (!dataset || !activeHero) return;
+    const heroKey = activeHero.internalName;
+    setSession((prev) => {
+      const current = prev.trackedTargetsByHero[heroKey] ?? getDefaultTargetsForHero(dataset, activeHero);
+      const next = current.includes(itemId) ? current.filter((x) => x !== itemId) : [...current, itemId];
+      return {
+        ...prev,
+        trackedTargetsByHero: {
+          ...prev.trackedTargetsByHero,
+          [heroKey]: next,
+        },
+      };
+    });
+  };
+
+  const restoreDefaultTargets = () => {
+    if (!dataset || !activeHero) return;
+    const heroKey = activeHero.internalName;
+    const defaults = getDefaultTargetsForHero(dataset, activeHero);
+    setSession((prev) => ({
+      ...prev,
+      trackedTargetsByHero: {
+        ...prev.trackedTargetsByHero,
+        [heroKey]: defaults,
+      },
+    }));
+    showToast(`Loaded default shop targets for ${activeHero.name}`);
   };
 
   const trackAndOpenShop = (itemId: string) => {
-    const itemName = dataset?.items.find((i) => i.id === itemId)?.name ?? 'Item';
-    setTrackedTargets((prev) => (prev.includes(itemId) ? prev : [...prev, itemId]));
+    if (!dataset || !activeHero) return;
+    const itemName = dataset.items.find((i) => i.id === itemId)?.name ?? 'Item';
+    const heroKey = activeHero.internalName;
+    setSession((prev) => {
+      const current = prev.trackedTargetsByHero[heroKey] ?? getDefaultTargetsForHero(dataset, activeHero);
+      const next = current.includes(itemId) ? current : [...current, itemId];
+      return {
+        ...prev,
+        trackedTargetsByHero: {
+          ...prev.trackedTargetsByHero,
+          [heroKey]: next,
+        },
+      };
+    });
     setTab('shop');
     showToast(`Tracking ${itemName} in Shop Advisor`);
+  };
+
+  const updateShopState = (patch: Partial<ShopSessionState>) => {
+    setSession((prev) => ({
+      ...prev,
+      shopState: { ...prev.shopState, ...patch },
+    }));
+  };
+
+  const resetShopState = () => {
+    setSession((prev) => ({
+      ...prev,
+      shopState: DEFAULT_SHOP_STATE,
+    }));
+    updateContext({ rerollsUsedThisRound: 0 });
+    showToast('Reset shop state for this round');
   };
 
   const selectHero = (internalName: string) => {
@@ -306,6 +457,7 @@ export default function App() {
               href={REPO_URL}
               target="_blank"
               rel="noreferrer"
+              aria-label="Open Source GitHub repository"
               className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 font-medium text-[#d6cde0] transition hover:bg-white/10"
             >
               <Github className="h-3.5 w-3.5" />
@@ -376,6 +528,20 @@ export default function App() {
             <HeroDraftView
               dataset={dataset}
               activeHero={activeHero}
+              teammateIds={session.teammateIds}
+              mode={session.draftMode}
+              onlyFree={session.onlyFree}
+              liveResult={liveDraftResult}
+              onChangeTeammates={(nextIds) =>
+                setSession((prev) => ({ ...prev, teammateIds: nextIds }))
+              }
+              onChangeMode={(nextMode) =>
+                setSession((prev) => ({ ...prev, draftMode: nextMode }))
+              }
+              onChangeOnlyFree={(nextFree) =>
+                setSession((prev) => ({ ...prev, onlyFree: nextFree }))
+              }
+              onChangeLiveResult={setLiveDraftResult}
               onSelectActiveHero={selectHero}
               onLockAndOpenShop={lockHeroAndOpenShop}
             />
@@ -385,11 +551,14 @@ export default function App() {
               dataset={dataset}
               ctx={ctx}
               activeHero={activeHero}
-              trackedTargets={trackedTargets}
+              trackedTargets={activeTrackedTargets}
+              shopState={session.shopState}
               onToggleTarget={toggleTarget}
+              onRestoreDefaultTargets={restoreDefaultTargets}
+              onUpdateShopState={updateShopState}
+              onResetShopState={resetShopState}
               onUpdateContext={updateContext}
               onOpenGuide={() => setHelpOpen(true)}
-              onNotify={showToast}
             />
           )}
           {tab === 'npcs' && <NpcAdvisorView dataset={dataset} ctx={ctx} activeHero={activeHero} />}
@@ -397,7 +566,7 @@ export default function App() {
             <ItemsAntiquesView
               dataset={dataset}
               activeHero={activeHero}
-              trackedTargets={trackedTargets}
+              trackedTargets={activeTrackedTargets}
               onTrackAndOpenShop={trackAndOpenShop}
             />
           )}

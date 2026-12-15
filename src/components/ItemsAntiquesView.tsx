@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { ArrowUpRight, CheckCircle2, Hammer, Plus, Search, Sparkles } from 'lucide-react';
 import type { HeroEntry, MidwayDataset, ShopItemEntry } from '../types/midway';
 import { getHeroAntiques } from '../engine/buildAdvisor';
+import { cleanTooltipCopy, formatItemStatSummary } from '../utils/formatters';
 
 interface Props {
   dataset: MidwayDataset;
@@ -167,9 +168,13 @@ export function ItemsAntiquesView({ dataset, activeHero, trackedTargets, onTrack
                           </button>
                         </div>
 
-                        {plan.item.description && (
-                          <p className="mt-2.5 text-xs leading-relaxed text-[#cfc6da]">{plan.item.description}</p>
-                        )}
+                        {(() => {
+                          const desc =
+                            cleanTooltipCopy(plan.item.description) || formatItemStatSummary(plan.item.values);
+                          return desc ? (
+                            <p className="mt-2.5 text-xs leading-relaxed text-[#cfc6da]">{desc}</p>
+                          ) : null;
+                        })()}
 
                         <div className="mt-3 rounded-xl border border-white/10 bg-[#100c15] p-2.5">
                           <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1 text-[11px] uppercase tracking-wider text-[#b3a8bf]">
@@ -280,9 +285,10 @@ export function ItemsAntiquesView({ dataset, activeHero, trackedTargets, onTrack
                     </span>
                   )}
                 </div>
-                {item.description && (
-                  <p className="mt-2 text-xs leading-relaxed text-[#cfc6da]">{item.description}</p>
-                )}
+                {(() => {
+                  const desc = cleanTooltipCopy(item.description) || formatItemStatSummary(item.values);
+                  return desc ? <p className="mt-2 text-xs leading-relaxed text-[#cfc6da]">{desc}</p> : null;
+                })()}
               </article>
             );
           })}

@@ -24,6 +24,14 @@ import { fetchLiveExactLineupStats, type LiveLineupQueryResult } from '../engine
 interface Props {
   dataset: MidwayDataset;
   activeHero: HeroEntry;
+  teammateIds: number[];
+  mode: 'all' | 'highRank';
+  onlyFree: boolean;
+  liveResult: LiveLineupQueryResult | null;
+  onChangeTeammates: (next: number[]) => void;
+  onChangeMode: (next: 'all' | 'highRank') => void;
+  onChangeOnlyFree: (next: boolean) => void;
+  onChangeLiveResult: (next: LiveLineupQueryResult | null) => void;
   onSelectActiveHero: (internalName: string) => void;
   onLockAndOpenShop: (internalName: string) => void;
 }
@@ -42,14 +50,23 @@ function formatDuration(sec: number): string {
   return `${m}m ${s.toString().padStart(2, '0')}s`;
 }
 
-export function HeroDraftView({ dataset, activeHero, onSelectActiveHero, onLockAndOpenShop }: Props) {
-  const [teammateIds, setTeammateIds] = useState<number[]>([]);
-  const [mode, setMode] = useState<'all' | 'highRank'>('all');
-  const [onlyFree, setOnlyFree] = useState(false);
+export function HeroDraftView({
+  dataset,
+  activeHero,
+  teammateIds,
+  mode,
+  onlyFree,
+  liveResult,
+  onChangeTeammates,
+  onChangeMode,
+  onChangeOnlyFree,
+  onChangeLiveResult,
+  onSelectActiveHero,
+  onLockAndOpenShop,
+}: Props) {
   const [teammateSearch, setTeammateSearch] = useState('');
   const [tableSearch, setTableSearch] = useState('');
   const [pickerExpanded, setPickerExpanded] = useState(true);
-  const [liveResult, setLiveResult] = useState<LiveLineupQueryResult | null>(null);
   const [liveLoading, setLiveLoading] = useState(false);
   const [liveError, setLiveError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -109,11 +126,12 @@ export function HeroDraftView({ dataset, activeHero, onSelectActiveHero, onLockA
   const squadFull = teammateIds.length >= 3;
 
   const toggleTeammate = (id: number) => {
-    setTeammateIds((prev) => {
-      if (prev.includes(id)) return prev.filter((x) => x !== id);
-      if (prev.length >= 3) return prev;
-      return [...prev, id];
-    });
+    if (teammateIds.includes(id)) {
+      onChangeTeammates(teammateIds.filter((x) => x !== id));
+      return;
+    }
+    if (teammateIds.length >= 3) return;
+    onChangeTeammates([...teammateIds, id]);
   };
 
   async function runLiveOpenDotaLookup() {
@@ -125,7 +143,7 @@ export function HeroDraftView({ dataset, activeHero, onSelectActiveHero, onLockA
     setLiveError(null);
     try {
       const res = await fetchLiveExactLineupStats(dataset, teammateIds, controller.signal);
-      setLiveResult(res);
+      onChangeLiveResult(res);
     } catch (err: unknown) {
       if ((err as { name?: string })?.name === 'AbortError') return;
       setLiveError(err instanceof Error ? err.message : 'OpenDota query failed');
@@ -155,7 +173,7 @@ export function HeroDraftView({ dataset, activeHero, onSelectActiveHero, onLockA
             <button
               type="button"
               aria-pressed={mode === 'all'}
-              onClick={() => setMode('all')}
+              onClick={() => onChangeMode('all')}
               className={`min-h-[34px] rounded-md px-3 py-1 font-medium transition ${
                 mode === 'all' ? 'bg-[#e2b154]/25 text-[#fff6e5]' : 'text-[#b3a8bf] hover:text-[#f3ece1]'
               }`}
@@ -165,7 +183,7 @@ export function HeroDraftView({ dataset, activeHero, onSelectActiveHero, onLockA
             <button
               type="button"
               aria-pressed={mode === 'highRank'}
-              onClick={() => setMode('highRank')}
+              onClick={() => onChangeMode('highRank')}
               className={`min-h-[34px] rounded-md px-3 py-1 font-medium transition ${
                 mode === 'highRank' ? 'bg-[#2dd4bf]/20 text-[#99f6e4]' : 'text-[#b3a8bf] hover:text-[#f3ece1]'
               }`}
@@ -177,7 +195,7 @@ export function HeroDraftView({ dataset, activeHero, onSelectActiveHero, onLockA
           <button
             type="button"
             aria-pressed={onlyFree}
-            onClick={() => setOnlyFree((v) => !v)}
+            onClick={() => onChangeOnlyFree(!onlyFree)}
             className={`min-h-[36px] rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
               onlyFree
                 ? 'border-[#2dd4bf] bg-[#2dd4bf]/15 text-[#99f6e4]'
@@ -224,8 +242,8 @@ export function HeroDraftView({ dataset, activeHero, onSelectActiveHero, onLockA
               <button
                 type="button"
                 onClick={() => {
-                  setTeammateIds([]);
-                  setLiveResult(null);
+                  onChangeTeammates([]);
+                  onChangeLiveResult(null);
                   setLiveError(null);
                   setPickerExpanded(true);
                 }}
@@ -567,7 +585,7 @@ export function HeroDraftView({ dataset, activeHero, onSelectActiveHero, onLockA
               type="button"
               onClick={() => {
                 setTableSearch('');
-                setOnlyFree(false);
+                onChangeOnlyFree(false);
               }}
               className="min-h-[34px] rounded-lg border border-[#e2b154]/45 bg-[#e2b154]/12 px-3 py-1.5 font-medium text-[#f5ce7a]"
             >
@@ -714,7 +732,7 @@ export function HeroDraftView({ dataset, activeHero, onSelectActiveHero, onLockA
                 <button
                   key={team.heroIds.join('-')}
                   type="button"
-                  onClick={() => setTeammateIds(team.heroIds.slice(0, 3))}
+                  onClick={() => onChangeTeammates(team.heroIds.slice(0, 3))}
                   aria-label={`Load first 3 allies from #${idx + 1} squad (${names}, ${team.winRate.toFixed(1)}% win rate)`}
                   className="flex w-full flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#120e18] p-2.5 text-left transition hover:border-[#e2b154]/50 hover:bg-[#191322]"
                 >
