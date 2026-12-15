@@ -11,13 +11,19 @@ import {
 import { cleanTooltipCopy, formatAugmentDescription, formatAugmentTitle } from '../utils/formatters';
 import { NumericInput } from './NumericInput';
 
+type SouvenirSubtab = 'souvenirs' | 'augments' | 'perks' | 'patches';
+
 interface Props {
   dataset: MidwayDataset;
   activeHero: HeroEntry;
+  subtab?: SouvenirSubtab;
+  onChangeSubtab?: (next: SouvenirSubtab) => void;
 }
 
-export function SouvenirsAugmentsView({ dataset, activeHero }: Props) {
-  const [subtab, setSubtab] = useState<'souvenirs' | 'augments' | 'perks' | 'patches'>('souvenirs');
+export function SouvenirsAugmentsView({ dataset, activeHero, subtab: controlledSubtab, onChangeSubtab }: Props) {
+  const [internalSubtab, setInternalSubtab] = useState<SouvenirSubtab>('souvenirs');
+  const subtab = controlledSubtab ?? internalSubtab;
+  const setSubtab = onChangeSubtab ?? setInternalSubtab;
   const [search, setSearch] = useState('');
   const [cogsInput, setCogsInput] = useState(510);
 

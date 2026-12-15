@@ -18,6 +18,7 @@ import {
   getHeroSouvenirs,
   maxPointsForCogs,
 } from '../buildAdvisor';
+import { buildHeroGameplan } from '../runGuide';
 import {
   cleanTooltipCopy,
   formatAugmentDescription,
@@ -263,5 +264,22 @@ describe('Build, Souvenir, Antique & Strange Exchange Advisor', () => {
         'Largo'
       )
     ).toBe('Catchy Lick: Radius: 40 / 60 / 80');
+  });
+
+  it('builds a clear round-by-round Play Guide with antique bait trick, core items, souvenirs, augments, and active NPCs', () => {
+    const lc = dataset.heroes.find((h) => h.slug === 'legion_commander')!;
+    const act1 = buildHeroGameplan(dataset, makeContext({ round: 1, gold: 800, lives: 3, maxLives: 3 }), lc);
+    expect(act1.actNumber).toBe(1);
+    expect(act1.primaryAntique).not.toBeNull();
+    expect(act1.primaryAntique!.baitComponent).not.toBeNull();
+    expect(act1.coreItems.length).toBe(3);
+    expect(act1.topSouvenirs.length).toBe(4);
+    expect(act1.topAugments.length).toBe(4);
+    expect(act1.stepsNow.some((s) => s.priority === 'AVOID' && /reroll/i.test(s.title))).toBe(true);
+
+    const lowLifeBoss = buildHeroGameplan(dataset, makeContext({ round: 14, gold: 4500, lives: 0, maxLives: 3 }), lc);
+    expect(lowLifeBoss.actNumber).toBe(3);
+    expect(lowLifeBoss.stepsNow[0].id).toBe('refill-life');
+    expect(lowLifeBoss.stepsNow.some((s) => s.id === 'act3-finale')).toBe(true);
   });
 });

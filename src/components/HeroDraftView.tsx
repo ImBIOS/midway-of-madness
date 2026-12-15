@@ -32,8 +32,7 @@ interface Props {
   onChangeMode: (next: 'all' | 'highRank') => void;
   onChangeOnlyFree: (next: boolean) => void;
   onChangeLiveResult: (next: LiveLineupQueryResult | null) => void;
-  onSelectActiveHero: (internalName: string) => void;
-  onLockAndOpenShop: (internalName: string) => void;
+  onLockAndStartGuide: (internalName: string) => void;
 }
 
 const TIER_COLORS: Record<HeroTier, string> = {
@@ -61,8 +60,7 @@ export function HeroDraftView({
   onChangeMode,
   onChangeOnlyFree,
   onChangeLiveResult,
-  onSelectActiveHero,
-  onLockAndOpenShop,
+  onLockAndStartGuide,
 }: Props) {
   const [teammateSearch, setTeammateSearch] = useState('');
   const [tableSearch, setTableSearch] = useState('');
@@ -543,14 +541,14 @@ export function HeroDraftView({
 
               <button
                 type="button"
-                onClick={() => onLockAndOpenShop(c.hero.internalName)}
+                onClick={() => onLockAndStartGuide(c.hero.internalName)}
                 className={`mt-4 inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition ${
                   idx === 0
                     ? 'bg-[#e2b154] text-[#120d17] hover:bg-[#efc36b]'
                     : 'border border-[#e2b154]/45 bg-[#e2b154]/12 text-[#f5ce7a] hover:bg-[#e2b154]/22'
                 }`}
               >
-                <span>Pick {c.hero.name} &amp; Open Shop Advisor</span>
+                <span>Pick {c.hero.name} &amp; Open Play Guide</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </button>
             </article>
@@ -696,10 +694,10 @@ export function HeroDraftView({
                           </button>
                           <button
                             type="button"
-                            onClick={() => onSelectActiveHero(c.hero.internalName)}
+                            onClick={() => onLockAndStartGuide(c.hero.internalName)}
                             className="min-h-[34px] rounded-md border border-[#e2b154]/35 bg-[#e2b154]/10 px-2.5 py-1 text-[11px] font-medium text-[#f5ce7a] hover:bg-[#e2b154]/20"
                           >
-                            {isActive ? 'Active' : 'Use'}
+                            {isActive ? 'Guide' : 'Pick'}
                           </button>
                         </div>
                       </td>

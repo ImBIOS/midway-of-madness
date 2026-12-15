@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import {
   AlertTriangle,
+  ArrowLeft,
   ArrowRight,
   CheckCircle2,
   Coins,
@@ -33,6 +34,7 @@ interface Props {
   onResetShopState: () => void;
   onUpdateContext: (patch: Partial<RunContext> | ((prev: RunContext) => RunContext)) => void;
   onOpenGuide: () => void;
+  onBackToPlayGuide: () => void;
 }
 
 const VERDICT_STYLE: Record<ShopActionVerdict, { bg: string; label: string }> = {
@@ -57,6 +59,7 @@ export function ShopAdvisorView({
   onResetShopState,
   onUpdateContext,
   onOpenGuide,
+  onBackToPlayGuide,
 }: Props) {
   const itemById = useMemo(() => new Map(dataset.items.map((i) => [i.id, i])), [dataset.items]);
 
@@ -174,15 +177,25 @@ export function ShopAdvisorView({
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="font-mono-num text-xs uppercase tracking-[0.2em] text-[#e2b154]">
-            Live Shop Weight Engine
-          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="font-mono-num text-xs uppercase tracking-[0.2em] text-[#e2b154]">
+              Optional Advanced Shop Simulator
+            </p>
+            <button
+              type="button"
+              onClick={onBackToPlayGuide}
+              className="inline-flex items-center gap-1 rounded-md border border-white/15 bg-white/5 px-2 py-0.5 text-[11px] font-medium text-[#d6cde0] hover:border-[#e2b154]/50 hover:text-[#fff6e5]"
+            >
+              <ArrowLeft className="h-3 w-3" />
+              <span>Simple Play Guide</span>
+            </button>
+          </div>
           <h2 className="mt-1 text-2xl font-bold text-[#f3ece1] sm:text-3xl">
-            Live Shop Advisor for {activeHero.name}
+            Live Shop Calculator for {activeHero.name}
           </h2>
           <p className="mt-1 max-w-2xl text-sm text-[#b3a8bf]">
-            Exact roll odds from Valve&apos;s game constants ({cfg.upgradeWeightMultiplier}x component bait,{' '}
-            {cfg.skippedAffordableWeightMultiplier}x skipped-affordable penalty, Round {ctx.round} cap{' '}
+            Want the simple round-by-round plan? Use <strong>Play Guide</strong>. Use this calculator when you want to
+            plug in exact shop slots to check bait odds, pins, and rerolls (Round {ctx.round} cap{' '}
             {report.roundConfig.shopMaxItemCost.toLocaleString()}g).
           </p>
         </div>

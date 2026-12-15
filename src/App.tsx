@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  BookOpen,
   CheckCircle2,
+  Compass,
   Database,
   ExternalLink,
   Github,
-  Hammer,
   HelpCircle,
   MessageSquarePlus,
   RefreshCw,
@@ -16,15 +17,16 @@ import {
 import type { HeroEntry, MidwayDataset, RunContext, ShopItemEntry } from './types/midway';
 import type { ShopSituationInput } from './engine/shopAdvisor';
 import type { LiveLineupQueryResult } from './engine/liveOpenDota';
+import { buildHeroGameplan } from './engine/runGuide';
 import { RunContextBar } from './components/RunContextBar';
+import { RunGuideView } from './components/RunGuideView';
 import { ShopAdvisorView } from './components/ShopAdvisorView';
 import { NpcAdvisorView } from './components/NpcAdvisorView';
 import { HeroDraftView } from './components/HeroDraftView';
-import { ItemsAntiquesView } from './components/ItemsAntiquesView';
-import { SouvenirsAugmentsView } from './components/SouvenirsAugmentsView';
+import { CodexView, type CodexSection } from './components/CodexView';
 import { HelpModal } from './components/HelpModal';
 
-type TabKey = 'draft' | 'shop' | 'npcs' | 'items' | 'souvenirs';
+type TabKey = 'draft' | 'guide' | 'shop' | 'npcs' | 'codex';
 
 export interface ShopSessionState {
   ownedComponents: string[];
@@ -52,9 +54,9 @@ const FEEDBACK_URL = 'https://github.com/ImBIOS/midway-of-madness/issues/new';
 const DEFAULT_CTX: RunContext = {
   heroInternalName: 'npc_dota_hero_legion_commander',
   difficulty: 2,
-  round: 7,
-  gold: 2800,
-  lives: 2,
+  round: 1,
+  gold: 800,
+  lives: 3,
   maxLives: 3,
   hasEldritchCurse: false,
   rerollsUsedThisRound: 0,
@@ -85,18 +87,21 @@ const TABS: Array<{
   mobileLabel: string;
   icon: typeof ShoppingBag;
 }> = [
-  { key: 'draft', shortcut: '1', label: 'Hero Picker', mobileLabel: 'Draft', icon: Users },
-  { key: 'shop', shortcut: '2', label: 'Shop Advisor', mobileLabel: 'Shop', icon: ShoppingBag },
-  { key: 'npcs', shortcut: '3', label: 'NPC Offers', mobileLabel: 'NPCs', icon: Store },
-  { key: 'items', shortcut: '4', label: 'Antiques & Items', mobileLabel: 'Items', icon: Hammer },
-  { key: 'souvenirs', shortcut: '5', label: 'Souvenirs & Perks', mobileLabel: 'Perks', icon: Sparkles },
+  { key: 'draft', shortcut: '1', label: 'Pick Hero', mobileLabel: 'Hero', icon: Users },
+  { key: 'guide', shortcut: '2', label: 'Play Guide', mobileLabel: 'Guide', icon: Compass },
+  { key: 'shop', shortcut: '3', label: 'Shop Calc', mobileLabel: 'Shop', icon: ShoppingBag },
+  { key: 'npcs', shortcut: '4', label: 'NPC Offers', mobileLabel: 'NPCs', icon: Store },
+  { key: 'codex', shortcut: '5', label: 'Codex & Perks', mobileLabel: 'Codex', icon: BookOpen },
 ];
 
 const VALID_TAB_KEYS = new Set<TabKey>(TABS.map((t) => t.key));
 
-function readTabFromHash(): TabKey {
-  const raw = window.location.hash.replace(/^#/, '') as TabKey;
-  return VALID_TAB_KEYS.has(raw) ? raw : 'draft';
+function readLocationState(): { tab: TabKey; codexSection: CodexSection } {
+  const raw = window.location.hash.replace(/^#/, '');
+  if (raw === 'items') return { tab: 'codex', codexSection: 'items' };
+  if (raw === 'souvenirs') return { tab: 'codex', codexSection: 'souvenirs' };
+  if (VALID_TAB_KEYS.has(raw as TabKey)) return { tab: raw as TabKey, codexSection: 'items' };
+  return { tab: 'draft', codexSection: 'items' };
 }
 
 function isPlainObject(v: unknown): v is Record<string, unknown> {
@@ -195,28 +200,26 @@ function loadSavedSession(): PersistedSessionState {
 }
 
 function getDefaultTargetsForHero(dataset: MidwayDataset, hero: HeroEntry): string[] {
+  const gameplan = buildHeroGameplan(dataset, DEFAULT_CTX, hero);
+  if (gameplan.primaryAntique) {
+    return [gameplan.primaryAntique.item.id];
+  }
   const itemById = new Map(dataset.items.map((i) => [i.id, i]));
-  const heroAntiques = hero.antiquePool
-    .map((id) => itemById.get(id))
-    .filter((i): i is ShopItemEntry => Boolean(i))
-    .sort((a, b) => a.cost - b.cost);
   const heroCoreItems = hero.itemPool
     .map((id) => itemById.get(id))
     .filter((i): i is ShopItemEntry => Boolean(i))
     .sort((a, b) => a.cost - b.cost);
-
-  const defaults: string[] = [];
-  if (heroAntiques[0]) defaults.push(heroAntiques[0].id);
   const firstCraftableCore = heroCoreItems.find((i) => i.components.length > 0) ?? heroCoreItems[0];
-  if (firstCraftableCore) defaults.push(firstCraftableCore.id);
-  return defaults;
+  return firstCraftableCore ? [firstCraftableCore.id] : [];
 }
 
 export default function App() {
+  const initialRoute = readLocationState();
   const [dataset, setDataset] = useState<MidwayDataset | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
-  const [tab, setTabState] = useState<TabKey>(readTabFromHash);
+  const [tab, setTabState] = useState<TabKey>(initialRoute.tab);
+  const [codexSection, setCodexSection] = useState<CodexSection>(initialRoute.codexSection);
   const [ctx, setCtx] = useState<RunContext>(loadSavedContext);
   const [session, setSession] = useState<PersistedSessionState>(loadSavedSession);
   const [liveDraftResult, setLiveDraftResult] = useState<LiveLineupQueryResult | null>(null);
@@ -245,7 +248,9 @@ export default function App() {
 
   useEffect(() => {
     function onHashChange() {
-      setTabState(readTabFromHash());
+      const next = readLocationState();
+      setTabState(next.tab);
+      if (next.tab === 'codex') setCodexSection(next.codexSection);
     }
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
@@ -333,11 +338,11 @@ export default function App() {
       heroInternalName: prev.heroInternalName,
       round: 1,
       gold: 800,
-      lives: 2,
+      lives: 3,
       hasEldritchCurse: false,
       rerollsUsedThisRound: 0,
     }));
-    showToast('Reset run state to Round 1, 800g, 2/3 lives');
+    showToast('Reset run state to Round 1, 800g, 3/3 lives');
   };
 
   const toggleTarget = (itemId: string) => {
@@ -408,17 +413,18 @@ export default function App() {
     showToast('Reset shop state for this round');
   };
 
-  const selectHero = (internalName: string) => {
+  const lockHeroAndStartGuide = (internalName: string) => {
     const heroName = dataset?.heroes.find((h) => h.internalName === internalName)?.name ?? 'Hero';
     updateContext({ heroInternalName: internalName });
-    showToast(`Active hero set to ${heroName}`);
+    setTab('guide');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    showToast(`Locked ${heroName} — follow your Round ${ctx.round} Play Guide`);
   };
 
-  const lockHeroAndOpenShop = (internalName: string) => {
-    const heroName = dataset?.heroes.find((h) => h.internalName === internalName)?.name ?? 'Hero';
-    updateContext({ heroInternalName: internalName });
-    setTab('shop');
-    showToast(`Locked ${heroName} and opened Shop Advisor`);
+  const openCodexAt = (section: CodexSection = 'items') => {
+    setCodexSection(section);
+    setTab('codex');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, idx: number) => {
@@ -614,8 +620,19 @@ export default function App() {
                 setSession((prev) => ({ ...prev, onlyFree: nextFree }))
               }
               onChangeLiveResult={setLiveDraftResult}
-              onSelectActiveHero={selectHero}
-              onLockAndOpenShop={lockHeroAndOpenShop}
+              onLockAndStartGuide={lockHeroAndStartGuide}
+            />
+          )}
+          {tab === 'guide' && (
+            <RunGuideView
+              dataset={dataset}
+              ctx={ctx}
+              activeHero={activeHero}
+              onUpdateContext={updateContext}
+              onTrackAndOpenShop={trackAndOpenShop}
+              onOpenShopCalc={() => setTab('shop')}
+              onOpenNpcs={() => setTab('npcs')}
+              onOpenCodex={openCodexAt}
             />
           )}
           {tab === 'shop' && (
@@ -631,18 +648,20 @@ export default function App() {
               onResetShopState={resetShopState}
               onUpdateContext={updateContext}
               onOpenGuide={() => setHelpOpen(true)}
+              onBackToPlayGuide={() => setTab('guide')}
             />
           )}
           {tab === 'npcs' && <NpcAdvisorView dataset={dataset} ctx={ctx} activeHero={activeHero} />}
-          {tab === 'items' && (
-            <ItemsAntiquesView
+          {tab === 'codex' && (
+            <CodexView
               dataset={dataset}
               activeHero={activeHero}
               trackedTargets={activeTrackedTargets}
+              section={codexSection}
+              onChangeSection={setCodexSection}
               onTrackAndOpenShop={trackAndOpenShop}
             />
           )}
-          {tab === 'souvenirs' && <SouvenirsAugmentsView dataset={dataset} activeHero={activeHero} />}
         </div>
       </main>
 

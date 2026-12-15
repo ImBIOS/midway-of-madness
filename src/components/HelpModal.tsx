@@ -75,17 +75,18 @@ export function HelpModal({ open, dataset, onClose }: Props) {
             </h3>
             <ol className="mt-2.5 list-decimal space-y-1.5 pl-5 text-xs leading-relaxed text-[#c7bdd0]">
               <li>
-                In <strong>Hero Picker</strong>, click the 1 to 3 heroes your teammates picked, then optionally click{' '}
-                <strong>Query Exact Team WR Live</strong> for exact OpenDota 4-hero win rates.
+                In <strong>Pick Hero</strong> (<kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono-num">1</kbd>
+                ), click the 1 to 3 heroes your teammates locked, then click <strong>Pick &amp; Open Play Guide</strong>.
               </li>
               <li>
-                Lock your recommended hero to update your sticky <strong>Run Context Bar</strong> (Hero, Difficulty,
-                Round, Gold, Lives, Eldritch Curse).
+                Stay on <strong>Play Guide</strong> (<kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono-num">2</kbd>
+                ) during your match. Tap <strong>Next Round</strong> after each room to see your round-by-round actions,
+                best Antique bait trick, core items, Souvenirs, Augments, and active Event NPCs.
               </li>
               <li>
-                Between stages, press <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono-num">2</kbd> for{' '}
-                <strong>Shop Advisor</strong> (check bait odds, Limited-Time Offers, and reroll timing) or{' '}
-                <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono-num">3</kbd> for{' '}
+                Need exact reroll or pin math on a tricky shop? Press{' '}
+                <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono-num">3</kbd> for <strong>Shop Calc</strong>{' '}
+                or <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono-num">4</kbd> for all 16{' '}
                 <strong>NPC Offers</strong>.
               </li>
             </ol>
