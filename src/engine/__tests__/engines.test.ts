@@ -67,12 +67,12 @@ describe('Hero Draft Engine', () => {
     const avoid = dataset.avoidTeams[0];
     const evalAvoid = evaluateSquad(dataset, avoid.heroIds);
     expect(evalAvoid.exactAvoidTeam).not.toBeNull();
-    expect(evalAvoid.warnings.some((w) => w.includes('Historically weak 4-stack'))).toBe(true);
+    expect(evalAvoid.warnings.some((w) => w.includes(`${avoid.wins.toLocaleString('en-US')} wins / ${avoid.games.toLocaleString('en-US')} runs`))).toBe(true);
 
     const top = dataset.topTeams[0];
     const evalTop = evaluateSquad(dataset, top.heroIds);
     expect(evalTop.exactTopTeam).not.toBeNull();
-    expect(evalTop.strengths.some((s) => s.includes('Proven meta 4-stack'))).toBe(true);
+    expect(evalTop.strengths.some((s) => s.includes(`${top.wins.toLocaleString('en-US')} wins / ${top.games.toLocaleString('en-US')} runs`))).toBe(true);
   });
 
   it('builds safe OpenDota exact-lineup SQL and blends live exact stats into draft ranking', () => {
@@ -94,7 +94,7 @@ describe('Hero Draft Engine', () => {
   });
 });
 
-describe('Valve-Exact Shop Advisor Engine', () => {
+describe('Shop Advisor Engine', () => {
   it('computes life prices and quadratic reroll costs from Valve vdata', () => {
     expect(getLifePrice(dataset.shopConfig, 0)).toBe(500);
     expect(getLifePrice(dataset.shopConfig, 1)).toBe(600);

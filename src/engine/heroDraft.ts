@@ -1,4 +1,4 @@
-import type { HeroEntry, MidwayDataset, RoleTag, TeamComp } from '../types/midway';
+import type { DatasetMeta, HeroEntry, MidwayDataset, RoleTag, TeamComp } from '../types/midway';
 import type { ExactTeammateStat } from './liveOpenDota';
 import type {
   PersonalWeightMode,
@@ -12,8 +12,19 @@ export interface PairBreakdown {
   teammateId: number;
   teammateName: string;
   games: number;
+  wins: number;
   winRate: number;
   synergyLift: number;
+}
+
+/** `calculated`: formula over recorded results. `judgment`: hand-set size or curated input. */
+export type ScoreBasis = 'calculated' | 'judgment';
+
+export interface ScoreFactor {
+  label: string;
+  value: number;
+  basis: ScoreBasis;
+  detail: string;
 }
 
 export interface DraftCandidate {
@@ -32,6 +43,8 @@ export interface DraftCandidate {
   exactLiveStat: ExactTeammateStat | null;
   matchingTopTeams: TeamComp[];
   matchingAvoidTeams: TeamComp[];
+  /** Every term of draftScore. The values add up to it exactly. */
+  scoreFactors: ScoreFactor[];
   reasons: string[];
 }
 
@@ -49,6 +62,54 @@ export interface SquadEvaluation {
 }
 
 const CORE_ROLES: RoleTag[] = ['Frontline', 'Boss DPS', 'Wave Clear', 'Support'];
+
+export function signed(value: number, digits = 2): string {
+  const rounded = Number(value.toFixed(digits)) || 0;
+  return `${rounded >= 0 ? '+' : ''}${rounded.toFixed(digits)}`;
+}
+
+export function formatRecord(wins: number, games: number): string {
+  return `${wins.toLocaleString('en-US')} wins / ${games.toLocaleString('en-US')} runs`;
+}
+
+/** Actual span of the matches in the snapshot, not the date the snapshot was built. */
+export function formatSamplePeriod(meta: Pick<DatasetMeta, 'dataRangeStart' | 'dataRangeEnd'>): string {
+  const day = (sec: number) =>
+    new Date(sec * 1000).toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      timeZone: 'UTC',
+    });
+  const start = day(meta.dataRangeStart);
+  const end = day(meta.dataRangeEnd);
+  return start === end ? `${end} UTC` : `${start} to ${end} UTC`;
+}
+
+function describePersonalFactor(
+  stat: PlayerHeroStat | null,
+  isFavorite: boolean,
+  weightMode: PersonalWeightMode
+): Pick<ScoreFactor, 'basis' | 'detail'> {
+  const scale = weightMode === 'comfort' ? ' Comfort First multiplies it by 1.8.' : '';
+  if (stat && (stat.allGames > 0 || stat.midwayGames > 0)) {
+    return {
+      basis: 'calculated',
+      detail:
+        'From your recorded games and win rate on this hero. Win rates from few games are pulled toward average.' +
+        (isFavorite ? ' Includes a set +2.0 for your star.' : '') +
+        scale,
+    };
+  }
+  return {
+    basis: 'judgment',
+    detail:
+      (isFavorite
+        ? 'You starred this hero, so we add a set bonus. No recorded games back it.'
+        : 'OpenDota has no games for you on this hero. We assume a hero that is new to you is harder to win with.') +
+      scale,
+  };
+}
 
 function buildPairLookup(dataset: MidwayDataset) {
   const map = new Map<string, { games: number; wins: number; winRate: number; synergyLift: number }>();
@@ -210,6 +271,7 @@ export function rankHeroesForDraft(
             teammateId: mate.id,
             teammateName: mate.name,
             games: p.games,
+            wins: p.wins,
             winRate: p.winRate,
             synergyLift: p.synergyLift,
           });
@@ -243,7 +305,6 @@ export function rankHeroesForDraft(
       const compPenalty = matchingAvoidTeams.length > 0 ? -2.5 : 0;
 
       const exactLiveStat = options.exactLiveStats?.[hero.id] ?? null;
-      const baselineWr = options.mode === 'highRank' ? dataset.meta.highRankWinRate : dataset.meta.overallWinRate;
       const teamWrSum = lockedHeroes.reduce(
         (sum, mate) => sum + (options.mode === 'highRank' ? mate.highRankWinRate : mate.winRate),
         options.mode === 'highRank' ? hero.highRankWinRate : hero.winRate
@@ -256,6 +317,8 @@ export function rankHeroesForDraft(
 
       let liveAdjustment = 0;
       if (exactLiveStat) {
+        // The live query has no rank filter, so its baseline is the all-ranks average in both modes.
+        const baselineWr = dataset.meta.overallWinRate;
         const shrink = exactLiveStat.games / (exactLiveStat.games + 120);
         liveAdjustment = Number(((exactLiveStat.winRate - baselineWr) * shrink * 0.75).toFixed(2));
       }
@@ -272,16 +335,59 @@ export function rankHeroesForDraft(
         dataset.meta.overallWinRate
       );
 
-      const draftScore = Number(
-        (
-          (exactLiveStat ? baseScore * 0.45 + liveAdjustment : baseScore) +
-          avgSynergyLift * 1.15 +
-          roleBonus +
-          compBonus +
-          compPenalty +
-          personalBonus
-        ).toFixed(2)
-      );
+      const factors: ScoreFactor[] = [
+        {
+          label: options.mode === 'highRank' ? 'Divine+ hero rating' : 'Hero rating',
+          value: exactLiveStat ? baseScore * 0.45 : baseScore,
+          basis: 'calculated',
+          detail:
+            (options.mode === 'highRank'
+              ? 'Divine+ win rate minus the Divine+ average, plus 35% of the hero rating.'
+              : 'Win rate adjusted for teammates (55%), Divine+ results (30%) and raw win rate (15%), against the average hero.') +
+            (exactLiveStat ? ' Counted at 45% because live team results are loaded.' : ''),
+        },
+        {
+          label: 'Live team results',
+          value: liveAdjustment,
+          basis: 'calculated',
+          detail: `Live win rate minus the ${dataset.meta.overallWinRate.toFixed(1)}% all-ranks average, reduced when games are few.`,
+        },
+        {
+          label: 'Duo lift',
+          value: avgSynergyLift * 1.15,
+          basis: 'calculated',
+          detail:
+            'Average duo win rate above what the two heroes’ separate win rates predict, times 1.15. All ranks.',
+        },
+        {
+          label: `Adds ${filledMissingRoles.join(' + ')}`,
+          value: roleBonus,
+          basis: 'judgment',
+          detail:
+            'Your team lacks this. We value Frontline and Boss DPS at +1.4 each, Wave Clear and Support at +0.8. Role tags are curated.',
+        },
+        {
+          label: 'High-win team match',
+          value: compBonus,
+          basis: 'judgment',
+          detail: 'These heroes appear together in a listed high-win team. The +1.5 is a set bonus.',
+        },
+        {
+          label: 'Low-win team match',
+          value: compPenalty,
+          basis: 'judgment',
+          detail: 'These heroes appear together in a listed low-win team. The -2.5 is a set penalty.',
+        },
+        {
+          label: 'Your experience',
+          value: personalBonus,
+          ...describePersonalFactor(personalStat, isFavorite, personalWeight),
+        },
+      ];
+      const scoreFactors = factors
+        .map((f) => ({ ...f, value: Number(f.value.toFixed(2)) }))
+        .filter((f, i) => i === 0 || f.value !== 0);
+      const draftScore = Number(scoreFactors.reduce((sum, f) => sum + f.value, 0).toFixed(2));
 
       const reasons: string[] = [];
       if (personalStat && personalStat.midwayGames > 0) {
@@ -303,27 +409,29 @@ export function rankHeroesForDraft(
 
       if (exactLiveStat) {
         reasons.push(
-          `LIVE EXACT: ${exactLiveStat.winRate.toFixed(1)}% WR with this exact team (${exactLiveStat.games.toLocaleString()} OpenDota runs)`
+          `${lockedHeroes.length === 3 ? 'LIVE EXACT: this full team' : 'LIVE: teams with these heroes'} won ${exactLiveStat.winRate.toFixed(1)}% (${formatRecord(exactLiveStat.wins, exactLiveStat.games)}, all ranks)`
         );
       }
       if (options.mode === 'highRank') {
-        reasons.push(`${hero.highRankWinRate.toFixed(1)}% Divine+ WR across ${hero.highRankGames.toLocaleString()} runs`);
+        reasons.push(
+          `${signed(hero.highRankWinRate - dataset.meta.highRankWinRate, 1)} pts vs the Divine+ average win rate`
+        );
       } else {
-        const sign = hero.strengthDelta >= 0 ? '+' : '';
-        reasons.push(`${sign}${hero.strengthDelta.toFixed(1)} adjusted strength (${hero.winRate.toFixed(1)}% WR)`);
+        reasons.push(`${signed(hero.winRate - dataset.meta.overallWinRate, 1)} pts vs the all-ranks average win rate`);
       }
       if (pairBreakdowns.length > 0) {
         const bestPair = [...pairBreakdowns].sort((a, b) => b.synergyLift - a.synergyLift)[0];
-        const sign = bestPair.synergyLift >= 0 ? '+' : '';
-        reasons.push(`${sign}${bestPair.synergyLift.toFixed(1)}% synergy lift with ${bestPair.teammateName} (${bestPair.winRate.toFixed(1)}% duo WR)`);
+        reasons.push(
+          `${signed(bestPair.synergyLift, 1)} pts duo lift with ${bestPair.teammateName} (${formatRecord(bestPair.wins, bestPair.games)})`
+        );
       }
       if (filledMissingRoles.length > 0) {
-        reasons.push(`Fills missing ${filledMissingRoles.join(' & ')}`);
+        reasons.push(`Our judgment: adds missing ${filledMissingRoles.join(' & ')}`);
       }
       if (matchingTopTeams.length > 0) {
-        reasons.push(`Part of top ${matchingTopTeams[0].winRate.toFixed(1)}% WR 4-stack`);
+        reasons.push(`In a listed team that won ${matchingTopTeams[0].winRate.toFixed(1)}% (${formatRecord(matchingTopTeams[0].wins, matchingTopTeams[0].games)})`);
       } else if (matchingAvoidTeams.length > 0) {
-        reasons.push(`Warning: matches low-WR ${matchingAvoidTeams[0].winRate.toFixed(1)}% avoid comp`);
+        reasons.push(`Warning: in a listed team that won only ${matchingAvoidTeams[0].winRate.toFixed(1)}% (${formatRecord(matchingAvoidTeams[0].wins, matchingAvoidTeams[0].games)})`);
       }
 
       return {
@@ -342,6 +450,7 @@ export function rankHeroesForDraft(
         exactLiveStat,
         matchingTopTeams,
         matchingAvoidTeams,
+        scoreFactors,
         reasons,
       };
     })
@@ -392,10 +501,10 @@ export function evaluateSquad(dataset: MidwayDataset, heroIds: number[]): SquadE
   const strengths: string[] = [];
 
   if (exactTopTeam) {
-    strengths.push(`Proven meta 4-stack: ${exactTopTeam.winRate.toFixed(1)}% WR over ${exactTopTeam.games.toLocaleString()} runs.`);
+    strengths.push(`High-win group in this sample · ${exactTopTeam.winRate.toFixed(1)}% (${formatRecord(exactTopTeam.wins, exactTopTeam.games)}).`);
   }
   if (exactAvoidTeam) {
-    warnings.push(`Historically weak 4-stack: ${exactAvoidTeam.winRate.toFixed(1)}% WR over ${exactAvoidTeam.games.toLocaleString()} runs.`);
+    warnings.push(`Low-win group in this sample · ${exactAvoidTeam.winRate.toFixed(1)}% (${formatRecord(exactAvoidTeam.wins, exactAvoidTeam.games)}).`);
   }
   if (heroes.length >= 3 && missingRoles.includes('Frontline')) {
     warnings.push('No Frontline tank. Bosses and Eldritch waves will shred ranged carries.');
@@ -408,11 +517,11 @@ export function evaluateSquad(dataset: MidwayDataset, heroIds: number[]): SquadE
     warnings.push('Zero melee heroes. Nobody benefits from innate melee damage block.');
   }
   if (avgSynergyLift >= 1.5 && heroes.length >= 2) {
-    strengths.push(`Strong OpenDota duo synergy (+${avgSynergyLift.toFixed(1)}% average lift).`);
+    strengths.push(`Duos win ${avgSynergyLift.toFixed(1)} pts more than their separate win rates predict (calculated, all ranks).`);
   }
   if (heroes.some((h) => h.tier === 'S' || h.tier === 'A')) {
     const anchors = heroes.filter((h) => h.tier === 'S' || h.tier === 'A').map((h) => h.name);
-    strengths.push(`Meta anchor picks: ${anchors.join(', ')}.`);
+    strengths.push(`Highest calculated hero ratings: ${anchors.join(', ')}.`);
   }
 
   return {

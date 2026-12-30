@@ -1,11 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { MidwayDataset } from '../../types/midway';
 import { rankHeroesForDraft } from '../heroDraft';
 import { parseValveGsiPayload } from '../gsiParser';
 import {
   convertSteamIdToAccountId,
+  fetchOpenDotaPlayerProfile,
   parseDotaAccountInput,
   parsePersistedPlayerProfile,
   type PlayerProfileHistory,
@@ -52,6 +53,17 @@ describe('Player Hero History Parsing & Persistence', () => {
     expect(parseDotaAccountInput('ImBIOS')).toEqual({ kind: 'search', query: 'ImBIOS' });
   });
 
+  it('does not turn a failed event-history lookup into zero games', async () => {
+    const stub = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) =>
+      String(url).includes('game_mode=19') ? new Response(null, { status: 503 }) : Response.json([])
+    );
+    try {
+      await expect(fetchOpenDotaPlayerProfile(1)).rejects.toThrow(/event history.*503/);
+    } finally {
+      stub.mockRestore();
+    }
+  });
+
   it('extracts Dota 2 accountId from Valve GSI player.steamid payloads', () => {
     const parsed = parseValveGsiPayload(dataset, {
       provider: { appid: 570 },
@@ -88,6 +100,14 @@ describe('Personalized Hero Draft Recommender', () => {
     const oracle = dataset.heroes.find((h) => h.slug === 'oracle')!;
     const wr = dataset.heroes.find((h) => h.slug === 'windrunner')!;
 
+    const draft = {
+      ...dataset,
+      heroes: [
+        { ...oracle, strengthDelta: 5 },
+        { ...wr, strengthDelta: 3 },
+      ],
+    };
+
     const profile = makeProfile({
       [wr.id]: {
         heroId: wr.id,
@@ -101,7 +121,7 @@ describe('Personalized Hero Draft Recommender', () => {
       },
     });
 
-    const balanced = rankHeroesForDraft(dataset, [], {
+    const balanced = rankHeroesForDraft(draft, [], {
       mode: 'all',
       onlyFree: false,
       playerProfile: profile,
@@ -116,7 +136,7 @@ describe('Personalized Hero Draft Recommender', () => {
     expect(balanced[oracleBalIdx].comfortTier).toBe('New');
     expect(balanced[oracleBalIdx].personalBonus).toBeLessThan(0);
 
-    const metaOnly = rankHeroesForDraft(dataset, [], {
+    const metaOnly = rankHeroesForDraft(draft, [], {
       mode: 'all',
       onlyFree: false,
       playerProfile: profile,
@@ -156,7 +176,8 @@ describe('Personalized Hero Draft Recommender', () => {
       },
     });
 
-    const ranked = rankHeroesForDraft(dataset, [], {
+    const equalBase = { ...dataset, heroes: [wr, timber].map((hero) => ({ ...hero, strengthDelta: 0 })) };
+    const ranked = rankHeroesForDraft(equalBase, [], {
       mode: 'all',
       onlyFree: false,
       playerProfile: profile,

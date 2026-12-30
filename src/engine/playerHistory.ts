@@ -202,10 +202,10 @@ export async function fetchOpenDotaPlayerProfile(
   const [profileRes, allHeroesRes, midwayHeroesRes] = await Promise.all([
     fetch(`${OPENDOTA_API}/players/${accountId}`, { signal }),
     fetch(`${OPENDOTA_API}/players/${accountId}/heroes`, { signal }),
-    fetch(`${OPENDOTA_API}/players/${accountId}/heroes?game_mode=19`, { signal }).catch(() => null),
+    fetch(`${OPENDOTA_API}/players/${accountId}/heroes?game_mode=19`, { signal }),
   ]);
 
-  if (profileRes.status === 429 || allHeroesRes.status === 429 || midwayHeroesRes?.status === 429) {
+  if (profileRes.status === 429 || allHeroesRes.status === 429 || midwayHeroesRes.status === 429) {
     throw new Error('OpenDota rate limit reached (HTTP 429). Wait 15 seconds and try again.');
   }
   if (!profileRes.ok) {
@@ -215,13 +215,18 @@ export async function fetchOpenDotaPlayerProfile(
     throw new Error(`OpenDota hero history lookup failed (HTTP ${allHeroesRes.status}).`);
   }
 
+  if (!midwayHeroesRes.ok) {
+    throw new Error(`OpenDota event history lookup failed (HTTP ${midwayHeroesRes.status}). Try syncing again.`);
+  }
+
   const profileJson = (await profileRes.json()) as RawOpenDotaPlayerResponse;
   const allHeroesJson = (await allHeroesRes.json()) as unknown;
-  const midwayHeroesJson =
-    midwayHeroesRes && midwayHeroesRes.ok ? ((await midwayHeroesRes.json()) as unknown) : [];
-
-  const allRows = Array.isArray(allHeroesJson) ? (allHeroesJson as RawOpenDotaHeroRow[]) : [];
-  const midwayRows = Array.isArray(midwayHeroesJson) ? (midwayHeroesJson as RawOpenDotaHeroRow[]) : [];
+  const midwayHeroesJson = (await midwayHeroesRes.json()) as unknown;
+  if (!Array.isArray(allHeroesJson) || !Array.isArray(midwayHeroesJson)) {
+    throw new Error('OpenDota returned incomplete hero history. Try syncing again.');
+  }
+  const allRows = allHeroesJson as RawOpenDotaHeroRow[];
+  const midwayRows = midwayHeroesJson as RawOpenDotaHeroRow[];
 
   const midwayById = new Map<number, { games: number; wins: number; lastPlayed: number }>();
   let midwayModeGames = 0;
