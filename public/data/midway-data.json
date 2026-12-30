@@ -1,20 +1,20 @@
 {
   "meta": {
-    "generatedAt": "2026-12-30T05:01:06.445Z",
+    "generatedAt": "2026-12-30T05:06:52.819Z",
     "valveCommitSha": "e191b762894441f1742a056d0c7ea36ea74cc3f0",
     "valveCommitDate": "2026-12-23T20:21:52Z",
     "patchLabel": "December 10th, 2026",
-    "opendotaMaxMatchId": 9179541819,
+    "opendotaMaxMatchId": 9179546009,
     "matchWindowSize": 5000000,
-    "totalRuns": 1963863,
-    "totalWins": 870304,
+    "totalRuns": 1964685,
+    "totalWins": 870690,
     "overallWinRate": 44.32,
-    "highRankRuns": 188244,
-    "highRankWins": 101618,
-    "highRankWinRate": 53.98,
+    "highRankRuns": 188336,
+    "highRankWins": 101682,
+    "highRankWinRate": 53.99,
     "avgWinDurationSec": 2538,
-    "dataRangeStart": 1798430225,
-    "dataRangeEnd": 1798606500,
+    "dataRangeStart": 1798430470,
+    "dataRangeEnd": 1798606891,
     "sources": [
       "SteamDatabase/GameTracking-Dota2 (Valve items.txt, dark_carnival vdata & scripts)",
       "OpenDota Public Explorer SQL (game_mode=19, lobby_type=12)"
@@ -36,13 +36,13 @@
         "Boss DPS",
         "Support"
       ],
-      "games": 533756,
-      "wins": 282770,
+      "games": 533959,
+      "wins": 282889,
       "winRate": 52.98,
       "pickRate": 27.18,
-      "highRankGames": 49745,
-      "highRankWins": 31329,
-      "highRankWinRate": 62.98,
+      "highRankGames": 49765,
+      "highRankWins": 31347,
+      "highRankWinRate": 62.99,
       "avgWinDurationSec": 2535,
       "strengthDelta": 9.46,
       "tier": "S",
@@ -134,15 +134,15 @@
         "Boss DPS",
         "Support"
       ],
-      "games": 177312,
-      "wins": 86902,
-      "winRate": 49.01,
+      "games": 177405,
+      "wins": 86974,
+      "winRate": 49.03,
       "pickRate": 9.03,
-      "highRankGames": 19294,
-      "highRankWins": 11040,
-      "highRankWinRate": 57.22,
+      "highRankGames": 19307,
+      "highRankWins": 11050,
+      "highRankWinRate": 57.23,
       "avgWinDurationSec": 2531,
-      "strengthDelta": 4.77,
+      "strengthDelta": 4.78,
       "tier": "A",
       "itemPool": [
         "item_greater_crit",
@@ -234,15 +234,15 @@
         "Boss DPS",
         "Control"
       ],
-      "games": 303264,
-      "wins": 144716,
+      "games": 303367,
+      "wins": 144761,
       "winRate": 47.72,
       "pickRate": 15.44,
-      "highRankGames": 29544,
-      "highRankWins": 17245,
-      "highRankWinRate": 58.37,
+      "highRankGames": 29550,
+      "highRankWins": 17253,
+      "highRankWinRate": 58.39,
       "avgWinDurationSec": 2538,
-      "strengthDelta": 4.03,
+      "strengthDelta": 4.02,
       "tier": "A",
       "itemPool": [
         "item_mjollnir",
@@ -328,13 +328,13 @@
         "Boss DPS",
         "Frontline"
       ],
-      "games": 267048,
-      "wins": 124667,
-      "winRate": 46.68,
+      "games": 267170,
+      "wins": 124729,
+      "winRate": 46.69,
       "pickRate": 13.6,
-      "highRankGames": 24259,
-      "highRankWins": 13997,
-      "highRankWinRate": 57.7,
+      "highRankGames": 24282,
+      "highRankWins": 14012,
+      "highRankWinRate": 57.71,
       "avgWinDurationSec": 2514,
       "strengthDelta": 3.2,
       "tier": "A",
@@ -429,12 +429,12 @@
         "Frontline",
         "Wave Clear"
       ],
-      "games": 300256,
-      "wins": 138999,
+      "games": 300423,
+      "wins": 139059,
       "winRate": 46.29,
       "pickRate": 15.29,
-      "highRankGames": 25225,
-      "highRankWins": 14503,
+      "highRankGames": 25236,
+      "highRankWins": 14509,
       "highRankWinRate": 57.49,
       "avgWinDurationSec": 2546,
       "strengthDelta": 2.97,
@@ -523,15 +523,15 @@
         "Frontline",
         "Control"
       ],
-      "games": 220737,
-      "wins": 102690,
+      "games": 220813,
+      "wins": 102731,
       "winRate": 46.52,
       "pickRate": 11.24,
-      "highRankGames": 21903,
-      "highRankWins": 12327,
-      "highRankWinRate": 56.28,
+      "highRankGames": 21906,
+      "highRankWins": 12333,
+      "highRankWinRate": 56.3,
       "avgWinDurationSec": 2576,
-      "strengthDelta": 2.76,
+      "strengthDelta": 2.77,
       "tier": "B",
       "itemPool": [
         "item_shivas_guard",
@@ -618,12 +618,12 @@
         "Boss DPS",
         "Wave Clear"
       ],
-      "games": 294726,
-      "wins": 137250,
+      "games": 294823,
+      "wins": 137303,
       "winRate": 46.57,
       "pickRate": 15.01,
-      "highRankGames": 38111,
-      "highRankWins": 21257,
+      "highRankGames": 38133,
+      "highRankWins": 21269,
       "highRankWinRate": 55.78,
       "avgWinDurationSec": 2538,
       "strengthDelta": 2.49,
@@ -718,15 +718,15 @@
         "Wave Clear",
         "Control"
       ],
-      "games": 220838,
-      "wins": 102341,
-      "winRate": 46.34,
-      "pickRate": 11.25,
-      "highRankGames": 23561,
-      "highRankWins": 12993,
-      "highRankWinRate": 55.15,
+      "games": 220879,
+      "wins": 102373,
+      "winRate": 46.35,
+      "pickRate": 11.24,
+      "highRankGames": 23572,
+      "highRankWins": 13004,
+      "highRankWinRate": 55.17,
       "avgWinDurationSec": 2560,
-      "strengthDelta": 2.24,
+      "strengthDelta": 2.25,
       "tier": "B",
       "itemPool": [
         "item_guardian_greaves",
@@ -820,13 +820,13 @@
         "Support",
         "Control"
       ],
-      "games": 415273,
-      "wins": 188341,
+      "games": 415424,
+      "wins": 188412,
       "winRate": 45.35,
-      "pickRate": 21.15,
-      "highRankGames": 47366,
-      "highRankWins": 26472,
-      "highRankWinRate": 55.89,
+      "pickRate": 21.14,
+      "highRankGames": 47390,
+      "highRankWins": 26483,
+      "highRankWinRate": 55.88,
       "avgWinDurationSec": 2567,
       "strengthDelta": 1.46,
       "tier": "B",
@@ -919,15 +919,15 @@
         "Support",
         "Control"
       ],
-      "games": 173667,
-      "wins": 79052,
+      "games": 173740,
+      "wins": 79078,
       "winRate": 45.52,
       "pickRate": 8.84,
-      "highRankGames": 19513,
-      "highRankWins": 10413,
+      "highRankGames": 19529,
+      "highRankWins": 10421,
       "highRankWinRate": 53.36,
       "avgWinDurationSec": 2576,
-      "strengthDelta": 1.02,
+      "strengthDelta": 1.01,
       "tier": "B",
       "itemPool": [
         "item_dc_boots_of_bearing",
@@ -1013,13 +1013,13 @@
         "Support",
         "Control"
       ],
-      "games": 148689,
-      "wins": 67376,
+      "games": 148730,
+      "wins": 67385,
       "winRate": 45.31,
       "pickRate": 7.57,
-      "highRankGames": 16202,
-      "highRankWins": 8594,
-      "highRankWinRate": 53.04,
+      "highRankGames": 16203,
+      "highRankWins": 8595,
+      "highRankWinRate": 53.05,
       "avgWinDurationSec": 2553,
       "strengthDelta": 0.94,
       "tier": "B",
@@ -1111,15 +1111,15 @@
         "Boss DPS",
         "Control"
       ],
-      "games": 203302,
-      "wins": 91095,
+      "games": 203393,
+      "wins": 91138,
       "winRate": 44.81,
       "pickRate": 10.35,
-      "highRankGames": 18399,
-      "highRankWins": 9918,
-      "highRankWinRate": 53.91,
+      "highRankGames": 18401,
+      "highRankWins": 9924,
+      "highRankWinRate": 53.93,
       "avgWinDurationSec": 2546,
-      "strengthDelta": 0.68,
+      "strengthDelta": 0.69,
       "tier": "B",
       "itemPool": [
         "item_dc_boots_of_bearing",
@@ -1210,15 +1210,15 @@
         "Support",
         "Wave Clear"
       ],
-      "games": 159137,
-      "wins": 72065,
+      "games": 159220,
+      "wins": 72100,
       "winRate": 45.28,
       "pickRate": 8.1,
-      "highRankGames": 17700,
-      "highRankWins": 9259,
-      "highRankWinRate": 52.31,
+      "highRankGames": 17713,
+      "highRankWins": 9262,
+      "highRankWinRate": 52.29,
       "avgWinDurationSec": 2552,
-      "strengthDelta": 0.59,
+      "strengthDelta": 0.58,
       "tier": "B",
       "itemPool": [
         "item_dc_boots_of_bearing",
@@ -1305,15 +1305,15 @@
         "Support",
         "Wave Clear"
       ],
-      "games": 208074,
-      "wins": 91165,
-      "winRate": 43.81,
-      "pickRate": 10.6,
-      "highRankGames": 20378,
-      "highRankWins": 11071,
-      "highRankWinRate": 54.33,
+      "games": 208144,
+      "wins": 91232,
+      "winRate": 43.83,
+      "pickRate": 10.59,
+      "highRankGames": 20388,
+      "highRankWins": 11083,
+      "highRankWinRate": 54.36,
       "avgWinDurationSec": 2542,
-      "strengthDelta": 0.34,
+      "strengthDelta": 0.35,
       "tier": "B",
       "itemPool": [
         "item_black_king_bar",
@@ -1406,13 +1406,13 @@
         "Wave Clear",
         "Control"
       ],
-      "games": 283314,
-      "wins": 123661,
+      "games": 283422,
+      "wins": 123703,
       "winRate": 43.65,
       "pickRate": 14.43,
-      "highRankGames": 22096,
-      "highRankWins": 12069,
-      "highRankWinRate": 54.62,
+      "highRankGames": 22109,
+      "highRankWins": 12079,
+      "highRankWinRate": 54.63,
       "avgWinDurationSec": 2539,
       "strengthDelta": 0.28,
       "tier": "B",
@@ -1502,13 +1502,13 @@
         "Boss DPS",
         "Wave Clear"
       ],
-      "games": 451877,
-      "wins": 196307,
+      "games": 452082,
+      "wins": 196401,
       "winRate": 43.44,
       "pickRate": 23.01,
-      "highRankGames": 33290,
-      "highRankWins": 18640,
-      "highRankWinRate": 55.99,
+      "highRankGames": 33311,
+      "highRankWins": 18656,
+      "highRankWinRate": 56.01,
       "avgWinDurationSec": 2505,
       "strengthDelta": 0.24,
       "tier": "B",
@@ -1596,13 +1596,13 @@
         "Boss DPS",
         "Support"
       ],
-      "games": 169439,
-      "wins": 75470,
-      "winRate": 44.54,
+      "games": 169542,
+      "wins": 75523,
+      "winRate": 44.55,
       "pickRate": 8.63,
-      "highRankGames": 18613,
-      "highRankWins": 9606,
-      "highRankWinRate": 51.61,
+      "highRankGames": 18624,
+      "highRankWins": 9610,
+      "highRankWinRate": 51.6,
       "avgWinDurationSec": 2488,
       "strengthDelta": -0.07,
       "tier": "B",
@@ -1691,15 +1691,15 @@
         "Control",
         "Support"
       ],
-      "games": 186350,
-      "wins": 81992,
-      "winRate": 44,
+      "games": 186416,
+      "wins": 82034,
+      "winRate": 44.01,
       "pickRate": 9.49,
-      "highRankGames": 19291,
-      "highRankWins": 10205,
-      "highRankWinRate": 52.9,
+      "highRankGames": 19299,
+      "highRankWins": 10215,
+      "highRankWinRate": 52.93,
       "avgWinDurationSec": 2487,
-      "strengthDelta": -0.14,
+      "strengthDelta": -0.13,
       "tier": "B",
       "itemPool": [
         "item_guardian_greaves",
@@ -1787,15 +1787,15 @@
         "Boss DPS",
         "Control"
       ],
-      "games": 241934,
-      "wins": 105145,
-      "winRate": 43.46,
+      "games": 241991,
+      "wins": 105192,
+      "winRate": 43.47,
       "pickRate": 12.32,
       "highRankGames": 20273,
-      "highRankWins": 10880,
-      "highRankWinRate": 53.67,
+      "highRankWins": 10886,
+      "highRankWinRate": 53.7,
       "avgWinDurationSec": 2541,
-      "strengthDelta": -0.32,
+      "strengthDelta": -0.31,
       "tier": "B",
       "itemPool": [
         "item_greater_crit",
@@ -1885,15 +1885,15 @@
         "Wave Clear",
         "Support"
       ],
-      "games": 194582,
-      "wins": 85032,
-      "winRate": 43.7,
+      "games": 194700,
+      "wins": 85097,
+      "winRate": 43.71,
       "pickRate": 9.91,
-      "highRankGames": 17175,
-      "highRankWins": 8738,
-      "highRankWinRate": 50.88,
+      "highRankGames": 17180,
+      "highRankWins": 8745,
+      "highRankWinRate": 50.9,
       "avgWinDurationSec": 2562,
-      "strengthDelta": -0.84,
+      "strengthDelta": -0.83,
       "tier": "B",
       "itemPool": [
         "item_guardian_greaves",
@@ -1982,12 +1982,12 @@
         "Wave Clear",
         "Control"
       ],
-      "games": 362278,
-      "wins": 154362,
+      "games": 362433,
+      "wins": 154429,
       "winRate": 42.61,
       "pickRate": 18.45,
-      "highRankGames": 34126,
-      "highRankWins": 18315,
+      "highRankGames": 34154,
+      "highRankWins": 18330,
       "highRankWinRate": 53.67,
       "avgWinDurationSec": 2583,
       "strengthDelta": -0.99,
@@ -2079,15 +2079,15 @@
         "Boss DPS",
         "Frontline"
       ],
-      "games": 213653,
-      "wins": 91764,
-      "winRate": 42.95,
+      "games": 213780,
+      "wins": 91833,
+      "winRate": 42.96,
       "pickRate": 10.88,
-      "highRankGames": 21559,
-      "highRankWins": 11141,
-      "highRankWinRate": 51.68,
-      "avgWinDurationSec": 2506,
-      "strengthDelta": -1.12,
+      "highRankGames": 21566,
+      "highRankWins": 11150,
+      "highRankWinRate": 51.7,
+      "avgWinDurationSec": 2505,
+      "strengthDelta": -1.11,
       "tier": "C",
       "itemPool": [
         "item_bfury",
@@ -2177,15 +2177,15 @@
         "Support",
         "Control"
       ],
-      "games": 173475,
-      "wins": 73391,
-      "winRate": 42.31,
+      "games": 173579,
+      "wins": 73426,
+      "winRate": 42.3,
       "pickRate": 8.83,
-      "highRankGames": 18636,
-      "highRankWins": 9379,
+      "highRankGames": 18654,
+      "highRankWins": 9389,
       "highRankWinRate": 50.33,
       "avgWinDurationSec": 2536,
-      "strengthDelta": -2.12,
+      "strengthDelta": -2.13,
       "tier": "C",
       "itemPool": [
         "item_dc_boots_of_bearing",
@@ -2270,15 +2270,15 @@
         "Boss DPS",
         "Wave Clear"
       ],
-      "games": 267406,
-      "wins": 110357,
+      "games": 267528,
+      "wins": 110403,
       "winRate": 41.27,
       "pickRate": 13.62,
-      "highRankGames": 25352,
-      "highRankWins": 13245,
-      "highRankWinRate": 52.24,
+      "highRankGames": 25365,
+      "highRankWins": 13252,
+      "highRankWinRate": 52.25,
       "avgWinDurationSec": 2500,
-      "strengthDelta": -2.32,
+      "strengthDelta": -2.33,
       "tier": "C",
       "itemPool": [
         "item_mjollnir",
@@ -2364,13 +2364,13 @@
         "Wave Clear",
         "Boss DPS"
       ],
-      "games": 295681,
-      "wins": 121205,
+      "games": 295815,
+      "wins": 121240,
       "winRate": 40.99,
       "pickRate": 15.06,
-      "highRankGames": 23563,
-      "highRankWins": 12197,
-      "highRankWinRate": 51.76,
+      "highRankGames": 23582,
+      "highRankWins": 12211,
+      "highRankWinRate": 51.78,
       "avgWinDurationSec": 2521,
       "strengthDelta": -2.64,
       "tier": "C",
@@ -2464,15 +2464,15 @@
         "Wave Clear",
         "Control"
       ],
-      "games": 177372,
-      "wins": 74280,
-      "winRate": 41.88,
+      "games": 177448,
+      "wins": 74296,
+      "winRate": 41.87,
       "pickRate": 9.03,
-      "highRankGames": 19040,
-      "highRankWins": 9377,
-      "highRankWinRate": 49.25,
+      "highRankGames": 19049,
+      "highRankWins": 9380,
+      "highRankWinRate": 49.24,
       "avgWinDurationSec": 2544,
-      "strengthDelta": -2.71,
+      "strengthDelta": -2.72,
       "tier": "C",
       "itemPool": [
         "item_crellas_crozier",
@@ -2556,15 +2556,15 @@
         "Wave Clear",
         "Boss DPS"
       ],
-      "games": 344691,
-      "wins": 139896,
+      "games": 344760,
+      "wins": 139922,
       "winRate": 40.59,
       "pickRate": 17.55,
-      "highRankGames": 25407,
-      "highRankWins": 13169,
-      "highRankWinRate": 51.83,
+      "highRankGames": 25414,
+      "highRankWins": 13163,
+      "highRankWinRate": 51.79,
       "avgWinDurationSec": 2515,
-      "strengthDelta": -2.99,
+      "strengthDelta": -3.01,
       "tier": "C",
       "itemPool": [
         "item_guardian_greaves",
@@ -2658,13 +2658,13 @@
         "Wave Clear",
         "Control"
       ],
-      "games": 195164,
-      "wins": 79963,
+      "games": 195285,
+      "wins": 80010,
       "winRate": 40.97,
       "pickRate": 9.94,
-      "highRankGames": 18687,
-      "highRankWins": 8969,
-      "highRankWinRate": 48,
+      "highRankGames": 18691,
+      "highRankWins": 8974,
+      "highRankWinRate": 48.01,
       "avgWinDurationSec": 2550,
       "strengthDelta": -3.71,
       "tier": "C",
@@ -2755,13 +2755,13 @@
         "Wave Clear",
         "Control"
       ],
-      "games": 222210,
-      "wins": 90050,
+      "games": 222299,
+      "wins": 90081,
       "winRate": 40.52,
       "pickRate": 11.31,
-      "highRankGames": 19099,
-      "highRankWins": 9135,
-      "highRankWinRate": 47.83,
+      "highRankGames": 19101,
+      "highRankWins": 9141,
+      "highRankWinRate": 47.86,
       "avgWinDurationSec": 2547,
       "strengthDelta": -4.12,
       "tier": "D",
@@ -2847,12 +2847,12 @@
         "Wave Clear",
         "Control"
       ],
-      "games": 211402,
-      "wins": 81231,
-      "winRate": 38.42,
-      "pickRate": 10.76,
-      "highRankGames": 23168,
-      "highRankWins": 10528,
+      "games": 211522,
+      "wins": 81286,
+      "winRate": 38.43,
+      "pickRate": 10.77,
+      "highRankGames": 23188,
+      "highRankWins": 10537,
       "highRankWinRate": 45.44,
       "avgWinDurationSec": 2522,
       "strengthDelta": -6.33,
@@ -2942,15 +2942,15 @@
         "Frontline",
         "Control"
       ],
-      "games": 238545,
-      "wins": 87681,
+      "games": 238648,
+      "wins": 87720,
       "winRate": 36.76,
       "pickRate": 12.15,
-      "highRankGames": 22401,
-      "highRankWins": 10461,
+      "highRankGames": 22409,
+      "highRankWins": 10465,
       "highRankWinRate": 46.7,
       "avgWinDurationSec": 2582,
-      "strengthDelta": -7.04,
+      "strengthDelta": -7.05,
       "tier": "D",
       "itemPool": [
         "item_shivas_guard",
@@ -3027,82 +3027,82 @@
     {
       "heroA": 2,
       "heroB": 5,
-      "games": 29744,
+      "games": 29751,
       "wins": 12476,
-      "winRate": 41.94,
-      "synergyLift": 2.09
+      "winRate": 41.93,
+      "synergyLift": 2.08
     },
     {
       "heroA": 2,
       "heroB": 9,
-      "games": 23420,
-      "wins": 10706,
-      "winRate": 45.71,
+      "games": 23429,
+      "wins": 10712,
+      "winRate": 45.72,
       "synergyLift": 2.38
     },
     {
       "heroA": 2,
       "heroB": 21,
-      "games": 41106,
-      "wins": 19654,
-      "winRate": 47.81,
-      "synergyLift": 0.76
+      "games": 41110,
+      "wins": 19651,
+      "winRate": 47.8,
+      "synergyLift": 0.75
     },
     {
       "heroA": 2,
       "heroB": 23,
-      "games": 28984,
-      "wins": 11374,
+      "games": 28986,
+      "wins": 11373,
       "winRate": 39.24,
-      "synergyLift": -2.7
+      "synergyLift": -2.71
     },
     {
       "heroA": 2,
       "heroB": 25,
-      "games": 50709,
-      "wins": 20033,
+      "games": 50728,
+      "wins": 20041,
       "winRate": 39.51,
       "synergyLift": -0.42
     },
     {
       "heroA": 2,
       "heroB": 35,
-      "games": 70123,
-      "wins": 29255,
+      "games": 70136,
+      "wins": 29260,
       "winRate": 41.72,
       "synergyLift": -1.05
     },
     {
       "heroA": 2,
       "heroB": 40,
-      "games": 25542,
-      "wins": 11443,
-      "winRate": 44.8,
+      "games": 25546,
+      "wins": 11446,
+      "winRate": 44.81,
       "synergyLift": 0.66
     },
     {
       "heroA": 2,
       "heroB": 50,
-      "games": 20472,
-      "wins": 9205,
+      "games": 20479,
+      "wins": 9207,
       "winRate": 44.96,
-      "synergyLift": 3.32
+      "synergyLift": 3.33
     },
     {
       "heroA": 2,
       "heroB": 55,
-      "games": 19114,
-      "wins": 7967,
-      "winRate": 41.68,
-      "synergyLift": -1.35
+      "games": 19122,
+      "wins": 7969,
+      "winRate": 41.67,
+      "synergyLift": -1.37
     },
     {
       "heroA": 2,
       "heroB": 70,
-      "games": 22552,
-      "wins": 9788,
-      "winRate": 43.4,
-      "synergyLift": 1.12
+      "games": 22564,
+      "wins": 9794,
+      "winRate": 43.41,
+      "synergyLift": 1.11
     },
     {
       "heroA": 2,
@@ -3115,594 +3115,594 @@
     {
       "heroA": 2,
       "heroB": 72,
-      "games": 41725,
-      "wins": 16854,
+      "games": 41741,
+      "wins": 16861,
       "winRate": 40.39,
       "synergyLift": 0.07
     },
     {
       "heroA": 2,
       "heroB": 74,
-      "games": 24648,
-      "wins": 9647,
-      "winRate": 39.14,
+      "games": 24672,
+      "wins": 9659,
+      "winRate": 39.15,
       "synergyLift": 1.39
     },
     {
       "heroA": 2,
       "heroB": 90,
-      "games": 19077,
-      "wins": 9037,
+      "games": 19084,
+      "wins": 9040,
       "winRate": 47.37,
       "synergyLift": 2.76
     },
     {
       "heroA": 2,
       "heroB": 95,
-      "games": 31855,
-      "wins": 14558,
-      "winRate": 45.7,
-      "synergyLift": -0.31
+      "games": 31865,
+      "wins": 14564,
+      "winRate": 45.71,
+      "synergyLift": -0.32
     },
     {
       "heroA": 2,
       "heroB": 98,
-      "games": 19206,
-      "wins": 8531,
+      "games": 19225,
+      "wins": 8539,
       "winRate": 44.42,
       "synergyLift": -1.21
     },
     {
       "heroA": 2,
       "heroB": 104,
-      "games": 43658,
-      "wins": 21887,
-      "winRate": 50.13,
+      "games": 43671,
+      "wins": 21895,
+      "winRate": 50.14,
       "synergyLift": -2.18
     },
     {
       "heroA": 2,
       "heroB": 105,
-      "games": 20773,
-      "wins": 8879,
+      "games": 20789,
+      "wins": 8886,
       "winRate": 42.74,
-      "synergyLift": 1.53
+      "synergyLift": 1.54
     },
     {
       "heroA": 2,
       "heroB": 111,
-      "games": 20116,
-      "wins": 9471,
-      "winRate": 47.08,
-      "synergyLift": 2.23
+      "games": 20127,
+      "wins": 9474,
+      "winRate": 47.07,
+      "synergyLift": 2.22
     },
     {
       "heroA": 2,
       "heroB": 113,
-      "games": 21080,
-      "wins": 9625,
-      "winRate": 45.66,
+      "games": 21083,
+      "wins": 9629,
+      "winRate": 45.67,
       "synergyLift": 1.79
     },
     {
       "heroA": 2,
       "heroB": 123,
-      "games": 32169,
-      "wins": 14330,
+      "games": 32194,
+      "wins": 14343,
       "winRate": 44.55,
       "synergyLift": 1.75
     },
     {
       "heroA": 2,
       "heroB": 126,
-      "games": 24068,
-      "wins": 11156,
-      "winRate": 46.35,
-      "synergyLift": 0.68
+      "games": 24070,
+      "wins": 11151,
+      "winRate": 46.33,
+      "synergyLift": 0.64
     },
     {
       "heroA": 2,
       "heroB": 128,
-      "games": 51804,
-      "wins": 22948,
-      "winRate": 44.3,
-      "synergyLift": -0.39
+      "games": 51822,
+      "wins": 22960,
+      "winRate": 44.31,
+      "synergyLift": -0.38
     },
     {
       "heroA": 2,
       "heroB": 129,
-      "games": 10913,
-      "wins": 4574,
+      "games": 10919,
+      "wins": 4576,
       "winRate": 41.91,
       "synergyLift": -3.94
     },
     {
       "heroA": 2,
       "heroB": 135,
-      "games": 13264,
-      "wins": 5691,
+      "games": 13266,
+      "wins": 5693,
       "winRate": 42.91,
-      "synergyLift": -0.24
+      "synergyLift": -0.25
     },
     {
       "heroA": 2,
       "heroB": 136,
-      "games": 18270,
-      "wins": 8911,
-      "winRate": 48.77,
+      "games": 18283,
+      "wins": 8920,
+      "winRate": 48.79,
       "synergyLift": 0.43
     },
     {
       "heroA": 2,
       "heroB": 138,
-      "games": 36933,
-      "wins": 15611,
-      "winRate": 42.27,
+      "games": 36945,
+      "wins": 15614,
+      "winRate": 42.26,
       "synergyLift": 1.66
     },
     {
       "heroA": 2,
       "heroB": 145,
-      "games": 32294,
-      "wins": 15151,
-      "winRate": 46.92,
+      "games": 32299,
+      "wins": 15153,
+      "winRate": 46.91,
       "synergyLift": 1.01
     },
     {
       "heroA": 2,
       "heroB": 150,
-      "games": 23246,
-      "wins": 9361,
-      "winRate": 40.27,
-      "synergyLift": -0.03
+      "games": 23271,
+      "wins": 9368,
+      "winRate": 40.26,
+      "synergyLift": -0.05
     },
     {
       "heroA": 2,
       "heroB": 155,
-      "games": 12458,
-      "wins": 5571,
-      "winRate": 44.72,
-      "synergyLift": 0.07
+      "games": 12470,
+      "wins": 5575,
+      "winRate": 44.71,
+      "synergyLift": 0.06
     },
     {
       "heroA": 5,
       "heroB": 9,
-      "games": 15420,
-      "wins": 5971,
-      "winRate": 38.72,
+      "games": 15425,
+      "wins": 5974,
+      "winRate": 38.73,
       "synergyLift": -1.48
     },
     {
       "heroA": 5,
       "heroB": 21,
-      "games": 25465,
-      "wins": 11504,
-      "winRate": 45.18,
+      "games": 25473,
+      "wins": 11506,
+      "winRate": 45.17,
       "synergyLift": 1.25
     },
     {
       "heroA": 5,
       "heroB": 23,
-      "games": 32030,
-      "wins": 12288,
+      "games": 32058,
+      "wins": 12297,
       "winRate": 38.36,
       "synergyLift": -0.45
     },
     {
       "heroA": 5,
       "heroB": 25,
-      "games": 29402,
-      "wins": 10893,
-      "winRate": 37.05,
-      "synergyLift": 0.25
+      "games": 29408,
+      "wins": 10892,
+      "winRate": 37.04,
+      "synergyLift": 0.24
     },
     {
       "heroA": 5,
       "heroB": 35,
-      "games": 41315,
-      "wins": 16896,
-      "winRate": 40.9,
-      "synergyLift": 1.25
+      "games": 41323,
+      "wins": 16908,
+      "winRate": 40.92,
+      "synergyLift": 1.27
     },
     {
       "heroA": 5,
       "heroB": 40,
-      "games": 13706,
-      "wins": 5222,
-      "winRate": 38.1,
-      "synergyLift": -2.91
+      "games": 13707,
+      "wins": 5217,
+      "winRate": 38.06,
+      "synergyLift": -2.95
     },
     {
       "heroA": 5,
       "heroB": 50,
-      "games": 10308,
-      "wins": 3472,
+      "games": 10320,
+      "wins": 3476,
       "winRate": 33.68,
-      "synergyLift": -4.83
+      "synergyLift": -4.82
     },
     {
       "heroA": 5,
       "heroB": 55,
-      "games": 17490,
-      "wins": 6713,
+      "games": 17500,
+      "wins": 6717,
       "winRate": 38.38,
-      "synergyLift": -1.52
+      "synergyLift": -1.53
     },
     {
       "heroA": 5,
       "heroB": 70,
-      "games": 22837,
-      "wins": 9123,
+      "games": 22851,
+      "wins": 9128,
       "winRate": 39.95,
-      "synergyLift": 0.79
+      "synergyLift": 0.78
     },
     {
       "heroA": 5,
       "heroB": 71,
-      "games": 21481,
-      "wins": 6698,
-      "winRate": 31.18,
-      "synergyLift": -1.78
+      "games": 21483,
+      "wins": 6701,
+      "winRate": 31.19,
+      "synergyLift": -1.77
     },
     {
       "heroA": 5,
       "heroB": 72,
-      "games": 29560,
-      "wins": 11126,
-      "winRate": 37.64,
-      "synergyLift": 0.44
+      "games": 29587,
+      "wins": 11131,
+      "winRate": 37.62,
+      "synergyLift": 0.43
     },
     {
       "heroA": 5,
       "heroB": 74,
-      "games": 15423,
-      "wins": 4709,
-      "winRate": 30.53,
-      "synergyLift": -4.09
+      "games": 15434,
+      "wins": 4713,
+      "winRate": 30.54,
+      "synergyLift": -4.1
     },
     {
       "heroA": 5,
       "heroB": 90,
-      "games": 9707,
-      "wins": 3438,
-      "winRate": 35.42,
-      "synergyLift": -6.07
+      "games": 9710,
+      "wins": 3442,
+      "winRate": 35.45,
+      "synergyLift": -6.03
     },
     {
       "heroA": 5,
       "heroB": 95,
-      "games": 26641,
-      "wins": 11881,
-      "winRate": 44.6,
-      "synergyLift": 1.71
+      "games": 26653,
+      "wins": 11877,
+      "winRate": 44.56,
+      "synergyLift": 1.67
     },
     {
       "heroA": 5,
       "heroB": 98,
-      "games": 30012,
-      "wins": 13194,
-      "winRate": 43.96,
-      "synergyLift": 1.47
+      "games": 30025,
+      "wins": 13193,
+      "winRate": 43.94,
+      "synergyLift": 1.45
     },
     {
       "heroA": 5,
       "heroB": 104,
-      "games": 46072,
-      "wins": 23535,
-      "winRate": 51.08,
-      "synergyLift": 1.9
+      "games": 46103,
+      "wins": 23558,
+      "winRate": 51.1,
+      "synergyLift": 1.92
     },
     {
       "heroA": 5,
       "heroB": 105,
-      "games": 12703,
-      "wins": 4366,
-      "winRate": 34.37,
-      "synergyLift": -3.71
+      "games": 12708,
+      "wins": 4364,
+      "winRate": 34.34,
+      "synergyLift": -3.73
     },
     {
       "heroA": 5,
       "heroB": 111,
-      "games": 9937,
-      "wins": 3698,
-      "winRate": 37.21,
-      "synergyLift": -4.51
+      "games": 9934,
+      "wins": 3700,
+      "winRate": 37.25,
+      "synergyLift": -4.48
     },
     {
       "heroA": 5,
       "heroB": 113,
-      "games": 16400,
-      "wins": 6496,
-      "winRate": 39.61,
-      "synergyLift": -1.13
+      "games": 16418,
+      "wins": 6508,
+      "winRate": 39.64,
+      "synergyLift": -1.11
     },
     {
       "heroA": 5,
       "heroB": 123,
-      "games": 20641,
+      "games": 20640,
       "wins": 8311,
-      "winRate": 40.26,
-      "synergyLift": 0.6
+      "winRate": 40.27,
+      "synergyLift": 0.59
     },
     {
       "heroA": 5,
       "heroB": 126,
       "games": 19757,
-      "wins": 8431,
+      "wins": 8430,
       "winRate": 42.67,
-      "synergyLift": 0.13
+      "synergyLift": 0.12
     },
     {
       "heroA": 5,
       "heroB": 128,
-      "games": 32687,
-      "wins": 13585,
-      "winRate": 41.56,
+      "games": 32702,
+      "wins": 13593,
+      "winRate": 41.57,
       "synergyLift": 0.01
     },
     {
       "heroA": 5,
       "heroB": 129,
-      "games": 21309,
-      "wins": 9010,
-      "winRate": 42.28,
-      "synergyLift": -0.44
+      "games": 21317,
+      "wins": 9009,
+      "winRate": 42.26,
+      "synergyLift": -0.46
     },
     {
       "heroA": 5,
       "heroB": 135,
-      "games": 20705,
-      "wins": 8356,
-      "winRate": 40.36,
+      "games": 20713,
+      "wins": 8363,
+      "winRate": 40.38,
       "synergyLift": 0.34
     },
     {
       "heroA": 5,
       "heroB": 136,
-      "games": 17225,
-      "wins": 7810,
-      "winRate": 45.34,
+      "games": 17227,
+      "wins": 7814,
+      "winRate": 45.36,
       "synergyLift": 0.13
     },
     {
       "heroA": 5,
       "heroB": 138,
-      "games": 24409,
-      "wins": 9384,
-      "winRate": 38.44,
-      "synergyLift": 0.97
+      "games": 24425,
+      "wins": 9394,
+      "winRate": 38.46,
+      "synergyLift": 0.99
     },
     {
       "heroA": 5,
       "heroB": 145,
-      "games": 26509,
-      "wins": 11457,
-      "winRate": 43.22,
-      "synergyLift": 0.45
+      "games": 26516,
+      "wins": 11455,
+      "winRate": 43.2,
+      "synergyLift": 0.43
     },
     {
       "heroA": 5,
       "heroB": 150,
       "games": 14922,
-      "wins": 4913,
-      "winRate": 32.92,
-      "synergyLift": -4.25
+      "wins": 4915,
+      "winRate": 32.94,
+      "synergyLift": -4.24
     },
     {
       "heroA": 5,
       "heroB": 155,
-      "games": 12843,
-      "wins": 5209,
-      "winRate": 40.56,
-      "synergyLift": -0.96
+      "games": 12840,
+      "wins": 5202,
+      "winRate": 40.51,
+      "synergyLift": -1
     },
     {
       "heroA": 9,
       "heroB": 21,
-      "games": 18459,
-      "wins": 8883,
-      "winRate": 48.12,
-      "synergyLift": 0.72
+      "games": 18471,
+      "wins": 8886,
+      "winRate": 48.11,
+      "synergyLift": 0.69
     },
     {
       "heroA": 9,
       "heroB": 23,
-      "games": 26441,
-      "wins": 11167,
-      "winRate": 42.23,
+      "games": 26449,
+      "wins": 11172,
+      "winRate": 42.24,
       "synergyLift": -0.06
     },
     {
       "heroA": 9,
       "heroB": 25,
-      "games": 20093,
+      "games": 20098,
       "wins": 7915,
-      "winRate": 39.39,
-      "synergyLift": -0.88
+      "winRate": 39.38,
+      "synergyLift": -0.9
     },
     {
       "heroA": 9,
       "heroB": 35,
-      "games": 26026,
-      "wins": 11543,
-      "winRate": 44.35,
+      "games": 26025,
+      "wins": 11546,
+      "winRate": 44.37,
       "synergyLift": 1.23
     },
     {
       "heroA": 9,
       "heroB": 40,
-      "games": 14467,
-      "wins": 6358,
-      "winRate": 43.95,
-      "synergyLift": -0.55
+      "games": 14487,
+      "wins": 6366,
+      "winRate": 43.94,
+      "synergyLift": -0.56
     },
     {
       "heroA": 9,
       "heroB": 50,
-      "games": 13563,
+      "games": 13571,
       "wins": 5201,
-      "winRate": 38.35,
-      "synergyLift": -3.65
+      "winRate": 38.32,
+      "synergyLift": -3.67
     },
     {
       "heroA": 9,
       "heroB": 55,
-      "games": 16128,
+      "games": 16130,
       "wins": 7040,
       "winRate": 43.65,
-      "synergyLift": 0.27
+      "synergyLift": 0.24
     },
     {
       "heroA": 9,
       "heroB": 70,
-      "games": 17500,
-      "wins": 7346,
-      "winRate": 41.98,
-      "synergyLift": -0.66
+      "games": 17514,
+      "wins": 7356,
+      "winRate": 42,
+      "synergyLift": -0.65
     },
     {
       "heroA": 9,
       "heroB": 71,
-      "games": 21036,
-      "wins": 7420,
-      "winRate": 35.27,
-      "synergyLift": -1.17
+      "games": 21037,
+      "wins": 7429,
+      "winRate": 35.31,
+      "synergyLift": -1.14
     },
     {
       "heroA": 9,
       "heroB": 72,
-      "games": 18113,
-      "wins": 7254,
-      "winRate": 40.05,
-      "synergyLift": -0.63
+      "games": 18107,
+      "wins": 7255,
+      "winRate": 40.07,
+      "synergyLift": -0.62
     },
     {
       "heroA": 9,
       "heroB": 74,
-      "games": 16426,
-      "wins": 5901,
-      "winRate": 35.92,
-      "synergyLift": -2.18
+      "games": 16436,
+      "wins": 5909,
+      "winRate": 35.95,
+      "synergyLift": -2.17
     },
     {
       "heroA": 9,
       "heroB": 90,
-      "games": 12513,
-      "wins": 5374,
-      "winRate": 42.95,
-      "synergyLift": -2.02
+      "games": 12515,
+      "wins": 5373,
+      "winRate": 42.93,
+      "synergyLift": -2.04
     },
     {
       "heroA": 9,
       "heroB": 95,
-      "games": 18597,
-      "wins": 9152,
-      "winRate": 49.21,
-      "synergyLift": 2.85
+      "games": 18611,
+      "wins": 9160,
+      "winRate": 49.22,
+      "synergyLift": 2.84
     },
     {
       "heroA": 9,
       "heroB": 98,
-      "games": 24661,
-      "wins": 11357,
-      "winRate": 46.05,
-      "synergyLift": 0.08
+      "games": 24678,
+      "wins": 11358,
+      "winRate": 46.02,
+      "synergyLift": 0.04
     },
     {
       "heroA": 9,
       "heroB": 104,
-      "games": 38484,
-      "wins": 21391,
-      "winRate": 55.58,
+      "games": 38497,
+      "wins": 21402,
+      "winRate": 55.59,
       "synergyLift": 2.92
     },
     {
       "heroA": 9,
       "heroB": 105,
-      "games": 14237,
-      "wins": 5554,
-      "winRate": 39.01,
+      "games": 14243,
+      "wins": 5557,
+      "winRate": 39.02,
       "synergyLift": -2.55
     },
     {
       "heroA": 9,
       "heroB": 111,
-      "games": 13528,
-      "wins": 5661,
-      "winRate": 41.85,
-      "synergyLift": -3.36
+      "games": 13536,
+      "wins": 5663,
+      "winRate": 41.84,
+      "synergyLift": -3.38
     },
     {
       "heroA": 9,
       "heroB": 113,
-      "games": 12734,
-      "wins": 5310,
-      "winRate": 41.7,
-      "synergyLift": -2.52
+      "games": 12746,
+      "wins": 5317,
+      "winRate": 41.72,
+      "synergyLift": -2.53
     },
     {
       "heroA": 9,
       "heroB": 123,
-      "games": 14756,
-      "wins": 6483,
-      "winRate": 43.93,
-      "synergyLift": 0.79
+      "games": 14769,
+      "wins": 6485,
+      "winRate": 43.91,
+      "synergyLift": 0.75
     },
     {
       "heroA": 9,
       "heroB": 126,
-      "games": 17105,
-      "wins": 7976,
-      "winRate": 46.63,
-      "synergyLift": 0.61
+      "games": 17103,
+      "wins": 7978,
+      "winRate": 46.65,
+      "synergyLift": 0.6
     },
     {
       "heroA": 9,
       "heroB": 128,
-      "games": 24821,
-      "wins": 11115,
-      "winRate": 44.78,
+      "games": 24837,
+      "wins": 11124,
+      "winRate": 44.79,
       "synergyLift": -0.25
     },
     {
       "heroA": 9,
       "heroB": 129,
-      "games": 19569,
-      "wins": 9596,
-      "winRate": 49.04,
-      "synergyLift": 2.83
+      "games": 19575,
+      "wins": 9602,
+      "winRate": 49.05,
+      "synergyLift": 2.84
     },
     {
       "heroA": 9,
       "heroB": 135,
-      "games": 18858,
-      "wins": 8605,
-      "winRate": 45.63,
+      "games": 18853,
+      "wins": 8609,
+      "winRate": 45.66,
       "synergyLift": 2.14
     },
     {
       "heroA": 9,
       "heroB": 136,
-      "games": 14517,
-      "wins": 7126,
-      "winRate": 49.09,
+      "games": 14524,
+      "wins": 7133,
+      "winRate": 49.11,
       "synergyLift": 0.39
     },
     {
       "heroA": 9,
       "heroB": 138,
-      "games": 17314,
-      "wins": 7050,
-      "winRate": 40.72,
-      "synergyLift": -0.24
+      "games": 17311,
+      "wins": 7047,
+      "winRate": 40.71,
+      "synergyLift": -0.25
     },
     {
       "heroA": 9,
       "heroB": 145,
-      "games": 21891,
-      "wins": 9704,
-      "winRate": 44.33,
-      "synergyLift": -1.93
+      "games": 21897,
+      "wins": 9712,
+      "winRate": 44.35,
+      "synergyLift": -1.91
     },
     {
       "heroA": 9,
@@ -3710,3039 +3710,3039 @@
       "games": 14660,
       "wins": 5735,
       "winRate": 39.12,
-      "synergyLift": -1.53
+      "synergyLift": -1.54
     },
     {
       "heroA": 9,
       "heroB": 155,
-      "games": 13725,
-      "wins": 6085,
-      "winRate": 44.34,
-      "synergyLift": -0.66
+      "games": 13735,
+      "wins": 6092,
+      "winRate": 44.35,
+      "synergyLift": -0.65
     },
     {
       "heroA": 21,
       "heroB": 23,
-      "games": 52341,
-      "wins": 23326,
-      "winRate": 44.57,
-      "synergyLift": -1.45
+      "games": 52374,
+      "wins": 23336,
+      "winRate": 44.56,
+      "synergyLift": -1.46
     },
     {
       "heroA": 21,
       "heroB": 25,
-      "games": 36757,
-      "wins": 15450,
+      "games": 36770,
+      "wins": 15456,
       "winRate": 42.03,
       "synergyLift": -1.96
     },
     {
       "heroA": 21,
       "heroB": 35,
-      "games": 46637,
-      "wins": 20733,
+      "games": 46639,
+      "wins": 20734,
       "winRate": 44.46,
       "synergyLift": -2.39
     },
     {
       "heroA": 21,
       "heroB": 40,
-      "games": 24155,
-      "wins": 11694,
-      "winRate": 48.41,
-      "synergyLift": 0.2
+      "games": 24163,
+      "wins": 11700,
+      "winRate": 48.42,
+      "synergyLift": 0.21
     },
     {
       "heroA": 21,
       "heroB": 50,
-      "games": 20484,
-      "wins": 9400,
-      "winRate": 45.89,
-      "synergyLift": 0.18
+      "games": 20498,
+      "wins": 9404,
+      "winRate": 45.88,
+      "synergyLift": 0.17
     },
     {
       "heroA": 21,
       "heroB": 55,
-      "games": 24820,
-      "wins": 12123,
-      "winRate": 48.84,
-      "synergyLift": 1.74
+      "games": 24832,
+      "wins": 12135,
+      "winRate": 48.87,
+      "synergyLift": 1.76
     },
     {
       "heroA": 21,
       "heroB": 70,
-      "games": 24175,
-      "wins": 11408,
-      "winRate": 47.19,
-      "synergyLift": 0.84
+      "games": 24191,
+      "wins": 11422,
+      "winRate": 47.22,
+      "synergyLift": 0.85
     },
     {
       "heroA": 21,
       "heroB": 71,
-      "games": 30934,
-      "wins": 13165,
-      "winRate": 42.56,
-      "synergyLift": 2.39
+      "games": 30956,
+      "wins": 13166,
+      "winRate": 42.53,
+      "synergyLift": 2.37
     },
     {
       "heroA": 21,
       "heroB": 72,
-      "games": 29250,
-      "wins": 12780,
-      "winRate": 43.69,
-      "synergyLift": -0.7
+      "games": 29270,
+      "wins": 12783,
+      "winRate": 43.67,
+      "synergyLift": -0.72
     },
     {
       "heroA": 21,
       "heroB": 74,
-      "games": 23797,
-      "wins": 10328,
-      "winRate": 43.4,
-      "synergyLift": 1.58
+      "games": 23813,
+      "wins": 10330,
+      "winRate": 43.38,
+      "synergyLift": 1.55
     },
     {
       "heroA": 21,
       "heroB": 90,
-      "games": 18399,
-      "wins": 9382,
-      "winRate": 50.99,
-      "synergyLift": 2.31
+      "games": 18408,
+      "wins": 9385,
+      "winRate": 50.98,
+      "synergyLift": 2.3
     },
     {
       "heroA": 21,
       "heroB": 95,
-      "games": 30655,
-      "wins": 14070,
-      "winRate": 45.9,
+      "games": 30657,
+      "wins": 14074,
+      "winRate": 45.91,
       "synergyLift": -4.19
     },
     {
       "heroA": 21,
       "heroB": 98,
-      "games": 43198,
-      "wins": 21682,
+      "games": 43228,
+      "wins": 21697,
       "winRate": 50.19,
       "synergyLift": 0.5
     },
     {
       "heroA": 21,
       "heroB": 104,
-      "games": 82312,
-      "wins": 45697,
+      "games": 82352,
+      "wins": 45720,
       "winRate": 55.52,
       "synergyLift": -0.87
     },
     {
       "heroA": 21,
       "heroB": 105,
-      "games": 20307,
-      "wins": 9581,
-      "winRate": 47.18,
-      "synergyLift": 1.9
+      "games": 20305,
+      "wins": 9576,
+      "winRate": 47.16,
+      "synergyLift": 1.89
     },
     {
       "heroA": 21,
       "heroB": 111,
-      "games": 21542,
-      "wins": 10636,
-      "winRate": 49.37,
-      "synergyLift": 0.45
+      "games": 21555,
+      "wins": 10645,
+      "winRate": 49.39,
+      "synergyLift": 0.46
     },
     {
       "heroA": 21,
       "heroB": 113,
-      "games": 15867,
-      "wins": 7559,
-      "winRate": 47.64,
-      "synergyLift": -0.3
+      "games": 15875,
+      "wins": 7564,
+      "winRate": 47.65,
+      "synergyLift": -0.31
     },
     {
       "heroA": 21,
       "heroB": 123,
-      "games": 25154,
-      "wins": 11365,
-      "winRate": 45.18,
-      "synergyLift": -1.68
+      "games": 25147,
+      "wins": 11360,
+      "winRate": 45.17,
+      "synergyLift": -1.7
     },
     {
       "heroA": 21,
       "heroB": 126,
-      "games": 27007,
-      "wins": 13794,
+      "games": 27014,
+      "wins": 13799,
       "winRate": 51.08,
       "synergyLift": 1.33
     },
     {
       "heroA": 21,
       "heroB": 128,
-      "games": 49868,
-      "wins": 23006,
+      "games": 49875,
+      "wins": 23007,
       "winRate": 46.13,
       "synergyLift": -2.62
     },
     {
       "heroA": 21,
       "heroB": 129,
-      "games": 32397,
-      "wins": 16544,
-      "winRate": 51.07,
+      "games": 32409,
+      "wins": 16548,
+      "winRate": 51.06,
       "synergyLift": 1.14
     },
     {
       "heroA": 21,
       "heroB": 135,
-      "games": 27941,
-      "wins": 13536,
+      "games": 27954,
+      "wins": 13542,
       "winRate": 48.44,
-      "synergyLift": 1.23
+      "synergyLift": 1.21
     },
     {
       "heroA": 21,
       "heroB": 136,
-      "games": 19740,
-      "wins": 10481,
-      "winRate": 53.1,
+      "games": 19745,
+      "wins": 10487,
+      "winRate": 53.11,
       "synergyLift": 0.68
     },
     {
       "heroA": 21,
       "heroB": 138,
-      "games": 23734,
+      "games": 23737,
       "wins": 10117,
-      "winRate": 42.63,
+      "winRate": 42.62,
       "synergyLift": -2.05
     },
     {
       "heroA": 21,
       "heroB": 145,
-      "games": 31787,
-      "wins": 16083,
+      "games": 31791,
+      "wins": 16085,
       "winRate": 50.6,
       "synergyLift": 0.62
     },
     {
       "heroA": 21,
       "heroB": 150,
-      "games": 22303,
-      "wins": 10398,
-      "winRate": 46.62,
-      "synergyLift": 2.25
+      "games": 22318,
+      "wins": 10407,
+      "winRate": 46.63,
+      "synergyLift": 2.26
     },
     {
       "heroA": 21,
       "heroB": 155,
-      "games": 19219,
-      "wins": 9784,
-      "winRate": 50.91,
-      "synergyLift": 2.19
+      "games": 19222,
+      "wins": 9782,
+      "winRate": 50.89,
+      "synergyLift": 2.18
     },
     {
       "heroA": 23,
       "heroB": 25,
-      "games": 59842,
-      "wins": 22667,
+      "games": 59845,
+      "wins": 22672,
       "winRate": 37.88,
-      "synergyLift": -1.01
+      "synergyLift": -1
     },
     {
       "heroA": 23,
       "heroB": 35,
-      "games": 81200,
-      "wins": 33259,
+      "games": 81246,
+      "wins": 33277,
       "winRate": 40.96,
       "synergyLift": -0.77
     },
     {
       "heroA": 23,
       "heroB": 40,
-      "games": 28612,
-      "wins": 12071,
+      "games": 28619,
+      "wins": 12074,
       "winRate": 42.19,
-      "synergyLift": -0.92
+      "synergyLift": -0.91
     },
     {
       "heroA": 23,
       "heroB": 50,
-      "games": 22578,
-      "wins": 9314,
-      "winRate": 41.25,
+      "games": 22585,
+      "wins": 9315,
+      "winRate": 41.24,
       "synergyLift": 0.65
     },
     {
       "heroA": 23,
       "heroB": 55,
-      "games": 22338,
-      "wins": 9189,
-      "winRate": 41.14,
-      "synergyLift": -0.86
+      "games": 22356,
+      "wins": 9194,
+      "winRate": 41.13,
+      "synergyLift": -0.88
     },
     {
       "heroA": 23,
       "heroB": 70,
-      "games": 27342,
-      "wins": 11591,
-      "winRate": 42.39,
+      "games": 27355,
+      "wins": 11598,
+      "winRate": 42.4,
       "synergyLift": 1.15
     },
     {
       "heroA": 23,
       "heroB": 71,
-      "games": 26651,
-      "wins": 8757,
-      "winRate": 32.86,
+      "games": 26663,
+      "wins": 8760,
+      "winRate": 32.85,
       "synergyLift": -2.2
     },
     {
       "heroA": 23,
       "heroB": 72,
-      "games": 49163,
-      "wins": 19030,
-      "winRate": 38.71,
-      "synergyLift": -0.58
+      "games": 49198,
+      "wins": 19033,
+      "winRate": 38.69,
+      "synergyLift": -0.6
     },
     {
       "heroA": 23,
       "heroB": 74,
-      "games": 27334,
-      "wins": 10066,
-      "winRate": 36.83,
-      "synergyLift": 0.11
+      "games": 27344,
+      "wins": 10076,
+      "winRate": 36.85,
+      "synergyLift": 0.13
     },
     {
       "heroA": 23,
       "heroB": 90,
-      "games": 20417,
-      "wins": 8964,
-      "winRate": 43.9,
+      "games": 20421,
+      "wins": 8966,
+      "winRate": 43.91,
       "synergyLift": 0.33
     },
     {
       "heroA": 23,
       "heroB": 95,
-      "games": 40765,
-      "wins": 17955,
-      "winRate": 44.05,
-      "synergyLift": -0.93
+      "games": 40782,
+      "wins": 17958,
+      "winRate": 44.03,
+      "synergyLift": -0.95
     },
     {
       "heroA": 23,
       "heroB": 98,
-      "games": 32517,
-      "wins": 14151,
-      "winRate": 43.52,
+      "games": 32537,
+      "wins": 14158,
+      "winRate": 43.51,
       "synergyLift": -1.07
     },
     {
       "heroA": 23,
       "heroB": 104,
-      "games": 89161,
-      "wins": 45833,
-      "winRate": 51.4,
+      "games": 89197,
+      "wins": 45852,
+      "winRate": 51.41,
       "synergyLift": 0.13
     },
     {
       "heroA": 23,
       "heroB": 105,
-      "games": 23082,
-      "wins": 9278,
-      "winRate": 40.2,
-      "synergyLift": 0.02
+      "games": 23088,
+      "wins": 9283,
+      "winRate": 40.21,
+      "synergyLift": 0.04
     },
     {
       "heroA": 23,
       "heroB": 111,
-      "games": 22109,
-      "wins": 9947,
-      "winRate": 44.99,
-      "synergyLift": 1.18
+      "games": 22112,
+      "wins": 9952,
+      "winRate": 45.01,
+      "synergyLift": 1.19
     },
     {
       "heroA": 23,
       "heroB": 113,
-      "games": 22494,
-      "wins": 10197,
-      "winRate": 45.33,
+      "games": 22499,
+      "wins": 10201,
+      "winRate": 45.34,
       "synergyLift": 2.5
     },
     {
       "heroA": 23,
       "heroB": 123,
-      "games": 38878,
-      "wins": 15960,
-      "winRate": 41.05,
+      "games": 38895,
+      "wins": 15970,
+      "winRate": 41.06,
       "synergyLift": -0.7
     },
     {
       "heroA": 23,
       "heroB": 126,
-      "games": 28605,
-      "wins": 12533,
-      "winRate": 43.81,
+      "games": 28609,
+      "wins": 12538,
+      "winRate": 43.83,
       "synergyLift": -0.82
     },
     {
       "heroA": 23,
       "heroB": 128,
-      "games": 85369,
-      "wins": 38007,
+      "games": 85418,
+      "wins": 38030,
       "winRate": 44.52,
       "synergyLift": 0.88
     },
     {
       "heroA": 23,
       "heroB": 129,
-      "games": 19819,
-      "wins": 8336,
+      "games": 19823,
+      "wins": 8338,
       "winRate": 42.06,
       "synergyLift": -2.75
     },
     {
       "heroA": 23,
       "heroB": 135,
-      "games": 19651,
-      "wins": 8422,
-      "winRate": 42.86,
-      "synergyLift": 0.75
+      "games": 19663,
+      "wins": 8432,
+      "winRate": 42.88,
+      "synergyLift": 0.76
     },
     {
       "heroA": 23,
       "heroB": 136,
-      "games": 22833,
-      "wins": 10902,
-      "winRate": 47.75,
+      "games": 22854,
+      "wins": 10916,
+      "winRate": 47.76,
       "synergyLift": 0.44
     },
     {
       "heroA": 23,
       "heroB": 138,
-      "games": 43098,
-      "wins": 17254,
-      "winRate": 40.03,
+      "games": 43123,
+      "wins": 17265,
+      "winRate": 40.04,
       "synergyLift": 0.47
     },
     {
       "heroA": 23,
       "heroB": 145,
-      "games": 52170,
-      "wins": 24299,
-      "winRate": 46.58,
-      "synergyLift": 1.71
+      "games": 52185,
+      "wins": 24320,
+      "winRate": 46.6,
+      "synergyLift": 1.74
     },
     {
       "heroA": 23,
       "heroB": 150,
-      "games": 26273,
-      "wins": 10308,
-      "winRate": 39.23,
-      "synergyLift": -0.03
+      "games": 26292,
+      "wins": 10312,
+      "winRate": 39.22,
+      "synergyLift": -0.04
     },
     {
       "heroA": 23,
       "heroB": 155,
-      "games": 14779,
-      "wins": 6653,
-      "winRate": 45.02,
-      "synergyLift": 1.41
+      "games": 14783,
+      "wins": 6649,
+      "winRate": 44.98,
+      "synergyLift": 1.37
     },
     {
       "heroA": 25,
       "heroB": 35,
-      "games": 69054,
-      "wins": 26725,
+      "games": 69053,
+      "wins": 26726,
       "winRate": 38.7,
       "synergyLift": -1.01
     },
     {
       "heroA": 25,
       "heroB": 40,
-      "games": 25462,
-      "wins": 10374,
-      "winRate": 40.74,
-      "synergyLift": -0.34
+      "games": 25470,
+      "wins": 10381,
+      "winRate": 40.76,
+      "synergyLift": -0.33
     },
     {
       "heroA": 25,
       "heroB": 50,
-      "games": 20583,
-      "wins": 7679,
+      "games": 20588,
+      "wins": 7681,
       "winRate": 37.31,
-      "synergyLift": -1.28
+      "synergyLift": -1.26
     },
     {
       "heroA": 25,
       "heroB": 55,
-      "games": 29418,
-      "wins": 12252,
-      "winRate": 41.65,
-      "synergyLift": 1.67
+      "games": 29438,
+      "wins": 12259,
+      "winRate": 41.64,
+      "synergyLift": 1.66
     },
     {
       "heroA": 25,
       "heroB": 70,
-      "games": 28889,
-      "wins": 11340,
-      "winRate": 39.25,
+      "games": 28899,
+      "wins": 11347,
+      "winRate": 39.26,
       "synergyLift": 0.03
     },
     {
       "heroA": 25,
       "heroB": 71,
-      "games": 34809,
+      "games": 34821,
       "wins": 11491,
-      "winRate": 33.01,
-      "synergyLift": -0.02
+      "winRate": 33,
+      "synergyLift": -0.03
     },
     {
       "heroA": 25,
       "heroB": 72,
-      "games": 44840,
+      "games": 44853,
       "wins": 17094,
-      "winRate": 38.12,
-      "synergyLift": 0.86
-    },
-    {
-      "heroA": 25,
-      "heroB": 74,
-      "games": 22872,
-      "wins": 8275,
-      "winRate": 36.18,
-      "synergyLift": 1.49
-    },
-    {
-      "heroA": 25,
-      "heroB": 90,
-      "games": 18012,
-      "wins": 7637,
-      "winRate": 42.4,
+      "winRate": 38.11,
       "synergyLift": 0.85
     },
     {
       "heroA": 25,
+      "heroB": 74,
+      "games": 22882,
+      "wins": 8280,
+      "winRate": 36.19,
+      "synergyLift": 1.48
+    },
+    {
+      "heroA": 25,
+      "heroB": 90,
+      "games": 18026,
+      "wins": 7645,
+      "winRate": 42.41,
+      "synergyLift": 0.86
+    },
+    {
+      "heroA": 25,
       "heroB": 95,
-      "games": 38131,
-      "wins": 16060,
-      "winRate": 42.12,
-      "synergyLift": -0.84
+      "games": 38129,
+      "wins": 16057,
+      "winRate": 42.11,
+      "synergyLift": -0.85
     },
     {
       "heroA": 25,
       "heroB": 98,
-      "games": 52080,
+      "games": 52090,
       "wins": 22185,
-      "winRate": 42.6,
+      "winRate": 42.59,
       "synergyLift": 0.03
     },
     {
       "heroA": 25,
       "heroB": 104,
-      "games": 88691,
-      "wins": 42427,
+      "games": 88710,
+      "wins": 42439,
       "winRate": 47.84,
-      "synergyLift": -1.42
+      "synergyLift": -1.41
     },
     {
       "heroA": 25,
       "heroB": 105,
-      "games": 20172,
-      "wins": 7722,
-      "winRate": 38.28,
-      "synergyLift": 0.13
+      "games": 20181,
+      "wins": 7728,
+      "winRate": 38.29,
+      "synergyLift": 0.15
     },
     {
       "heroA": 25,
       "heroB": 111,
-      "games": 19419,
-      "wins": 8287,
-      "winRate": 42.67,
-      "synergyLift": 0.88
+      "games": 19422,
+      "wins": 8283,
+      "winRate": 42.65,
+      "synergyLift": 0.85
     },
     {
       "heroA": 25,
       "heroB": 113,
-      "games": 17772,
+      "games": 17775,
       "wins": 7440,
       "winRate": 41.86,
-      "synergyLift": 1.05
+      "synergyLift": 1.03
     },
     {
       "heroA": 25,
       "heroB": 123,
-      "games": 32649,
-      "wins": 13224,
-      "winRate": 40.5,
+      "games": 32651,
+      "wins": 13227,
+      "winRate": 40.51,
       "synergyLift": 0.77
     },
     {
       "heroA": 25,
       "heroB": 126,
-      "games": 27947,
-      "wins": 12063,
+      "games": 27945,
+      "wins": 12062,
       "winRate": 43.16,
-      "synergyLift": 0.55
+      "synergyLift": 0.54
     },
     {
       "heroA": 25,
       "heroB": 128,
-      "games": 48397,
-      "wins": 19071,
-      "winRate": 39.41,
+      "games": 48401,
+      "wins": 19070,
+      "winRate": 39.4,
       "synergyLift": -2.22
     },
     {
       "heroA": 25,
       "heroB": 129,
       "games": 34810,
-      "wins": 15001,
-      "winRate": 43.09,
-      "synergyLift": 0.3
+      "wins": 15007,
+      "winRate": 43.11,
+      "synergyLift": 0.32
     },
     {
       "heroA": 25,
       "heroB": 135,
       "games": 31045,
-      "wins": 12500,
-      "winRate": 40.26,
-      "synergyLift": 0.18
+      "wins": 12504,
+      "winRate": 40.28,
+      "synergyLift": 0.17
     },
     {
       "heroA": 25,
       "heroB": 136,
-      "games": 21860,
-      "wins": 9989,
-      "winRate": 45.7,
-      "synergyLift": 0.41
+      "games": 21873,
+      "wins": 9991,
+      "winRate": 45.68,
+      "synergyLift": 0.37
     },
     {
       "heroA": 25,
       "heroB": 138,
-      "games": 30835,
-      "wins": 11336,
-      "winRate": 36.76,
-      "synergyLift": -0.78
+      "games": 30842,
+      "wins": 11331,
+      "winRate": 36.74,
+      "synergyLift": -0.8
     },
     {
       "heroA": 25,
       "heroB": 145,
-      "games": 34374,
-      "wins": 14275,
-      "winRate": 41.53,
-      "synergyLift": -1.32
+      "games": 34376,
+      "wins": 14282,
+      "winRate": 41.55,
+      "synergyLift": -1.3
     },
     {
       "heroA": 25,
       "heroB": 150,
-      "games": 25333,
-      "wins": 9580,
-      "winRate": 37.82,
-      "synergyLift": 0.57
+      "games": 25348,
+      "wins": 9579,
+      "winRate": 37.79,
+      "synergyLift": 0.55
     },
     {
       "heroA": 25,
       "heroB": 155,
-      "games": 19861,
-      "wins": 8718,
-      "winRate": 43.9,
-      "synergyLift": 2.31
+      "games": 19857,
+      "wins": 8722,
+      "winRate": 43.92,
+      "synergyLift": 2.34
     },
     {
       "heroA": 35,
       "heroB": 40,
-      "games": 37843,
-      "wins": 16718,
-      "winRate": 44.18,
-      "synergyLift": 0.24
+      "games": 37850,
+      "wins": 16717,
+      "winRate": 44.17,
+      "synergyLift": 0.23
     },
     {
       "heroA": 35,
       "heroB": 50,
-      "games": 28525,
-      "wins": 12402,
-      "winRate": 43.48,
-      "synergyLift": 2.04
+      "games": 28548,
+      "wins": 12416,
+      "winRate": 43.49,
+      "synergyLift": 2.07
     },
     {
       "heroA": 35,
       "heroB": 55,
-      "games": 38947,
-      "wins": 17171,
+      "games": 38971,
+      "wins": 17184,
       "winRate": 44.09,
       "synergyLift": 1.26
     },
     {
       "heroA": 35,
       "heroB": 70,
-      "games": 34776,
-      "wins": 14345,
-      "winRate": 41.25,
+      "games": 34786,
+      "wins": 14354,
+      "winRate": 41.26,
       "synergyLift": -0.82
     },
     {
       "heroA": 35,
       "heroB": 71,
-      "games": 45923,
-      "wins": 17005,
-      "winRate": 37.03,
-      "synergyLift": 1.15
+      "games": 45939,
+      "wins": 17007,
+      "winRate": 37.02,
+      "synergyLift": 1.14
     },
     {
       "heroA": 35,
       "heroB": 72,
-      "games": 50393,
-      "wins": 19865,
+      "games": 50414,
+      "wins": 19873,
       "winRate": 39.42,
       "synergyLift": -0.69
     },
     {
       "heroA": 35,
       "heroB": 74,
-      "games": 33878,
-      "wins": 13939,
-      "winRate": 41.14,
-      "synergyLift": 3.6
+      "games": 33897,
+      "wins": 13947,
+      "winRate": 41.15,
+      "synergyLift": 3.59
     },
     {
       "heroA": 35,
       "heroB": 90,
-      "games": 24668,
-      "wins": 11393,
-      "winRate": 46.19,
-      "synergyLift": 1.78
+      "games": 24687,
+      "wins": 11405,
+      "winRate": 46.2,
+      "synergyLift": 1.8
     },
     {
       "heroA": 35,
       "heroB": 95,
-      "games": 46813,
-      "wins": 19850,
-      "winRate": 42.4,
-      "synergyLift": -3.4
+      "games": 46862,
+      "wins": 19873,
+      "winRate": 42.41,
+      "synergyLift": -3.41
     },
     {
       "heroA": 35,
       "heroB": 98,
-      "games": 70221,
-      "wins": 31284,
-      "winRate": 44.55,
-      "synergyLift": -0.86
+      "games": 70284,
+      "wins": 31301,
+      "winRate": 44.54,
+      "synergyLift": -0.88
     },
     {
       "heroA": 35,
       "heroB": 104,
-      "games": 135873,
-      "wins": 67149,
-      "winRate": 49.42,
+      "games": 135910,
+      "wins": 67175,
+      "winRate": 49.43,
       "synergyLift": -2.68
     },
     {
       "heroA": 35,
       "heroB": 105,
-      "games": 27384,
-      "wins": 11636,
-      "winRate": 42.49,
-      "synergyLift": 1.49
+      "games": 27401,
+      "wins": 11634,
+      "winRate": 42.46,
+      "synergyLift": 1.47
     },
     {
       "heroA": 35,
       "heroB": 111,
-      "games": 28246,
-      "wins": 13400,
-      "winRate": 47.44,
-      "synergyLift": 2.8
+      "games": 28255,
+      "wins": 13408,
+      "winRate": 47.45,
+      "synergyLift": 2.81
     },
     {
       "heroA": 35,
       "heroB": 113,
-      "games": 20681,
-      "wins": 9401,
-      "winRate": 45.46,
-      "synergyLift": 1.79
+      "games": 20693,
+      "wins": 9410,
+      "winRate": 45.47,
+      "synergyLift": 1.8
     },
     {
       "heroA": 35,
       "heroB": 123,
-      "games": 37956,
-      "wins": 16176,
-      "winRate": 42.62,
-      "synergyLift": 0.03
+      "games": 37967,
+      "wins": 16188,
+      "winRate": 42.64,
+      "synergyLift": 0.04
     },
     {
       "heroA": 35,
       "heroB": 126,
-      "games": 38149,
-      "wins": 17614,
-      "winRate": 46.17,
-      "synergyLift": 0.71
+      "games": 38159,
+      "wins": 17615,
+      "winRate": 46.16,
+      "synergyLift": 0.69
     },
     {
       "heroA": 35,
       "heroB": 128,
-      "games": 67585,
-      "wins": 28100,
+      "games": 67627,
+      "wins": 28120,
       "winRate": 41.58,
-      "synergyLift": -2.9
+      "synergyLift": -2.89
     },
     {
       "heroA": 35,
       "heroB": 129,
-      "games": 48519,
-      "wins": 22005,
+      "games": 48528,
+      "wins": 22007,
       "winRate": 45.35,
       "synergyLift": -0.29
     },
     {
       "heroA": 35,
       "heroB": 135,
-      "games": 39773,
-      "wins": 17516,
+      "games": 39798,
+      "wins": 17528,
       "winRate": 44.04,
-      "synergyLift": 1.11
+      "synergyLift": 1.09
     },
     {
       "heroA": 35,
       "heroB": 136,
-      "games": 28202,
-      "wins": 13708,
-      "winRate": 48.61,
-      "synergyLift": 0.47
+      "games": 28213,
+      "wins": 13721,
+      "winRate": 48.63,
+      "synergyLift": 0.48
     },
     {
       "heroA": 35,
       "heroB": 138,
-      "games": 34930,
-      "wins": 13890,
+      "games": 34962,
+      "wins": 13904,
       "winRate": 39.77,
-      "synergyLift": -0.63
+      "synergyLift": -0.62
     },
     {
       "heroA": 35,
       "heroB": 145,
-      "games": 41299,
-      "wins": 19038,
-      "winRate": 46.1,
-      "synergyLift": 0.4
+      "games": 41287,
+      "wins": 19036,
+      "winRate": 46.11,
+      "synergyLift": 0.41
     },
     {
       "heroA": 35,
       "heroB": 150,
-      "games": 34857,
-      "wins": 14539,
-      "winRate": 41.71,
-      "synergyLift": 1.62
+      "games": 34885,
+      "wins": 14547,
+      "winRate": 41.7,
+      "synergyLift": 1.61
     },
     {
       "heroA": 35,
       "heroB": 155,
-      "games": 25931,
-      "wins": 12408,
-      "winRate": 47.85,
-      "synergyLift": 3.42
+      "games": 25946,
+      "wins": 12412,
+      "winRate": 47.84,
+      "synergyLift": 3.4
     },
     {
       "heroA": 40,
       "heroB": 50,
-      "games": 10996,
-      "wins": 4346,
-      "winRate": 39.52,
-      "synergyLift": -3.28
+      "games": 10995,
+      "wins": 4347,
+      "winRate": 39.54,
+      "synergyLift": -3.26
     },
     {
       "heroA": 40,
       "heroB": 55,
-      "games": 15413,
-      "wins": 6755,
-      "winRate": 43.83,
-      "synergyLift": -0.37
+      "games": 15435,
+      "wins": 6770,
+      "winRate": 43.86,
+      "synergyLift": -0.34
     },
     {
       "heroA": 40,
       "heroB": 70,
-      "games": 19986,
-      "wins": 8787,
-      "winRate": 43.97,
-      "synergyLift": 0.52
+      "games": 19988,
+      "wins": 8792,
+      "winRate": 43.99,
+      "synergyLift": 0.53
     },
     {
       "heroA": 40,
       "heroB": 71,
-      "games": 19548,
-      "wins": 7189,
-      "winRate": 36.78,
+      "games": 19561,
+      "wins": 7193,
+      "winRate": 36.77,
       "synergyLift": -0.48
     },
     {
       "heroA": 40,
       "heroB": 72,
-      "games": 24011,
-      "wins": 9981,
-      "winRate": 41.57,
+      "games": 24023,
+      "wins": 9985,
+      "winRate": 41.56,
       "synergyLift": 0.08
     },
     {
       "heroA": 40,
       "heroB": 74,
-      "games": 14791,
-      "wins": 5619,
-      "winRate": 37.99,
-      "synergyLift": -0.92
+      "games": 14804,
+      "wins": 5621,
+      "winRate": 37.97,
+      "synergyLift": -0.95
     },
     {
       "heroA": 40,
       "heroB": 90,
       "games": 10701,
-      "wins": 4689,
-      "winRate": 43.82,
-      "synergyLift": -1.96
+      "wins": 4691,
+      "winRate": 43.84,
+      "synergyLift": -1.94
     },
     {
       "heroA": 40,
       "heroB": 95,
-      "games": 23670,
-      "wins": 11601,
-      "winRate": 49.01,
+      "games": 23698,
+      "wins": 11618,
+      "winRate": 49.03,
       "synergyLift": 1.84
     },
     {
       "heroA": 40,
       "heroB": 98,
-      "games": 26676,
-      "wins": 12709,
-      "winRate": 47.64,
-      "synergyLift": 0.86
+      "games": 26687,
+      "wins": 12711,
+      "winRate": 47.63,
+      "synergyLift": 0.85
     },
     {
       "heroA": 40,
       "heroB": 104,
-      "games": 43474,
-      "wins": 23400,
+      "games": 43485,
+      "wins": 23408,
       "winRate": 53.83,
-      "synergyLift": 0.35
+      "synergyLift": 0.36
     },
     {
       "heroA": 40,
       "heroB": 105,
-      "games": 12556,
-      "wins": 5069,
+      "games": 12569,
+      "wins": 5074,
       "winRate": 40.37,
-      "synergyLift": -2
+      "synergyLift": -1.99
     },
     {
       "heroA": 40,
       "heroB": 111,
-      "games": 11119,
-      "wins": 4846,
-      "winRate": 43.58,
-      "synergyLift": -2.43
+      "games": 11125,
+      "wins": 4852,
+      "winRate": 43.61,
+      "synergyLift": -2.4
     },
     {
       "heroA": 40,
       "heroB": 113,
-      "games": 14181,
-      "wins": 6203,
-      "winRate": 43.74,
-      "synergyLift": -1.29
+      "games": 14190,
+      "wins": 6205,
+      "winRate": 43.73,
+      "synergyLift": -1.31
     },
     {
       "heroA": 40,
       "heroB": 123,
-      "games": 17849,
-      "wins": 7944,
-      "winRate": 44.51,
-      "synergyLift": 0.55
+      "games": 17855,
+      "wins": 7943,
+      "winRate": 44.49,
+      "synergyLift": 0.52
     },
     {
       "heroA": 40,
       "heroB": 126,
-      "games": 18055,
+      "games": 18063,
       "wins": 8647,
-      "winRate": 47.89,
-      "synergyLift": 1.06
+      "winRate": 47.87,
+      "synergyLift": 1.03
     },
     {
       "heroA": 40,
       "heroB": 128,
-      "games": 31271,
-      "wins": 14162,
+      "games": 31285,
+      "wins": 14169,
       "winRate": 45.29,
-      "synergyLift": -0.56
+      "synergyLift": -0.55
     },
     {
       "heroA": 40,
       "heroB": 129,
-      "games": 19498,
-      "wins": 9229,
-      "winRate": 47.33,
-      "synergyLift": 0.32
+      "games": 19506,
+      "wins": 9241,
+      "winRate": 47.38,
+      "synergyLift": 0.36
     },
     {
       "heroA": 40,
       "heroB": 135,
-      "games": 18682,
-      "wins": 8569,
-      "winRate": 45.87,
-      "synergyLift": 1.56
+      "games": 18681,
+      "wins": 8564,
+      "winRate": 45.84,
+      "synergyLift": 1.52
     },
     {
       "heroA": 40,
       "heroB": 136,
-      "games": 15657,
-      "wins": 7793,
-      "winRate": 49.77,
+      "games": 15676,
+      "wins": 7806,
+      "winRate": 49.8,
       "synergyLift": 0.27
     },
     {
       "heroA": 40,
       "heroB": 138,
-      "games": 22657,
-      "wins": 9878,
-      "winRate": 43.6,
+      "games": 22668,
+      "wins": 9882,
+      "winRate": 43.59,
       "synergyLift": 1.83
     },
     {
       "heroA": 40,
       "heroB": 145,
-      "games": 24395,
-      "wins": 11731,
-      "winRate": 48.09,
-      "synergyLift": 1.02
+      "games": 24416,
+      "wins": 11744,
+      "winRate": 48.1,
+      "synergyLift": 1.04
     },
     {
       "heroA": 40,
       "heroB": 150,
-      "games": 13156,
-      "wins": 5216,
+      "games": 13164,
+      "wins": 5220,
       "winRate": 39.65,
-      "synergyLift": -1.82
+      "synergyLift": -1.81
     },
     {
       "heroA": 40,
       "heroB": 155,
-      "games": 11789,
-      "wins": 5045,
-      "winRate": 42.79,
+      "games": 11795,
+      "wins": 5048,
+      "winRate": 42.8,
       "synergyLift": -3.01
     },
     {
       "heroA": 50,
       "heroB": 55,
-      "games": 13523,
-      "wins": 5486,
-      "winRate": 40.57,
-      "synergyLift": -1.13
+      "games": 13529,
+      "wins": 5493,
+      "winRate": 40.6,
+      "synergyLift": -1.09
     },
     {
       "heroA": 50,
       "heroB": 70,
-      "games": 18838,
-      "wins": 7758,
-      "winRate": 41.18,
-      "synergyLift": 0.24
+      "games": 18862,
+      "wins": 7770,
+      "winRate": 41.19,
+      "synergyLift": 0.25
     },
     {
       "heroA": 50,
       "heroB": 71,
-      "games": 16899,
+      "games": 16913,
       "wins": 5880,
-      "winRate": 34.79,
-      "synergyLift": 0.04
+      "winRate": 34.77,
+      "synergyLift": 0.02
     },
     {
       "heroA": 50,
       "heroB": 72,
-      "games": 20148,
-      "wins": 7959,
-      "winRate": 39.5,
-      "synergyLift": 0.52
+      "games": 20164,
+      "wins": 7960,
+      "winRate": 39.48,
+      "synergyLift": 0.5
     },
     {
       "heroA": 50,
       "heroB": 74,
-      "games": 14017,
-      "wins": 4513,
-      "winRate": 32.2,
-      "synergyLift": -4.22
+      "games": 14030,
+      "wins": 4515,
+      "winRate": 32.18,
+      "synergyLift": -4.23
     },
     {
       "heroA": 50,
       "heroB": 90,
-      "games": 9011,
-      "wins": 3318,
-      "winRate": 36.82,
+      "games": 9024,
+      "wins": 3322,
+      "winRate": 36.81,
       "synergyLift": -6.45
     },
     {
       "heroA": 50,
       "heroB": 95,
-      "games": 20772,
-      "wins": 9922,
-      "winRate": 47.77,
-      "synergyLift": 3.09
+      "games": 20783,
+      "wins": 9924,
+      "winRate": 47.75,
+      "synergyLift": 3.08
     },
     {
       "heroA": 50,
       "heroB": 98,
-      "games": 21349,
-      "wins": 9661,
-      "winRate": 45.25,
+      "games": 21364,
+      "wins": 9666,
+      "winRate": 45.24,
       "synergyLift": 0.97
     },
     {
       "heroA": 50,
       "heroB": 104,
-      "games": 33689,
-      "wins": 18732,
-      "winRate": 55.6,
-      "synergyLift": 4.63
+      "games": 33705,
+      "wins": 18734,
+      "winRate": 55.58,
+      "synergyLift": 4.62
     },
     {
       "heroA": 50,
       "heroB": 105,
-      "games": 11522,
-      "wins": 4191,
-      "winRate": 36.37,
-      "synergyLift": -3.5
+      "games": 11534,
+      "wins": 4199,
+      "winRate": 36.41,
+      "synergyLift": -3.45
     },
     {
       "heroA": 50,
       "heroB": 111,
-      "games": 7816,
-      "wins": 2628,
-      "winRate": 33.62,
+      "games": 7828,
+      "wins": 2631,
+      "winRate": 33.61,
       "synergyLift": -9.89
     },
     {
       "heroA": 50,
       "heroB": 113,
-      "games": 14407,
-      "wins": 5688,
-      "winRate": 39.48,
-      "synergyLift": -3.05
+      "games": 14417,
+      "wins": 5689,
+      "winRate": 39.46,
+      "synergyLift": -3.07
     },
     {
       "heroA": 50,
       "heroB": 123,
-      "games": 15038,
-      "wins": 6251,
+      "games": 15048,
+      "wins": 6255,
       "winRate": 41.57,
       "synergyLift": 0.11
     },
     {
       "heroA": 50,
       "heroB": 126,
-      "games": 16216,
-      "wins": 7331,
-      "winRate": 45.21,
-      "synergyLift": 0.87
+      "games": 16233,
+      "wins": 7341,
+      "winRate": 45.22,
+      "synergyLift": 0.89
     },
     {
       "heroA": 50,
       "heroB": 128,
-      "games": 27147,
-      "wins": 11947,
+      "games": 27153,
+      "wins": 11951,
       "winRate": 44.01,
-      "synergyLift": 0.66
+      "synergyLift": 0.68
     },
     {
       "heroA": 50,
       "heroB": 129,
-      "games": 16057,
-      "wins": 7213,
-      "winRate": 44.92,
-      "synergyLift": 0.41
+      "games": 16061,
+      "wins": 7217,
+      "winRate": 44.93,
+      "synergyLift": 0.43
     },
     {
       "heroA": 50,
       "heroB": 135,
-      "games": 16775,
-      "wins": 7494,
-      "winRate": 44.67,
+      "games": 16788,
+      "wins": 7501,
+      "winRate": 44.68,
       "synergyLift": 2.87
     },
     {
       "heroA": 50,
       "heroB": 136,
-      "games": 14693,
-      "wins": 7077,
-      "winRate": 48.17,
-      "synergyLift": 1.16
+      "games": 14703,
+      "wins": 7079,
+      "winRate": 48.15,
+      "synergyLift": 1.13
     },
     {
       "heroA": 50,
       "heroB": 138,
-      "games": 19788,
-      "wins": 7572,
-      "winRate": 38.27,
-      "synergyLift": -1
+      "games": 19801,
+      "wins": 7581,
+      "winRate": 38.29,
+      "synergyLift": -0.97
     },
     {
       "heroA": 50,
       "heroB": 145,
-      "games": 23459,
-      "wins": 10565,
-      "winRate": 45.04,
-      "synergyLift": 0.47
+      "games": 23461,
+      "wins": 10558,
+      "winRate": 45,
+      "synergyLift": 0.45
     },
     {
       "heroA": 50,
       "heroB": 150,
-      "games": 11623,
-      "wins": 4191,
-      "winRate": 36.06,
-      "synergyLift": -2.91
+      "games": 11629,
+      "wins": 4195,
+      "winRate": 36.07,
+      "synergyLift": -2.88
     },
     {
       "heroA": 50,
       "heroB": 155,
       "games": 10150,
-      "wins": 3780,
-      "winRate": 37.24,
-      "synergyLift": -6.06
+      "wins": 3776,
+      "winRate": 37.2,
+      "synergyLift": -6.09
     },
     {
       "heroA": 55,
       "heroB": 70,
-      "games": 17857,
-      "wins": 7654,
-      "winRate": 42.86,
-      "synergyLift": 0.53
+      "games": 17868,
+      "wins": 7666,
+      "winRate": 42.9,
+      "synergyLift": 0.55
     },
     {
       "heroA": 55,
       "heroB": 71,
-      "games": 16646,
-      "wins": 5537,
-      "winRate": 33.26,
+      "games": 16663,
+      "wins": 5545,
+      "winRate": 33.28,
       "synergyLift": -2.88
     },
     {
       "heroA": 55,
       "heroB": 72,
-      "games": 26113,
-      "wins": 10706,
-      "winRate": 41,
-      "synergyLift": 0.62
+      "games": 26135,
+      "wins": 10711,
+      "winRate": 40.98,
+      "synergyLift": 0.6
     },
     {
       "heroA": 55,
       "heroB": 74,
-      "games": 16875,
-      "wins": 6166,
-      "winRate": 36.54,
-      "synergyLift": -1.26
+      "games": 16892,
+      "wins": 6174,
+      "winRate": 36.55,
+      "synergyLift": -1.27
     },
     {
       "heroA": 55,
       "heroB": 90,
       "games": 12400,
-      "wins": 5203,
-      "winRate": 41.96,
-      "synergyLift": -2.7
+      "wins": 5207,
+      "winRate": 41.99,
+      "synergyLift": -2.68
     },
     {
       "heroA": 55,
       "heroB": 95,
-      "games": 21634,
-      "wins": 10227,
-      "winRate": 47.27,
-      "synergyLift": 1.21
+      "games": 21662,
+      "wins": 10249,
+      "winRate": 47.31,
+      "synergyLift": 1.23
     },
     {
       "heroA": 55,
       "heroB": 98,
-      "games": 19268,
-      "wins": 8953,
-      "winRate": 46.47,
-      "synergyLift": 0.79
+      "games": 19277,
+      "wins": 8955,
+      "winRate": 46.45,
+      "synergyLift": 0.77
     },
     {
       "heroA": 55,
       "heroB": 104,
-      "games": 33042,
-      "wins": 18108,
-      "winRate": 54.8,
-      "synergyLift": 2.44
+      "games": 33066,
+      "wins": 18127,
+      "winRate": 54.82,
+      "synergyLift": 2.45
     },
     {
       "heroA": 55,
       "heroB": 105,
-      "games": 14144,
+      "games": 14150,
       "wins": 5583,
-      "winRate": 39.47,
-      "synergyLift": -1.79
+      "winRate": 39.46,
+      "synergyLift": -1.81
     },
     {
       "heroA": 55,
       "heroB": 111,
-      "games": 12827,
-      "wins": 5691,
-      "winRate": 44.37,
-      "synergyLift": -0.54
+      "games": 12836,
+      "wins": 5697,
+      "winRate": 44.38,
+      "synergyLift": -0.53
     },
     {
       "heroA": 55,
       "heroB": 113,
-      "games": 15293,
-      "wins": 6833,
+      "games": 15307,
+      "wins": 6839,
       "winRate": 44.68,
-      "synergyLift": 0.76
+      "synergyLift": 0.74
     },
     {
       "heroA": 55,
       "heroB": 123,
-      "games": 20189,
-      "wins": 8896,
+      "games": 20195,
+      "wins": 8897,
       "winRate": 44.06,
-      "synergyLift": 1.22
+      "synergyLift": 1.19
     },
     {
       "heroA": 55,
       "heroB": 126,
-      "games": 16326,
-      "wins": 7506,
-      "winRate": 45.98,
+      "games": 16327,
+      "wins": 7510,
+      "winRate": 46,
       "synergyLift": 0.25
     },
     {
       "heroA": 55,
       "heroB": 128,
-      "games": 30085,
-      "wins": 13840,
-      "winRate": 46,
-      "synergyLift": 1.27
+      "games": 30119,
+      "wins": 13857,
+      "winRate": 46.01,
+      "synergyLift": 1.26
     },
     {
       "heroA": 55,
       "heroB": 129,
-      "games": 13577,
-      "wins": 5894,
-      "winRate": 43.41,
-      "synergyLift": -2.49
+      "games": 13573,
+      "wins": 5893,
+      "winRate": 43.42,
+      "synergyLift": -2.5
     },
     {
       "heroA": 55,
       "heroB": 135,
-      "games": 14327,
-      "wins": 6179,
-      "winRate": 43.13,
-      "synergyLift": -0.07
+      "games": 14341,
+      "wins": 6186,
+      "winRate": 43.14,
+      "synergyLift": -0.09
     },
     {
       "heroA": 55,
       "heroB": 136,
-      "games": 14037,
-      "wins": 6647,
-      "winRate": 47.35,
-      "synergyLift": -1.04
+      "games": 14036,
+      "wins": 6652,
+      "winRate": 47.39,
+      "synergyLift": -1.03
     },
     {
       "heroA": 55,
       "heroB": 138,
-      "games": 23923,
-      "wins": 10325,
-      "winRate": 43.16,
-      "synergyLift": 2.51
+      "games": 23931,
+      "wins": 10327,
+      "winRate": 43.15,
+      "synergyLift": 2.49
     },
     {
       "heroA": 55,
       "heroB": 145,
-      "games": 22354,
-      "wins": 10403,
-      "winRate": 46.54,
-      "synergyLift": 0.58
+      "games": 22370,
+      "wins": 10413,
+      "winRate": 46.55,
+      "synergyLift": 0.59
     },
     {
       "heroA": 55,
       "heroB": 150,
-      "games": 15601,
-      "wins": 5938,
+      "games": 15617,
+      "wins": 5944,
       "winRate": 38.06,
-      "synergyLift": -2.29
+      "synergyLift": -2.3
     },
     {
       "heroA": 55,
       "heroB": 155,
-      "games": 10052,
-      "wins": 4117,
-      "winRate": 40.96,
-      "synergyLift": -3.74
+      "games": 10058,
+      "wins": 4119,
+      "winRate": 40.95,
+      "synergyLift": -3.75
     },
     {
       "heroA": 70,
       "heroB": 71,
-      "games": 21203,
-      "wins": 7697,
-      "winRate": 36.3,
-      "synergyLift": 0.91
+      "games": 21219,
+      "wins": 7708,
+      "winRate": 36.33,
+      "synergyLift": 0.92
     },
     {
       "heroA": 70,
       "heroB": 72,
-      "games": 22928,
-      "wins": 9067,
-      "winRate": 39.55,
-      "synergyLift": -0.08
+      "games": 22950,
+      "wins": 9070,
+      "winRate": 39.52,
+      "synergyLift": -0.11
     },
     {
       "heroA": 70,
       "heroB": 74,
-      "games": 21186,
-      "wins": 7817,
-      "winRate": 36.9,
-      "synergyLift": -0.16
+      "games": 21203,
+      "wins": 7822,
+      "winRate": 36.89,
+      "synergyLift": -0.18
     },
     {
       "heroA": 70,
       "heroB": 90,
-      "games": 16996,
-      "wins": 7681,
+      "games": 17003,
+      "wins": 7684,
       "winRate": 45.19,
-      "synergyLift": 1.28
+      "synergyLift": 1.27
     },
     {
       "heroA": 70,
       "heroB": 95,
-      "games": 16499,
-      "wins": 6792,
-      "winRate": 41.17,
-      "synergyLift": -4.15
+      "games": 16508,
+      "wins": 6795,
+      "winRate": 41.16,
+      "synergyLift": -4.17
     },
     {
       "heroA": 70,
       "heroB": 98,
-      "games": 24578,
-      "wins": 11315,
-      "winRate": 46.04,
-      "synergyLift": 1.11
+      "games": 24588,
+      "wins": 11325,
+      "winRate": 46.06,
+      "synergyLift": 1.13
     },
     {
       "heroA": 70,
       "heroB": 104,
-      "games": 38937,
-      "wins": 20380,
-      "winRate": 52.34,
-      "synergyLift": 0.73
+      "games": 38947,
+      "wins": 20394,
+      "winRate": 52.36,
+      "synergyLift": 0.74
     },
     {
       "heroA": 70,
       "heroB": 105,
-      "games": 18279,
-      "wins": 7435,
-      "winRate": 40.68,
-      "synergyLift": 0.16
+      "games": 18294,
+      "wins": 7445,
+      "winRate": 40.7,
+      "synergyLift": 0.18
     },
     {
       "heroA": 70,
       "heroB": 111,
-      "games": 18736,
-      "wins": 8439,
-      "winRate": 45.04,
-      "synergyLift": 0.89
+      "games": 18751,
+      "wins": 8444,
+      "winRate": 45.03,
+      "synergyLift": 0.87
     },
     {
       "heroA": 70,
       "heroB": 113,
-      "games": 14935,
-      "wins": 6241,
-      "winRate": 41.79,
-      "synergyLift": -1.39
+      "games": 14948,
+      "wins": 6246,
+      "winRate": 41.78,
+      "synergyLift": -1.41
     },
     {
       "heroA": 70,
       "heroB": 123,
-      "games": 20708,
-      "wins": 8806,
-      "winRate": 42.52,
+      "games": 20729,
+      "wins": 8819,
+      "winRate": 42.54,
       "synergyLift": 0.43
     },
     {
       "heroA": 70,
       "heroB": 126,
-      "games": 17540,
-      "wins": 7979,
-      "winRate": 45.49,
-      "synergyLift": 0.52
+      "games": 17549,
+      "wins": 7984,
+      "winRate": 45.5,
+      "synergyLift": 0.5
     },
     {
       "heroA": 70,
       "heroB": 128,
-      "games": 31620,
-      "wins": 13817,
-      "winRate": 43.7,
-      "synergyLift": -0.29
+      "games": 31637,
+      "wins": 13822,
+      "winRate": 43.69,
+      "synergyLift": -0.3
     },
     {
       "heroA": 70,
       "heroB": 129,
-      "games": 19076,
-      "wins": 8931,
-      "winRate": 46.82,
-      "synergyLift": 1.66
+      "games": 19084,
+      "wins": 8937,
+      "winRate": 46.83,
+      "synergyLift": 1.67
     },
     {
       "heroA": 70,
       "heroB": 135,
-      "games": 17621,
-      "wins": 7792,
-      "winRate": 44.22,
-      "synergyLift": 1.78
+      "games": 17638,
+      "wins": 7807,
+      "winRate": 44.26,
+      "synergyLift": 1.79
     },
     {
       "heroA": 70,
       "heroB": 136,
-      "games": 12682,
-      "wins": 5862,
-      "winRate": 46.22,
-      "synergyLift": -1.42
+      "games": 12697,
+      "wins": 5871,
+      "winRate": 46.24,
+      "synergyLift": -1.43
     },
     {
       "heroA": 70,
       "heroB": 138,
-      "games": 20784,
-      "wins": 8131,
-      "winRate": 39.12,
+      "games": 20806,
+      "wins": 8142,
+      "winRate": 39.13,
       "synergyLift": -0.78
     },
     {
       "heroA": 70,
       "heroB": 145,
-      "games": 17579,
+      "games": 17590,
       "wins": 7602,
-      "winRate": 43.24,
-      "synergyLift": -1.96
+      "winRate": 43.22,
+      "synergyLift": -2
     },
     {
       "heroA": 70,
       "heroB": 150,
-      "games": 19583,
-      "wins": 7925,
+      "games": 19591,
+      "wins": 7929,
       "winRate": 40.47,
       "synergyLift": 0.86
     },
     {
       "heroA": 70,
       "heroB": 155,
-      "games": 14758,
-      "wins": 6446,
+      "games": 14760,
+      "wins": 6447,
       "winRate": 43.68,
       "synergyLift": -0.27
     },
     {
       "heroA": 71,
       "heroB": 72,
-      "games": 30905,
-      "wins": 10386,
-      "winRate": 33.61,
-      "synergyLift": 0.17
+      "games": 30932,
+      "wins": 10390,
+      "winRate": 33.59,
+      "synergyLift": 0.16
     },
     {
       "heroA": 71,
       "heroB": 74,
-      "games": 21668,
-      "wins": 6316,
-      "winRate": 29.15,
-      "synergyLift": -1.72
+      "games": 21672,
+      "wins": 6321,
+      "winRate": 29.17,
+      "synergyLift": -1.71
     },
     {
       "heroA": 71,
       "heroB": 90,
-      "games": 16021,
-      "wins": 5875,
-      "winRate": 36.67,
-      "synergyLift": -1.05
+      "games": 16032,
+      "wins": 5878,
+      "winRate": 36.66,
+      "synergyLift": -1.06
     },
     {
       "heroA": 71,
       "heroB": 95,
-      "games": 26262,
-      "wins": 10794,
-      "winRate": 41.1,
+      "games": 26286,
+      "wins": 10808,
+      "winRate": 41.12,
       "synergyLift": 1.98
     },
     {
       "heroA": 71,
       "heroB": 98,
-      "games": 22883,
-      "wins": 8982,
-      "winRate": 39.25,
-      "synergyLift": 0.52
+      "games": 22896,
+      "wins": 8989,
+      "winRate": 39.26,
+      "synergyLift": 0.53
     },
     {
       "heroA": 71,
       "heroB": 104,
-      "games": 38609,
-      "wins": 18461,
+      "games": 38618,
+      "wins": 18467,
       "winRate": 47.82,
-      "synergyLift": 2.39
+      "synergyLift": 2.4
     },
     {
       "heroA": 71,
       "heroB": 105,
-      "games": 18289,
-      "wins": 5998,
-      "winRate": 32.8,
+      "games": 18306,
+      "wins": 6002,
+      "winRate": 32.79,
       "synergyLift": -1.53
     },
     {
       "heroA": 71,
       "heroB": 111,
-      "games": 17527,
-      "wins": 6567,
-      "winRate": 37.47,
-      "synergyLift": -0.5
+      "games": 17526,
+      "wins": 6562,
+      "winRate": 37.44,
+      "synergyLift": -0.52
     },
     {
       "heroA": 71,
       "heroB": 113,
-      "games": 19644,
-      "wins": 7297,
-      "winRate": 37.15,
-      "synergyLift": 0.16
+      "games": 19671,
+      "wins": 7305,
+      "winRate": 37.14,
+      "synergyLift": 0.14
     },
     {
       "heroA": 71,
       "heroB": 123,
       "games": 24462,
-      "wins": 8910,
-      "winRate": 36.42,
-      "synergyLift": 0.52
+      "wins": 8918,
+      "winRate": 36.46,
+      "synergyLift": 0.54
     },
     {
       "heroA": 71,
       "heroB": 126,
-      "games": 21276,
-      "wins": 8299,
-      "winRate": 39.01,
-      "synergyLift": 0.22
+      "games": 21282,
+      "wins": 8306,
+      "winRate": 39.03,
+      "synergyLift": 0.24
     },
     {
       "heroA": 71,
       "heroB": 128,
-      "games": 38906,
-      "wins": 14853,
-      "winRate": 38.18,
+      "games": 38916,
+      "wins": 14854,
+      "winRate": 38.17,
       "synergyLift": 0.38
     },
     {
       "heroA": 71,
       "heroB": 129,
-      "games": 16410,
-      "wins": 6361,
-      "winRate": 38.76,
-      "synergyLift": -0.2
+      "games": 16414,
+      "wins": 6360,
+      "winRate": 38.75,
+      "synergyLift": -0.22
     },
     {
       "heroA": 71,
       "heroB": 135,
-      "games": 17676,
-      "wins": 6296,
-      "winRate": 35.62,
-      "synergyLift": -0.64
+      "games": 17675,
+      "wins": 6302,
+      "winRate": 35.65,
+      "synergyLift": -0.62
     },
     {
       "heroA": 71,
       "heroB": 136,
-      "games": 17826,
-      "wins": 7436,
-      "winRate": 41.71,
-      "synergyLift": 0.26
+      "games": 17833,
+      "wins": 7445,
+      "winRate": 41.75,
+      "synergyLift": 0.28
     },
     {
       "heroA": 71,
       "heroB": 138,
-      "games": 29873,
-      "wins": 10360,
-      "winRate": 34.68,
-      "synergyLift": 0.97
+      "games": 29896,
+      "wins": 10365,
+      "winRate": 34.67,
+      "synergyLift": 0.96
     },
     {
       "heroA": 71,
       "heroB": 145,
-      "games": 30203,
-      "wins": 11491,
+      "games": 30219,
+      "wins": 11499,
       "winRate": 38.05,
-      "synergyLift": -0.97
+      "synergyLift": -0.96
     },
     {
       "heroA": 71,
       "heroB": 150,
-      "games": 19032,
-      "wins": 5825,
-      "winRate": 30.61,
-      "synergyLift": -2.81
+      "games": 19037,
+      "wins": 5824,
+      "winRate": 30.59,
+      "synergyLift": -2.82
     },
     {
       "heroA": 71,
       "heroB": 155,
-      "games": 12408,
+      "games": 12412,
       "wins": 4408,
-      "winRate": 35.53,
-      "synergyLift": -2.23
+      "winRate": 35.51,
+      "synergyLift": -2.24
     },
     {
       "heroA": 72,
       "heroB": 74,
-      "games": 23621,
-      "wins": 8356,
-      "winRate": 35.38,
-      "synergyLift": 0.28
+      "games": 23626,
+      "wins": 8363,
+      "winRate": 35.4,
+      "synergyLift": 0.29
     },
     {
       "heroA": 72,
       "heroB": 90,
-      "games": 18091,
-      "wins": 7662,
-      "winRate": 42.35,
-      "synergyLift": 0.4
+      "games": 18100,
+      "wins": 7660,
+      "winRate": 42.32,
+      "synergyLift": 0.37
     },
     {
       "heroA": 72,
       "heroB": 95,
-      "games": 27697,
-      "wins": 11589,
-      "winRate": 41.84,
-      "synergyLift": -1.51
+      "games": 27698,
+      "wins": 11591,
+      "winRate": 41.85,
+      "synergyLift": -1.52
     },
     {
       "heroA": 72,
       "heroB": 98,
-      "games": 42897,
-      "wins": 18600,
-      "winRate": 43.36,
-      "synergyLift": 0.4
+      "games": 42913,
+      "wins": 18604,
+      "winRate": 43.35,
+      "synergyLift": 0.39
     },
     {
       "heroA": 72,
       "heroB": 104,
-      "games": 72592,
-      "wins": 36290,
+      "games": 72606,
+      "wins": 36297,
       "winRate": 49.99,
       "synergyLift": 0.34
     },
     {
       "heroA": 72,
       "heroB": 105,
-      "games": 19471,
-      "wins": 7406,
-      "winRate": 38.04,
-      "synergyLift": -0.52
+      "games": 19479,
+      "wins": 7408,
+      "winRate": 38.03,
+      "synergyLift": -0.51
     },
     {
       "heroA": 72,
       "heroB": 111,
-      "games": 19615,
-      "wins": 8430,
-      "winRate": 42.98,
-      "synergyLift": 0.78
+      "games": 19626,
+      "wins": 8432,
+      "winRate": 42.96,
+      "synergyLift": 0.77
     },
     {
       "heroA": 72,
       "heroB": 113,
-      "games": 15414,
+      "games": 15425,
       "wins": 6308,
-      "winRate": 40.92,
-      "synergyLift": -0.29
+      "winRate": 40.89,
+      "synergyLift": -0.33
     },
     {
       "heroA": 72,
       "heroB": 123,
-      "games": 27544,
-      "wins": 11052,
-      "winRate": 40.12,
+      "games": 27550,
+      "wins": 11056,
+      "winRate": 40.13,
       "synergyLift": -0.01
     },
     {
       "heroA": 72,
       "heroB": 126,
-      "games": 24438,
-      "wins": 10688,
-      "winRate": 43.74,
-      "synergyLift": 0.72
+      "games": 24452,
+      "wins": 10694,
+      "winRate": 43.73,
+      "synergyLift": 0.71
     },
     {
       "heroA": 72,
       "heroB": 128,
-      "games": 38641,
-      "wins": 15433,
-      "winRate": 39.94,
-      "synergyLift": -2.08
+      "games": 38653,
+      "wins": 15436,
+      "winRate": 39.93,
+      "synergyLift": -2.09
     },
     {
       "heroA": 72,
       "heroB": 129,
-      "games": 30319,
-      "wins": 12850,
-      "winRate": 42.38,
-      "synergyLift": -0.81
+      "games": 30326,
+      "wins": 12847,
+      "winRate": 42.36,
+      "synergyLift": -0.83
     },
     {
       "heroA": 72,
       "heroB": 135,
-      "games": 26849,
-      "wins": 10921,
+      "games": 26868,
+      "wins": 10930,
       "winRate": 40.68,
-      "synergyLift": 0.19
+      "synergyLift": 0.18
     },
     {
       "heroA": 72,
       "heroB": 136,
-      "games": 18738,
-      "wins": 8520,
-      "winRate": 45.47,
-      "synergyLift": -0.21
+      "games": 18756,
+      "wins": 8526,
+      "winRate": 45.46,
+      "synergyLift": -0.25
     },
     {
       "heroA": 72,
       "heroB": 138,
-      "games": 24413,
-      "wins": 9114,
-      "winRate": 37.33,
+      "games": 24423,
+      "wins": 9119,
+      "winRate": 37.34,
       "synergyLift": -0.61
     },
     {
       "heroA": 72,
       "heroB": 145,
-      "games": 26943,
+      "games": 26945,
       "wins": 11164,
-      "winRate": 41.44,
+      "winRate": 41.43,
       "synergyLift": -1.81
     },
     {
       "heroA": 72,
       "heroB": 150,
-      "games": 24375,
-      "wins": 9270,
-      "winRate": 38.03,
-      "synergyLift": 0.39
+      "games": 24387,
+      "wins": 9277,
+      "winRate": 38.04,
+      "synergyLift": 0.4
     },
     {
       "heroA": 72,
       "heroB": 155,
-      "games": 18278,
-      "wins": 7881,
-      "winRate": 43.12,
-      "synergyLift": 1.13
+      "games": 18289,
+      "wins": 7880,
+      "winRate": 43.09,
+      "synergyLift": 1.1
     },
     {
       "heroA": 74,
       "heroB": 90,
-      "games": 13002,
-      "wins": 4393,
-      "winRate": 33.79,
-      "synergyLift": -5.6
+      "games": 13020,
+      "wins": 4397,
+      "winRate": 33.77,
+      "synergyLift": -5.62
     },
     {
       "heroA": 74,
       "heroB": 95,
-      "games": 24223,
-      "wins": 10661,
-      "winRate": 44.01,
-      "synergyLift": 3.23
+      "games": 24233,
+      "wins": 10667,
+      "winRate": 44.02,
+      "synergyLift": 3.22
     },
     {
       "heroA": 74,
       "heroB": 98,
-      "games": 26235,
-      "wins": 10943,
-      "winRate": 41.71,
-      "synergyLift": 1.32
+      "games": 26241,
+      "wins": 10947,
+      "winRate": 41.72,
+      "synergyLift": 1.31
     },
     {
       "heroA": 74,
       "heroB": 104,
-      "games": 40526,
-      "wins": 20696,
-      "winRate": 51.07,
-      "synergyLift": 3.98
+      "games": 40555,
+      "wins": 20708,
+      "winRate": 51.06,
+      "synergyLift": 3.97
     },
     {
       "heroA": 74,
       "heroB": 105,
-      "games": 14620,
+      "games": 14634,
       "wins": 4580,
-      "winRate": 31.33,
-      "synergyLift": -4.66
+      "winRate": 31.3,
+      "synergyLift": -4.69
     },
     {
       "heroA": 74,
       "heroB": 111,
-      "games": 13525,
-      "wins": 4622,
-      "winRate": 34.17,
-      "synergyLift": -5.45
+      "games": 13528,
+      "wins": 4621,
+      "winRate": 34.16,
+      "synergyLift": -5.47
     },
     {
       "heroA": 74,
       "heroB": 113,
-      "games": 16881,
-      "wins": 5990,
-      "winRate": 35.48,
-      "synergyLift": -3.16
+      "games": 16899,
+      "wins": 6004,
+      "winRate": 35.53,
+      "synergyLift": -3.13
     },
     {
       "heroA": 74,
       "heroB": 123,
-      "games": 19067,
-      "wins": 7007,
-      "winRate": 36.75,
-      "synergyLift": -0.81
+      "games": 19080,
+      "wins": 7021,
+      "winRate": 36.8,
+      "synergyLift": -0.79
     },
     {
       "heroA": 74,
       "heroB": 126,
-      "games": 19322,
-      "wins": 7604,
-      "winRate": 39.35,
-      "synergyLift": -1.09
+      "games": 19336,
+      "wins": 7617,
+      "winRate": 39.39,
+      "synergyLift": -1.07
     },
     {
       "heroA": 74,
       "heroB": 128,
-      "games": 30809,
-      "wins": 12397,
+      "games": 30815,
+      "wins": 12400,
       "winRate": 40.24,
       "synergyLift": 0.78
     },
     {
       "heroA": 74,
       "heroB": 129,
-      "games": 20317,
-      "wins": 8426,
-      "winRate": 41.47,
-      "synergyLift": 0.85
+      "games": 20331,
+      "wins": 8435,
+      "winRate": 41.49,
+      "synergyLift": 0.86
     },
     {
       "heroA": 74,
       "heroB": 135,
-      "games": 20630,
-      "wins": 7880,
+      "games": 20640,
+      "wins": 7885,
       "winRate": 38.2,
-      "synergyLift": 0.28
+      "synergyLift": 0.26
     },
     {
       "heroA": 74,
       "heroB": 136,
-      "games": 17482,
-      "wins": 7299,
-      "winRate": 41.75,
-      "synergyLift": -1.36
+      "games": 17496,
+      "wins": 7308,
+      "winRate": 41.77,
+      "synergyLift": -1.37
     },
     {
       "heroA": 74,
       "heroB": 138,
-      "games": 23268,
-      "wins": 8458,
+      "games": 23275,
+      "wins": 8461,
       "winRate": 36.35,
-      "synergyLift": 0.98
+      "synergyLift": 0.97
     },
     {
       "heroA": 74,
       "heroB": 145,
-      "games": 27723,
-      "wins": 10916,
-      "winRate": 39.38,
-      "synergyLift": -1.3
+      "games": 27735,
+      "wins": 10920,
+      "winRate": 39.37,
+      "synergyLift": -1.31
     },
     {
       "heroA": 74,
       "heroB": 150,
-      "games": 15476,
-      "wins": 4932,
-      "winRate": 31.87,
-      "synergyLift": -3.21
+      "games": 15490,
+      "wins": 4935,
+      "winRate": 31.86,
+      "synergyLift": -3.22
     },
     {
       "heroA": 74,
       "heroB": 155,
-      "games": 14591,
+      "games": 14598,
       "wins": 5243,
-      "winRate": 35.93,
-      "synergyLift": -3.48
+      "winRate": 35.92,
+      "synergyLift": -3.51
     },
     {
       "heroA": 90,
       "heroB": 95,
-      "games": 18535,
-      "wins": 9445,
-      "winRate": 50.96,
-      "synergyLift": 3.31
+      "games": 18544,
+      "wins": 9447,
+      "winRate": 50.94,
+      "synergyLift": 3.29
     },
     {
       "heroA": 90,
       "heroB": 98,
-      "games": 19912,
-      "wins": 9854,
-      "winRate": 49.49,
+      "games": 19923,
+      "wins": 9858,
+      "winRate": 49.48,
       "synergyLift": 2.23
     },
     {
       "heroA": 90,
       "heroB": 104,
-      "games": 29090,
-      "wins": 16824,
-      "winRate": 57.83,
-      "synergyLift": 3.89
+      "games": 29103,
+      "wins": 16833,
+      "winRate": 57.84,
+      "synergyLift": 3.9
     },
     {
       "heroA": 90,
       "heroB": 105,
-      "games": 10867,
-      "wins": 4173,
-      "winRate": 38.4,
+      "games": 10872,
+      "wins": 4174,
+      "winRate": 38.39,
       "synergyLift": -4.44
     },
     {
       "heroA": 90,
       "heroB": 111,
-      "games": 8524,
-      "wins": 3284,
+      "games": 8529,
+      "wins": 3286,
       "winRate": 38.53,
       "synergyLift": -7.96
     },
     {
       "heroA": 90,
       "heroB": 113,
-      "games": 13158,
-      "wins": 5704,
-      "winRate": 43.35,
-      "synergyLift": -2.15
+      "games": 13161,
+      "wins": 5706,
+      "winRate": 43.36,
+      "synergyLift": -2.16
     },
     {
       "heroA": 90,
       "heroB": 123,
-      "games": 14092,
-      "wins": 6434,
-      "winRate": 45.66,
-      "synergyLift": 1.23
-    },
-    {
-      "heroA": 90,
-      "heroB": 126,
-      "games": 15298,
-      "wins": 7439,
-      "winRate": 48.63,
-      "synergyLift": 1.32
-    },
-    {
-      "heroA": 90,
-      "heroB": 128,
-      "games": 24002,
-      "wins": 11575,
-      "winRate": 48.23,
-      "synergyLift": 1.91
-    },
-    {
-      "heroA": 90,
-      "heroB": 129,
-      "games": 15118,
-      "wins": 7216,
-      "winRate": 47.73,
-      "synergyLift": 0.25
-    },
-    {
-      "heroA": 90,
-      "heroB": 135,
-      "games": 15237,
-      "wins": 6893,
-      "winRate": 45.24,
-      "synergyLift": 0.46
-    },
-    {
-      "heroA": 90,
-      "heroB": 136,
-      "games": 13705,
-      "wins": 6893,
-      "winRate": 50.3,
-      "synergyLift": 0.32
-    },
-    {
-      "heroA": 90,
-      "heroB": 138,
-      "games": 18278,
-      "wins": 7946,
-      "winRate": 43.47,
+      "games": 14096,
+      "wins": 6438,
+      "winRate": 45.67,
       "synergyLift": 1.24
     },
     {
       "heroA": 90,
+      "heroB": 126,
+      "games": 15304,
+      "wins": 7441,
+      "winRate": 48.62,
+      "synergyLift": 1.31
+    },
+    {
+      "heroA": 90,
+      "heroB": 128,
+      "games": 24014,
+      "wins": 11583,
+      "winRate": 48.23,
+      "synergyLift": 1.92
+    },
+    {
+      "heroA": 90,
+      "heroB": 129,
+      "games": 15121,
+      "wins": 7213,
+      "winRate": 47.7,
+      "synergyLift": 0.22
+    },
+    {
+      "heroA": 90,
+      "heroB": 135,
+      "games": 15244,
+      "wins": 6900,
+      "winRate": 45.26,
+      "synergyLift": 0.47
+    },
+    {
+      "heroA": 90,
+      "heroB": 136,
+      "games": 13715,
+      "wins": 6898,
+      "winRate": 50.3,
+      "synergyLift": 0.3
+    },
+    {
+      "heroA": 90,
+      "heroB": 138,
+      "games": 18283,
+      "wins": 7944,
+      "winRate": 43.45,
+      "synergyLift": 1.22
+    },
+    {
+      "heroA": 90,
       "heroB": 145,
-      "games": 21420,
-      "wins": 10340,
+      "games": 21433,
+      "wins": 10346,
       "winRate": 48.27,
       "synergyLift": 0.74
     },
     {
       "heroA": 90,
       "heroB": 150,
-      "games": 10710,
-      "wins": 3839,
-      "winRate": 35.85,
-      "synergyLift": -6.09
+      "games": 10730,
+      "wins": 3843,
+      "winRate": 35.82,
+      "synergyLift": -6.12
     },
     {
       "heroA": 90,
       "heroB": 155,
-      "games": 10468,
-      "wins": 4296,
+      "games": 10472,
+      "wins": 4298,
       "winRate": 41.04,
       "synergyLift": -5.23
     },
     {
       "heroA": 95,
       "heroB": 98,
-      "games": 34280,
-      "wins": 16687,
-      "winRate": 48.68,
-      "synergyLift": 0.02
+      "games": 34295,
+      "wins": 16691,
+      "winRate": 48.67,
+      "synergyLift": 0.01
     },
     {
       "heroA": 95,
       "heroB": 104,
-      "games": 62800,
-      "wins": 34716,
+      "games": 62823,
+      "wins": 34730,
       "winRate": 55.28,
-      "synergyLift": -0.06
+      "synergyLift": -0.07
     },
     {
       "heroA": 95,
       "heroB": 105,
-      "games": 19797,
-      "wins": 9402,
-      "winRate": 47.49,
-      "synergyLift": 3.25
+      "games": 19798,
+      "wins": 9398,
+      "winRate": 47.47,
+      "synergyLift": 3.23
     },
     {
       "heroA": 95,
       "heroB": 111,
-      "games": 21021,
+      "games": 21026,
       "wins": 10777,
-      "winRate": 51.27,
-      "synergyLift": 3.38
+      "winRate": 51.26,
+      "synergyLift": 3.36
     },
     {
       "heroA": 95,
       "heroB": 113,
-      "games": 14967,
-      "wins": 7192,
-      "winRate": 48.05,
-      "synergyLift": 1.15
+      "games": 14976,
+      "wins": 7194,
+      "winRate": 48.04,
+      "synergyLift": 1.11
     },
     {
       "heroA": 95,
       "heroB": 123,
-      "games": 25284,
-      "wins": 11369,
+      "games": 25292,
+      "wins": 11373,
       "winRate": 44.97,
-      "synergyLift": -0.86
+      "synergyLift": -0.88
     },
     {
       "heroA": 95,
       "heroB": 126,
-      "games": 20945,
-      "wins": 10382,
-      "winRate": 49.57,
+      "games": 20948,
+      "wins": 10387,
+      "winRate": 49.58,
       "synergyLift": 0.86
     },
     {
       "heroA": 95,
       "heroB": 128,
-      "games": 41318,
-      "wins": 19249,
-      "winRate": 46.59,
+      "games": 41330,
+      "wins": 19258,
+      "winRate": 46.6,
       "synergyLift": -1.13
     },
     {
       "heroA": 95,
       "heroB": 129,
-      "games": 25836,
-      "wins": 12579,
-      "winRate": 48.69,
-      "synergyLift": -0.2
+      "games": 25855,
+      "wins": 12591,
+      "winRate": 48.7,
+      "synergyLift": -0.19
     },
     {
       "heroA": 95,
       "heroB": 135,
-      "games": 22288,
-      "wins": 10087,
-      "winRate": 45.26,
+      "games": 22286,
+      "wins": 10092,
+      "winRate": 45.28,
       "synergyLift": -0.92
     },
     {
       "heroA": 95,
       "heroB": 136,
-      "games": 15288,
-      "wins": 7712,
-      "winRate": 50.44,
-      "synergyLift": -0.93
+      "games": 15295,
+      "wins": 7726,
+      "winRate": 50.51,
+      "synergyLift": -0.89
     },
     {
       "heroA": 95,
       "heroB": 138,
-      "games": 22964,
-      "wins": 9836,
-      "winRate": 42.83,
-      "synergyLift": -0.8
+      "games": 22990,
+      "wins": 9844,
+      "winRate": 42.82,
+      "synergyLift": -0.82
     },
     {
       "heroA": 95,
       "heroB": 145,
-      "games": 21916,
-      "wins": 10386,
-      "winRate": 47.39,
+      "games": 21927,
+      "wins": 10393,
+      "winRate": 47.4,
       "synergyLift": -1.54
     },
     {
       "heroA": 95,
       "heroB": 150,
-      "games": 22571,
-      "wins": 10319,
+      "games": 22588,
+      "wins": 10327,
       "winRate": 45.72,
       "synergyLift": 2.38
     },
     {
       "heroA": 95,
       "heroB": 155,
-      "games": 17171,
-      "wins": 8772,
-      "winRate": 51.09,
-      "synergyLift": 3.41
+      "games": 17176,
+      "wins": 8771,
+      "winRate": 51.07,
+      "synergyLift": 3.38
     },
     {
       "heroA": 98,
       "heroB": 104,
-      "games": 50094,
-      "wins": 26603,
-      "winRate": 53.11,
-      "synergyLift": -1.85
+      "games": 50130,
+      "wins": 26611,
+      "winRate": 53.08,
+      "synergyLift": -1.87
     },
     {
       "heroA": 98,
       "heroB": 105,
-      "games": 21766,
-      "wins": 9866,
-      "winRate": 45.33,
+      "games": 21777,
+      "wins": 9867,
+      "winRate": 45.31,
       "synergyLift": 1.47
     },
     {
       "heroA": 98,
       "heroB": 111,
-      "games": 21092,
-      "wins": 10375,
+      "games": 21105,
+      "wins": 10382,
       "winRate": 49.19,
       "synergyLift": 1.7
     },
     {
       "heroA": 98,
       "heroB": 113,
-      "games": 22191,
-      "wins": 10596,
+      "games": 22208,
+      "wins": 10605,
       "winRate": 47.75,
-      "synergyLift": 1.24
+      "synergyLift": 1.23
     },
     {
       "heroA": 98,
       "heroB": 123,
-      "games": 33541,
-      "wins": 15739,
-      "winRate": 46.92,
-      "synergyLift": 1.49
+      "games": 33559,
+      "wins": 15744,
+      "winRate": 46.91,
+      "synergyLift": 1.47
     },
     {
       "heroA": 98,
       "heroB": 126,
-      "games": 25977,
-      "wins": 12665,
-      "winRate": 48.75,
+      "games": 25986,
+      "wins": 12671,
+      "winRate": 48.76,
       "synergyLift": 0.44
     },
     {
       "heroA": 98,
       "heroB": 128,
-      "games": 55137,
-      "wins": 25744,
+      "games": 55160,
+      "wins": 25755,
       "winRate": 46.69,
       "synergyLift": -0.63
     },
     {
       "heroA": 98,
       "heroB": 129,
-      "games": 13467,
-      "wins": 6367,
-      "winRate": 47.28,
-      "synergyLift": -1.22
+      "games": 13469,
+      "wins": 6364,
+      "winRate": 47.25,
+      "synergyLift": -1.24
     },
     {
       "heroA": 98,
       "heroB": 135,
-      "games": 15478,
-      "wins": 7219,
-      "winRate": 46.64,
-      "synergyLift": 0.86
+      "games": 15485,
+      "wins": 7227,
+      "winRate": 46.67,
+      "synergyLift": 0.87
     },
     {
       "heroA": 98,
       "heroB": 136,
-      "games": 20133,
-      "wins": 10334,
-      "winRate": 51.33,
-      "synergyLift": 0.34
+      "games": 20144,
+      "wins": 10344,
+      "winRate": 51.35,
+      "synergyLift": 0.35
     },
     {
       "heroA": 98,
       "heroB": 138,
-      "games": 38843,
-      "wins": 17032,
+      "games": 38874,
+      "wins": 17045,
       "winRate": 43.85,
       "synergyLift": 0.6
     },
     {
       "heroA": 98,
       "heroB": 145,
-      "games": 35646,
-      "wins": 17345,
-      "winRate": 48.66,
+      "games": 35670,
+      "wins": 17353,
+      "winRate": 48.65,
       "synergyLift": 0.11
     },
     {
       "heroA": 98,
       "heroB": 150,
-      "games": 24394,
-      "wins": 10587,
+      "games": 24415,
+      "wins": 10595,
       "winRate": 43.4,
-      "synergyLift": 0.46
+      "synergyLift": 0.45
     },
     {
       "heroA": 98,
       "heroB": 155,
-      "games": 13069,
+      "games": 13075,
       "wins": 6452,
-      "winRate": 49.37,
-      "synergyLift": 2.08
+      "winRate": 49.35,
+      "synergyLift": 2.06
     },
     {
       "heroA": 104,
       "heroB": 105,
-      "games": 32182,
-      "wins": 17508,
-      "winRate": 54.4,
-      "synergyLift": 3.86
+      "games": 32189,
+      "wins": 17505,
+      "winRate": 54.38,
+      "synergyLift": 3.85
     },
     {
       "heroA": 104,
       "heroB": 111,
-      "games": 34993,
-      "wins": 20032,
-      "winRate": 57.25,
-      "synergyLift": 3.06
+      "games": 35014,
+      "wins": 20050,
+      "winRate": 57.26,
+      "synergyLift": 3.08
     },
     {
       "heroA": 104,
       "heroB": 113,
-      "games": 32327,
-      "wins": 19002,
-      "winRate": 58.78,
+      "games": 32346,
+      "wins": 19018,
+      "winRate": 58.8,
       "synergyLift": 5.58
     },
     {
       "heroA": 104,
       "heroB": 123,
-      "games": 55856,
-      "wins": 30161,
+      "games": 55869,
+      "wins": 30171,
       "winRate": 54,
       "synergyLift": 1.87
     },
     {
       "heroA": 104,
       "heroB": 126,
-      "games": 42786,
-      "wins": 24232,
+      "games": 42800,
+      "wins": 24240,
       "winRate": 56.64,
-      "synergyLift": 1.63
+      "synergyLift": 1.62
     },
     {
       "heroA": 104,
       "heroB": 128,
-      "games": 140135,
-      "wins": 73163,
+      "games": 140201,
+      "wins": 73203,
       "winRate": 52.21,
-      "synergyLift": -1.81
+      "synergyLift": -1.8
     },
     {
       "heroA": 104,
       "heroB": 129,
-      "games": 32640,
-      "wins": 17818,
+      "games": 32652,
+      "wins": 17825,
       "winRate": 54.59,
       "synergyLift": -0.59
     },
     {
       "heroA": 104,
       "heroB": 135,
-      "games": 27123,
-      "wins": 15167,
+      "games": 27133,
+      "wins": 15174,
       "winRate": 55.92,
-      "synergyLift": 3.45
+      "synergyLift": 3.43
     },
     {
       "heroA": 104,
       "heroB": 136,
-      "games": 34015,
-      "wins": 20447,
+      "games": 34021,
+      "wins": 20451,
       "winRate": 60.11,
-      "synergyLift": 2.44
+      "synergyLift": 2.42
     },
     {
       "heroA": 104,
       "heroB": 138,
-      "games": 65682,
-      "wins": 32835,
+      "games": 65720,
+      "wins": 32855,
       "winRate": 49.99,
       "synergyLift": 0.06
     },
     {
       "heroA": 104,
       "heroB": 145,
-      "games": 77127,
-      "wins": 42975,
+      "games": 77147,
+      "wins": 42987,
       "winRate": 55.72,
       "synergyLift": 0.49
     },
     {
       "heroA": 104,
       "heroB": 150,
-      "games": 37492,
-      "wins": 20062,
-      "winRate": 53.51,
-      "synergyLift": 3.88
+      "games": 37517,
+      "wins": 20081,
+      "winRate": 53.53,
+      "synergyLift": 3.89
     },
     {
       "heroA": 104,
       "heroB": 155,
-      "games": 21881,
-      "wins": 12815,
-      "winRate": 58.57,
+      "games": 21880,
+      "wins": 12814,
+      "winRate": 58.56,
       "synergyLift": 4.59
     },
     {
       "heroA": 105,
       "heroB": 111,
-      "games": 11403,
-      "wins": 4399,
-      "winRate": 38.58,
+      "games": 11409,
+      "wins": 4400,
+      "winRate": 38.57,
       "synergyLift": -4.51
     },
     {
       "heroA": 105,
       "heroB": 113,
-      "games": 14412,
-      "wins": 5733,
-      "winRate": 39.78,
-      "synergyLift": -2.32
+      "games": 14410,
+      "wins": 5731,
+      "winRate": 39.77,
+      "synergyLift": -2.33
     },
     {
       "heroA": 105,
       "heroB": 123,
-      "games": 15481,
-      "wins": 6429,
-      "winRate": 41.53,
-      "synergyLift": 0.5
+      "games": 15495,
+      "wins": 6437,
+      "winRate": 41.54,
+      "synergyLift": 0.52
     },
     {
       "heroA": 105,
       "heroB": 126,
-      "games": 16607,
-      "wins": 7297,
-      "winRate": 43.94,
-      "synergyLift": 0.04
+      "games": 16600,
+      "wins": 7292,
+      "winRate": 43.93,
+      "synergyLift": 0.02
     },
     {
       "heroA": 105,
       "heroB": 128,
-      "games": 25676,
-      "wins": 11321,
+      "games": 25678,
+      "wins": 11322,
       "winRate": 44.09,
-      "synergyLift": 1.18
+      "synergyLift": 1.19
     },
     {
       "heroA": 105,
       "heroB": 129,
-      "games": 16974,
-      "wins": 7673,
-      "winRate": 45.2,
-      "synergyLift": 1.12
+      "games": 16978,
+      "wins": 7677,
+      "winRate": 45.22,
+      "synergyLift": 1.14
     },
     {
       "heroA": 105,
       "heroB": 135,
-      "games": 17501,
-      "wins": 7544,
-      "winRate": 43.11,
+      "games": 17504,
+      "wins": 7547,
+      "winRate": 43.12,
       "synergyLift": 1.73
     },
     {
       "heroA": 105,
       "heroB": 136,
-      "games": 14752,
-      "wins": 6942,
+      "games": 14757,
+      "wins": 6945,
       "winRate": 47.06,
       "synergyLift": 0.48
     },
     {
       "heroA": 105,
       "heroB": 138,
-      "games": 19664,
-      "wins": 7748,
-      "winRate": 39.4,
-      "synergyLift": 0.57
+      "games": 19680,
+      "wins": 7757,
+      "winRate": 39.42,
+      "synergyLift": 0.59
     },
     {
       "heroA": 105,
       "heroB": 145,
-      "games": 22663,
-      "wins": 10110,
-      "winRate": 44.61,
-      "synergyLift": 0.48
+      "games": 22683,
+      "wins": 10116,
+      "winRate": 44.6,
+      "synergyLift": 0.47
     },
     {
       "heroA": 105,
       "heroB": 150,
-      "games": 12588,
-      "wins": 4399,
-      "winRate": 34.95,
-      "synergyLift": -3.59
+      "games": 12601,
+      "wins": 4401,
+      "winRate": 34.93,
+      "synergyLift": -3.6
     },
     {
       "heroA": 105,
       "heroB": 155,
       "games": 12265,
-      "wins": 5024,
-      "winRate": 40.96,
-      "synergyLift": -1.91
+      "wins": 5021,
+      "winRate": 40.94,
+      "synergyLift": -1.93
     },
     {
       "heroA": 111,
       "heroB": 113,
-      "games": 14327,
-      "wins": 6088,
-      "winRate": 42.49,
-      "synergyLift": -3.25
+      "games": 14341,
+      "wins": 6089,
+      "winRate": 42.46,
+      "synergyLift": -3.29
     },
     {
       "heroA": 111,
       "heroB": 123,
-      "games": 15100,
-      "wins": 6885,
-      "winRate": 45.6,
-      "synergyLift": 0.93
+      "games": 15118,
+      "wins": 6893,
+      "winRate": 45.59,
+      "synergyLift": 0.92
     },
     {
       "heroA": 111,
       "heroB": 126,
-      "games": 16254,
+      "games": 16259,
       "wins": 7839,
-      "winRate": 48.23,
-      "synergyLift": 0.68
+      "winRate": 48.21,
+      "synergyLift": 0.66
     },
     {
       "heroA": 111,
       "heroB": 128,
-      "games": 28681,
-      "wins": 13576,
+      "games": 28684,
+      "wins": 13575,
       "winRate": 47.33,
-      "synergyLift": 0.78
+      "synergyLift": 0.77
     },
     {
       "heroA": 111,
       "heroB": 129,
-      "games": 16177,
-      "wins": 7848,
-      "winRate": 48.51,
-      "synergyLift": 0.79
+      "games": 16178,
+      "wins": 7844,
+      "winRate": 48.49,
+      "synergyLift": 0.76
     },
     {
       "heroA": 111,
       "heroB": 135,
-      "games": 16650,
-      "wins": 7803,
-      "winRate": 46.86,
-      "synergyLift": 1.85
+      "games": 16662,
+      "wins": 7810,
+      "winRate": 46.87,
+      "synergyLift": 1.84
     },
     {
       "heroA": 111,
       "heroB": 136,
-      "games": 14920,
-      "wins": 7514,
-      "winRate": 50.36,
+      "games": 14937,
+      "wins": 7525,
+      "winRate": 50.38,
       "synergyLift": 0.15
     },
     {
       "heroA": 111,
       "heroB": 138,
-      "games": 20371,
-      "wins": 8458,
-      "winRate": 41.52,
-      "synergyLift": -0.95
+      "games": 20382,
+      "wins": 8459,
+      "winRate": 41.5,
+      "synergyLift": -0.97
     },
     {
       "heroA": 111,
       "heroB": 145,
-      "games": 24334,
-      "wins": 11701,
-      "winRate": 48.08,
-      "synergyLift": 0.31
+      "games": 24335,
+      "wins": 11695,
+      "winRate": 48.06,
+      "synergyLift": 0.29
     },
     {
       "heroA": 111,
       "heroB": 150,
-      "games": 11161,
-      "wins": 4273,
-      "winRate": 38.29,
-      "synergyLift": -3.89
+      "games": 11168,
+      "wins": 4272,
+      "winRate": 38.25,
+      "synergyLift": -3.92
     },
     {
       "heroA": 111,
       "heroB": 155,
-      "games": 9949,
-      "wins": 3993,
-      "winRate": 40.13,
-      "synergyLift": -6.38
+      "games": 9945,
+      "wins": 3992,
+      "winRate": 40.14,
+      "synergyLift": -6.37
     },
     {
       "heroA": 113,
       "heroB": 123,
-      "games": 14300,
-      "wins": 6146,
-      "winRate": 42.98,
-      "synergyLift": -0.71
+      "games": 14299,
+      "wins": 6144,
+      "winRate": 42.97,
+      "synergyLift": -0.73
     },
     {
       "heroA": 113,
       "heroB": 126,
       "games": 15516,
-      "wins": 7122,
-      "winRate": 45.9,
-      "synergyLift": -0.66
+      "wins": 7124,
+      "winRate": 45.91,
+      "synergyLift": -0.67
     },
     {
       "heroA": 113,
       "heroB": 128,
-      "games": 20452,
-      "wins": 9265,
-      "winRate": 45.3,
-      "synergyLift": -0.27
+      "games": 20462,
+      "wins": 9273,
+      "winRate": 45.32,
+      "synergyLift": -0.26
     },
     {
       "heroA": 113,
       "heroB": 129,
-      "games": 18030,
+      "games": 18034,
       "wins": 8829,
-      "winRate": 48.97,
-      "synergyLift": 2.22
+      "winRate": 48.96,
+      "synergyLift": 2.2
     },
     {
       "heroA": 113,
       "heroB": 135,
-      "games": 16963,
-      "wins": 7858,
-      "winRate": 46.32,
-      "synergyLift": 2.29
+      "games": 16976,
+      "wins": 7875,
+      "winRate": 46.39,
+      "synergyLift": 2.33
     },
     {
       "heroA": 113,
       "heroB": 136,
-      "games": 12693,
-      "wins": 6209,
+      "games": 12707,
+      "wins": 6216,
       "winRate": 48.92,
-      "synergyLift": -0.32
+      "synergyLift": -0.35
     },
     {
       "heroA": 113,
       "heroB": 138,
-      "games": 14126,
-      "wins": 5711,
-      "winRate": 40.43,
-      "synergyLift": -1.07
+      "games": 14131,
+      "wins": 5705,
+      "winRate": 40.37,
+      "synergyLift": -1.13
     },
     {
       "heroA": 113,
       "heroB": 145,
-      "games": 18102,
-      "wins": 8150,
-      "winRate": 45.02,
-      "synergyLift": -1.77
+      "games": 18111,
+      "wins": 8157,
+      "winRate": 45.04,
+      "synergyLift": -1.76
     },
     {
       "heroA": 113,
       "heroB": 150,
-      "games": 15174,
-      "wins": 6099,
-      "winRate": 40.19,
+      "games": 15189,
+      "wins": 6107,
+      "winRate": 40.21,
       "synergyLift": -1
     },
     {
       "heroA": 113,
       "heroB": 155,
-      "games": 13823,
-      "wins": 6133,
-      "winRate": 44.37,
-      "synergyLift": -1.17
+      "games": 13831,
+      "wins": 6140,
+      "winRate": 44.39,
+      "synergyLift": -1.15
     },
     {
       "heroA": 123,
       "heroB": 126,
-      "games": 22644,
-      "wins": 9584,
-      "winRate": 42.32,
-      "synergyLift": -3.16
+      "games": 22637,
+      "wins": 9583,
+      "winRate": 42.33,
+      "synergyLift": -3.17
     },
     {
       "heroA": 123,
       "heroB": 128,
-      "games": 33485,
-      "wins": 14422,
+      "games": 33478,
+      "wins": 14418,
       "winRate": 43.07,
-      "synergyLift": -1.42
+      "synergyLift": -1.44
     },
     {
       "heroA": 123,
       "heroB": 129,
-      "games": 23950,
-      "wins": 11285,
-      "winRate": 47.12,
-      "synergyLift": 1.45
+      "games": 23948,
+      "wins": 11288,
+      "winRate": 47.14,
+      "synergyLift": 1.46
     },
     {
       "heroA": 123,
       "heroB": 135,
-      "games": 25351,
+      "games": 25337,
       "wins": 9764,
-      "winRate": 38.52,
-      "synergyLift": -4.44
+      "winRate": 38.54,
+      "synergyLift": -4.45
     },
     {
       "heroA": 123,
       "heroB": 136,
-      "games": 16424,
-      "wins": 8112,
-      "winRate": 49.39,
-      "synergyLift": 1.24
+      "games": 16434,
+      "wins": 8120,
+      "winRate": 49.41,
+      "synergyLift": 1.23
     },
     {
       "heroA": 123,
       "heroB": 138,
-      "games": 23755,
-      "wins": 8659,
-      "winRate": 36.45,
-      "synergyLift": -3.96
+      "games": 23759,
+      "wins": 8668,
+      "winRate": 36.48,
+      "synergyLift": -3.94
     },
     {
       "heroA": 123,
       "heroB": 145,
-      "games": 26042,
-      "wins": 11338,
-      "winRate": 43.54,
-      "synergyLift": -2.18
+      "games": 26031,
+      "wins": 11340,
+      "winRate": 43.56,
+      "synergyLift": -2.16
     },
     {
       "heroA": 123,
       "heroB": 150,
-      "games": 18481,
+      "games": 18488,
       "wins": 7474,
-      "winRate": 40.44,
-      "synergyLift": 0.33
+      "winRate": 40.43,
+      "synergyLift": 0.3
     },
     {
       "heroA": 123,
       "heroB": 155,
-      "games": 14983,
-      "wins": 6931,
-      "winRate": 46.26,
-      "synergyLift": 1.81
+      "games": 14987,
+      "wins": 6934,
+      "winRate": 46.27,
+      "synergyLift": 1.8
     },
     {
       "heroA": 126,
       "heroB": 128,
-      "games": 35423,
-      "wins": 16945,
-      "winRate": 47.84,
-      "synergyLift": 0.46
+      "games": 35431,
+      "wins": 16954,
+      "winRate": 47.85,
+      "synergyLift": 0.47
     },
     {
       "heroA": 126,
       "heroB": 129,
-      "games": 19679,
-      "wins": 10024,
-      "winRate": 50.94,
-      "synergyLift": 2.39
+      "games": 19690,
+      "wins": 10027,
+      "winRate": 50.92,
+      "synergyLift": 2.37
     },
     {
       "heroA": 126,
       "heroB": 135,
-      "games": 20782,
-      "wins": 8636,
-      "winRate": 41.56,
+      "games": 20781,
+      "wins": 8642,
+      "winRate": 41.59,
       "synergyLift": -4.28
     },
     {
       "heroA": 126,
       "heroB": 136,
-      "games": 14697,
-      "wins": 7442,
-      "winRate": 50.64,
-      "synergyLift": -0.4
+      "games": 14691,
+      "wins": 7437,
+      "winRate": 50.62,
+      "synergyLift": -0.44
     },
     {
       "heroA": 126,
       "heroB": 138,
-      "games": 25787,
-      "wins": 10287,
-      "winRate": 39.89,
+      "games": 25798,
+      "wins": 10295,
+      "winRate": 39.91,
       "synergyLift": -3.4
     },
     {
       "heroA": 126,
       "heroB": 145,
-      "games": 23177,
-      "wins": 11196,
-      "winRate": 48.31,
-      "synergyLift": -0.29
+      "games": 23181,
+      "wins": 11202,
+      "winRate": 48.32,
+      "synergyLift": -0.28
     },
     {
       "heroA": 126,
       "heroB": 150,
-      "games": 17074,
-      "wins": 7581,
-      "winRate": 44.4,
-      "synergyLift": 1.41
+      "games": 17084,
+      "wins": 7589,
+      "winRate": 44.42,
+      "synergyLift": 1.42
     },
     {
       "heroA": 126,
       "heroB": 155,
-      "games": 14072,
-      "wins": 6740,
-      "winRate": 47.9,
-      "synergyLift": 0.56
+      "games": 14071,
+      "wins": 6739,
+      "winRate": 47.89,
+      "synergyLift": 0.55
     },
     {
       "heroA": 128,
       "heroB": 129,
-      "games": 43969,
-      "wins": 21047,
+      "games": 43987,
+      "wins": 21057,
       "winRate": 47.87,
-      "synergyLift": 0.31
+      "synergyLift": 0.32
     },
     {
       "heroA": 128,
       "heroB": 135,
-      "games": 35261,
-      "wins": 16273,
-      "winRate": 46.15,
-      "synergyLift": 1.31
+      "games": 35283,
+      "wins": 16289,
+      "winRate": 46.17,
+      "synergyLift": 1.3
     },
     {
       "heroA": 128,
       "heroB": 136,
-      "games": 28357,
-      "wins": 14501,
+      "games": 28368,
+      "wins": 14508,
       "winRate": 51.14,
-      "synergyLift": 1.09
+      "synergyLift": 1.08
     },
     {
       "heroA": 128,
       "heroB": 138,
-      "games": 34742,
-      "wins": 13659,
+      "games": 34762,
+      "wins": 13668,
       "winRate": 39.32,
-      "synergyLift": -2.99
+      "synergyLift": -2.98
     },
     {
       "heroA": 128,
       "heroB": 145,
-      "games": 59286,
-      "wins": 28719,
+      "games": 59304,
+      "wins": 28725,
       "winRate": 48.44,
-      "synergyLift": 0.84
+      "synergyLift": 0.83
     },
     {
       "heroA": 128,
       "heroB": 150,
-      "games": 27557,
-      "wins": 11861,
+      "games": 27563,
+      "wins": 11863,
       "winRate": 43.04,
       "synergyLift": 1.04
     },
     {
       "heroA": 128,
       "heroB": 155,
-      "games": 23376,
-      "wins": 11434,
-      "winRate": 48.91,
-      "synergyLift": 2.57
+      "games": 23379,
+      "wins": 11431,
+      "winRate": 48.89,
+      "synergyLift": 2.55
     },
     {
       "heroA": 129,
       "heroB": 135,
-      "games": 10385,
-      "wins": 4678,
+      "games": 10389,
+      "wins": 4680,
       "winRate": 45.05,
-      "synergyLift": -0.97
+      "synergyLift": -0.99
     },
     {
       "heroA": 129,
       "heroB": 136,
-      "games": 15864,
-      "wins": 8314,
-      "winRate": 52.41,
+      "games": 15885,
+      "wins": 8328,
+      "winRate": 52.43,
       "synergyLift": 1.19
     },
     {
       "heroA": 129,
       "heroB": 138,
-      "games": 30064,
-      "wins": 13621,
-      "winRate": 45.31,
+      "games": 30082,
+      "wins": 13628,
+      "winRate": 45.3,
       "synergyLift": 1.83
     },
     {
       "heroA": 129,
       "heroB": 145,
-      "games": 29949,
-      "wins": 14789,
-      "winRate": 49.38,
-      "synergyLift": 0.61
+      "games": 29968,
+      "wins": 14804,
+      "winRate": 49.4,
+      "synergyLift": 0.63
     },
     {
       "heroA": 129,
       "heroB": 150,
-      "games": 17728,
-      "wins": 7554,
-      "winRate": 42.61,
-      "synergyLift": -0.56
+      "games": 17739,
+      "wins": 7561,
+      "winRate": 42.62,
+      "synergyLift": -0.55
     },
     {
       "heroA": 129,
       "heroB": 155,
-      "games": 9812,
-      "wins": 4473,
+      "games": 9809,
+      "wins": 4472,
       "winRate": 45.59,
-      "synergyLift": -1.93
+      "synergyLift": -1.92
     },
     {
       "heroA": 135,
       "heroB": 136,
-      "games": 14334,
-      "wins": 6856,
-      "winRate": 47.83,
-      "synergyLift": -0.67
+      "games": 14340,
+      "wins": 6862,
+      "winRate": 47.85,
+      "synergyLift": -0.69
     },
     {
       "heroA": 135,
       "heroB": 138,
-      "games": 28429,
-      "wins": 11032,
-      "winRate": 38.81,
-      "synergyLift": -1.96
+      "games": 28420,
+      "wins": 11035,
+      "winRate": 38.83,
+      "synergyLift": -1.95
     },
     {
       "heroA": 135,
       "heroB": 145,
-      "games": 25601,
-      "wins": 11660,
-      "winRate": 45.55,
-      "synergyLift": -0.52
+      "games": 25611,
+      "wins": 11676,
+      "winRate": 45.59,
+      "synergyLift": -0.49
     },
     {
       "heroA": 135,
       "heroB": 150,
-      "games": 17969,
-      "wins": 7308,
-      "winRate": 40.67,
-      "synergyLift": 0.21
+      "games": 17975,
+      "wins": 7313,
+      "winRate": 40.68,
+      "synergyLift": 0.2
     },
     {
       "heroA": 135,
       "heroB": 155,
-      "games": 11103,
-      "wins": 4969,
-      "winRate": 44.75,
+      "games": 11107,
+      "wins": 4973,
+      "winRate": 44.77,
       "synergyLift": -0.05
     },
     {
       "heroA": 136,
       "heroB": 138,
-      "games": 18036,
-      "wins": 8093,
-      "winRate": 44.87,
-      "synergyLift": -1.09
+      "games": 18039,
+      "wins": 8100,
+      "winRate": 44.9,
+      "synergyLift": -1.08
     },
     {
       "heroA": 136,
       "heroB": 145,
-      "games": 17617,
-      "wins": 8943,
-      "winRate": 50.76,
-      "synergyLift": -0.5
+      "games": 17621,
+      "wins": 8946,
+      "winRate": 50.77,
+      "synergyLift": -0.51
     },
     {
       "heroA": 136,
       "heroB": 150,
-      "games": 15204,
-      "wins": 6863,
-      "winRate": 45.14,
-      "synergyLift": -0.52
+      "games": 15217,
+      "wins": 6874,
+      "winRate": 45.17,
+      "synergyLift": -0.51
     },
     {
       "heroA": 136,
       "heroB": 155,
-      "games": 12153,
-      "wins": 5982,
-      "winRate": 49.22,
-      "synergyLift": -0.78
+      "games": 12158,
+      "wins": 5988,
+      "winRate": 49.25,
+      "synergyLift": -0.77
     },
     {
       "heroA": 138,
       "heroB": 145,
-      "games": 24615,
-      "wins": 10317,
+      "games": 24629,
+      "wins": 10323,
       "winRate": 41.91,
       "synergyLift": -1.61
     },
     {
       "heroA": 138,
       "heroB": 150,
-      "games": 21562,
+      "games": 21567,
       "wins": 8631,
-      "winRate": 40.03,
+      "winRate": 40.02,
       "synergyLift": 2.1
     },
     {
       "heroA": 138,
       "heroB": 155,
-      "games": 19371,
-      "wins": 8729,
-      "winRate": 45.06,
-      "synergyLift": 2.8
+      "games": 19380,
+      "wins": 8727,
+      "winRate": 45.03,
+      "synergyLift": 2.77
     },
     {
       "heroA": 145,
       "heroB": 150,
-      "games": 23700,
+      "games": 23712,
       "wins": 10394,
-      "winRate": 43.86,
-      "synergyLift": 0.63
+      "winRate": 43.83,
+      "synergyLift": 0.61
     },
     {
       "heroA": 145,
       "heroB": 155,
-      "games": 20033,
-      "wins": 9523,
-      "winRate": 47.54,
+      "games": 20043,
+      "wins": 9527,
+      "winRate": 47.53,
       "synergyLift": -0.03
     },
     {
       "heroA": 150,
       "heroB": 155,
-      "games": 11714,
-      "wins": 4523,
-      "winRate": 38.61,
-      "synergyLift": -3.35
+      "games": 11724,
+      "wins": 4530,
+      "winRate": 38.64,
+      "synergyLift": -3.32
     }
   ],
   "topTeams": [
@@ -6765,10 +6765,10 @@
         111,
         145
       ],
-      "games": 294,
-      "wins": 184,
-      "winRate": 62.59,
-      "avgWinDurationSec": 2568
+      "games": 295,
+      "wins": 185,
+      "winRate": 62.71,
+      "avgWinDurationSec": 2566
     },
     {
       "heroIds": [
@@ -6777,10 +6777,10 @@
         104,
         111
       ],
-      "games": 309,
-      "wins": 192,
-      "winRate": 62.14,
-      "avgWinDurationSec": 2523
+      "games": 310,
+      "wins": 193,
+      "winRate": 62.26,
+      "avgWinDurationSec": 2522
     },
     {
       "heroIds": [
@@ -6801,10 +6801,10 @@
         123,
         145
       ],
-      "games": 301,
-      "wins": 185,
-      "winRate": 61.46,
-      "avgWinDurationSec": 2559
+      "games": 302,
+      "wins": 186,
+      "winRate": 61.59,
+      "avgWinDurationSec": 2558
     },
     {
       "heroIds": [
@@ -6813,10 +6813,10 @@
         104,
         145
       ],
-      "games": 843,
-      "wins": 518,
-      "winRate": 61.45,
-      "avgWinDurationSec": 2692
+      "games": 841,
+      "wins": 516,
+      "winRate": 61.36,
+      "avgWinDurationSec": 2693
     },
     {
       "heroIds": [
@@ -6837,10 +6837,10 @@
         129,
         145
       ],
-      "games": 389,
-      "wins": 238,
-      "winRate": 61.18,
-      "avgWinDurationSec": 2555
+      "games": 387,
+      "wins": 237,
+      "winRate": 61.24,
+      "avgWinDurationSec": 2557
     },
     {
       "heroIds": [
@@ -6897,10 +6897,10 @@
         104,
         145
       ],
-      "games": 330,
-      "wins": 199,
-      "winRate": 60.3,
-      "avgWinDurationSec": 2577
+      "games": 331,
+      "wins": 200,
+      "winRate": 60.42,
+      "avgWinDurationSec": 2576
     },
     {
       "heroIds": [
@@ -6964,27 +6964,15 @@
     },
     {
       "heroIds": [
-        104,
-        128,
-        136,
-        145
-      ],
-      "games": 640,
-      "wins": 381,
-      "winRate": 59.53,
-      "avgWinDurationSec": 2667
-    },
-    {
-      "heroIds": [
         21,
         104,
         128,
         135
       ],
-      "games": 491,
-      "wins": 292,
-      "winRate": 59.47,
-      "avgWinDurationSec": 2566
+      "games": 492,
+      "wins": 293,
+      "winRate": 59.55,
+      "avgWinDurationSec": 2565
     },
     {
       "heroIds": [
@@ -6997,6 +6985,18 @@
       "wins": 176,
       "winRate": 59.46,
       "avgWinDurationSec": 2508
+    },
+    {
+      "heroIds": [
+        104,
+        128,
+        136,
+        145
+      ],
+      "games": 640,
+      "wins": 380,
+      "winRate": 59.38,
+      "avgWinDurationSec": 2667
     },
     {
       "heroIds": [
@@ -7017,10 +7017,22 @@
         104,
         128
       ],
-      "games": 278,
+      "games": 277,
       "wins": 164,
-      "winRate": 58.99,
+      "winRate": 59.21,
       "avgWinDurationSec": 2507
+    },
+    {
+      "heroIds": [
+        21,
+        98,
+        104,
+        128
+      ],
+      "games": 932,
+      "wins": 549,
+      "winRate": 58.91,
+      "avgWinDurationSec": 2626
     },
     {
       "heroIds": [
@@ -7036,15 +7048,15 @@
     },
     {
       "heroIds": [
-        21,
+        95,
         98,
         104,
         128
       ],
-      "games": 930,
-      "wins": 547,
-      "winRate": 58.82,
-      "avgWinDurationSec": 2627
+      "games": 495,
+      "wins": 290,
+      "winRate": 58.59,
+      "avgWinDurationSec": 2591
     },
     {
       "heroIds": [
@@ -7053,22 +7065,22 @@
         111,
         128
       ],
-      "games": 355,
-      "wins": 208,
-      "winRate": 58.59,
-      "avgWinDurationSec": 2621
+      "games": 357,
+      "wins": 209,
+      "winRate": 58.54,
+      "avgWinDurationSec": 2622
     },
     {
       "heroIds": [
-        95,
-        98,
+        35,
         104,
-        128
+        123,
+        145
       ],
-      "games": 494,
-      "wins": 289,
-      "winRate": 58.5,
-      "avgWinDurationSec": 2592
+      "games": 335,
+      "wins": 196,
+      "winRate": 58.51,
+      "avgWinDurationSec": 2447
     },
     {
       "heroIds": [
@@ -7077,34 +7089,10 @@
         123,
         129
       ],
-      "games": 349,
-      "wins": 204,
-      "winRate": 58.45,
-      "avgWinDurationSec": 2570
-    },
-    {
-      "heroIds": [
-        104,
-        113,
-        128,
-        145
-      ],
-      "games": 252,
-      "wins": 147,
+      "games": 348,
+      "wins": 203,
       "winRate": 58.33,
-      "avgWinDurationSec": 2476
-    },
-    {
-      "heroIds": [
-        35,
-        104,
-        123,
-        145
-      ],
-      "games": 336,
-      "wins": 196,
-      "winRate": 58.33,
-      "avgWinDurationSec": 2447
+      "avgWinDurationSec": 2571
     },
     {
       "heroIds": [
@@ -7144,6 +7132,18 @@
     },
     {
       "heroIds": [
+        104,
+        113,
+        128,
+        145
+      ],
+      "games": 253,
+      "wins": 147,
+      "winRate": 58.1,
+      "avgWinDurationSec": 2476
+    },
+    {
+      "heroIds": [
         21,
         23,
         95,
@@ -7153,18 +7153,6 @@
       "wins": 293,
       "winRate": 58.02,
       "avgWinDurationSec": 2608
-    },
-    {
-      "heroIds": [
-        9,
-        98,
-        104,
-        128
-      ],
-      "games": 254,
-      "wins": 147,
-      "winRate": 57.87,
-      "avgWinDurationSec": 2536
     },
     {
       "heroIds": [
@@ -7197,10 +7185,22 @@
         128,
         136
       ],
-      "games": 299,
-      "wins": 172,
-      "winRate": 57.53,
-      "avgWinDurationSec": 2543
+      "games": 300,
+      "wins": 173,
+      "winRate": 57.67,
+      "avgWinDurationSec": 2545
+    },
+    {
+      "heroIds": [
+        9,
+        98,
+        104,
+        128
+      ],
+      "games": 255,
+      "wins": 147,
+      "winRate": 57.65,
+      "avgWinDurationSec": 2536
     },
     {
       "heroIds": [
@@ -7221,10 +7221,10 @@
         104,
         128
       ],
-      "games": 376,
-      "wins": 216,
-      "winRate": 57.45,
-      "avgWinDurationSec": 2525
+      "games": 375,
+      "wins": 215,
+      "winRate": 57.33,
+      "avgWinDurationSec": 2524
     },
     {
       "heroIds": [
@@ -7240,63 +7240,51 @@
     },
     {
       "heroIds": [
-        23,
-        104,
-        128,
-        136
-      ],
-      "games": 1082,
-      "wins": 619,
-      "winRate": 57.21,
-      "avgWinDurationSec": 2889
-    },
-    {
-      "heroIds": [
-        35,
-        74,
-        104,
-        145
-      ],
-      "games": 327,
-      "wins": 187,
-      "winRate": 57.19,
-      "avgWinDurationSec": 2438
-    },
-    {
-      "heroIds": [
-        21,
-        25,
-        98,
-        104
-      ],
-      "games": 446,
-      "wins": 255,
-      "winRate": 57.17,
-      "avgWinDurationSec": 2526
-    },
-    {
-      "heroIds": [
-        98,
-        104,
-        128,
-        145
-      ],
-      "games": 920,
-      "wins": 526,
-      "winRate": 57.17,
-      "avgWinDurationSec": 2624
-    },
-    {
-      "heroIds": [
         5,
         35,
         104,
         145
       ],
-      "games": 350,
+      "games": 349,
       "wins": 200,
-      "winRate": 57.14,
+      "winRate": 57.31,
       "avgWinDurationSec": 2454
+    },
+    {
+      "heroIds": [
+        23,
+        104,
+        128,
+        136
+      ],
+      "games": 1083,
+      "wins": 620,
+      "winRate": 57.25,
+      "avgWinDurationSec": 2888
+    },
+    {
+      "heroIds": [
+        98,
+        104,
+        128,
+        145
+      ],
+      "games": 919,
+      "wins": 526,
+      "winRate": 57.24,
+      "avgWinDurationSec": 2624
+    },
+    {
+      "heroIds": [
+        23,
+        104,
+        113,
+        128
+      ],
+      "games": 355,
+      "wins": 203,
+      "winRate": 57.18,
+      "avgWinDurationSec": 2574
     },
     {
       "heroIds": [
@@ -7312,27 +7300,39 @@
     },
     {
       "heroIds": [
-        21,
+        35,
         104,
-        128,
-        129
+        111,
+        145
       ],
-      "games": 792,
-      "wins": 452,
-      "winRate": 57.07,
-      "avgWinDurationSec": 2635
+      "games": 340,
+      "wins": 194,
+      "winRate": 57.06,
+      "avgWinDurationSec": 2557
     },
     {
       "heroIds": [
-        23,
+        35,
+        74,
         104,
-        113,
-        128
+        145
       ],
-      "games": 354,
-      "wins": 202,
+      "games": 326,
+      "wins": 186,
       "winRate": 57.06,
-      "avgWinDurationSec": 2575
+      "avgWinDurationSec": 2438
+    },
+    {
+      "heroIds": [
+        21,
+        25,
+        98,
+        104
+      ],
+      "games": 447,
+      "wins": 255,
+      "winRate": 57.05,
+      "avgWinDurationSec": 2526
     },
     {
       "heroIds": [
@@ -7341,46 +7341,22 @@
         104,
         128
       ],
-      "games": 2062,
-      "wins": 1175,
-      "winRate": 56.98,
+      "games": 2065,
+      "wins": 1177,
+      "winRate": 57,
       "avgWinDurationSec": 2835
     },
     {
       "heroIds": [
-        72,
-        98,
-        104,
-        123
-      ],
-      "games": 274,
-      "wins": 156,
-      "winRate": 56.93,
-      "avgWinDurationSec": 2519
-    },
-    {
-      "heroIds": [
-        35,
-        104,
-        111,
-        145
-      ],
-      "games": 341,
-      "wins": 194,
-      "winRate": 56.89,
-      "avgWinDurationSec": 2557
-    },
-    {
-      "heroIds": [
         21,
-        25,
         104,
-        145
+        128,
+        129
       ],
-      "games": 328,
-      "wins": 186,
-      "winRate": 56.71,
-      "avgWinDurationSec": 2477
+      "games": 791,
+      "wins": 450,
+      "winRate": 56.89,
+      "avgWinDurationSec": 2636
     },
     {
       "heroIds": [
@@ -7393,6 +7369,18 @@
       "wins": 218,
       "winRate": 56.62,
       "avgWinDurationSec": 2683
+    },
+    {
+      "heroIds": [
+        72,
+        98,
+        104,
+        123
+      ],
+      "games": 272,
+      "wins": 154,
+      "winRate": 56.62,
+      "avgWinDurationSec": 2512
     },
     {
       "heroIds": [
@@ -7409,14 +7397,14 @@
     {
       "heroIds": [
         21,
-        35,
-        70,
-        104
+        25,
+        104,
+        145
       ],
-      "games": 338,
-      "wins": 191,
-      "winRate": 56.51,
-      "avgWinDurationSec": 2455
+      "games": 327,
+      "wins": 185,
+      "winRate": 56.57,
+      "avgWinDurationSec": 2479
     },
     {
       "heroIds": [
@@ -7444,6 +7432,18 @@
     },
     {
       "heroIds": [
+        21,
+        35,
+        70,
+        104
+      ],
+      "games": 339,
+      "wins": 191,
+      "winRate": 56.34,
+      "avgWinDurationSec": 2455
+    },
+    {
+      "heroIds": [
         35,
         40,
         104,
@@ -7453,6 +7453,18 @@
       "wins": 160,
       "winRate": 56.34,
       "avgWinDurationSec": 2573
+    },
+    {
+      "heroIds": [
+        21,
+        35,
+        104,
+        150
+      ],
+      "games": 325,
+      "wins": 183,
+      "winRate": 56.31,
+      "avgWinDurationSec": 2436
     },
     {
       "heroIds": [
@@ -7468,15 +7480,15 @@
     },
     {
       "heroIds": [
-        21,
-        35,
+        55,
         104,
-        150
+        128,
+        145
       ],
-      "games": 326,
-      "wins": 183,
-      "winRate": 56.13,
-      "avgWinDurationSec": 2436
+      "games": 308,
+      "wins": 173,
+      "winRate": 56.17,
+      "avgWinDurationSec": 2567
     },
     {
       "heroIds": [
@@ -7492,27 +7504,27 @@
     },
     {
       "heroIds": [
-        55,
-        104,
-        128,
-        145
-      ],
-      "games": 305,
-      "wins": 171,
-      "winRate": 56.07,
-      "avgWinDurationSec": 2565
-    },
-    {
-      "heroIds": [
         95,
         104,
         128,
         129
       ],
-      "games": 463,
-      "wins": 259,
-      "winRate": 55.94,
-      "avgWinDurationSec": 2619
+      "games": 464,
+      "wins": 260,
+      "winRate": 56.03,
+      "avgWinDurationSec": 2618
+    },
+    {
+      "heroIds": [
+        35,
+        55,
+        95,
+        104
+      ],
+      "games": 347,
+      "wins": 194,
+      "winRate": 55.91,
+      "avgWinDurationSec": 2483
     },
     {
       "heroIds": [
@@ -7540,18 +7552,6 @@
     },
     {
       "heroIds": [
-        35,
-        55,
-        95,
-        104
-      ],
-      "games": 346,
-      "wins": 193,
-      "winRate": 55.78,
-      "avgWinDurationSec": 2484
-    },
-    {
-      "heroIds": [
         104,
         128,
         129,
@@ -7573,6 +7573,18 @@
       "wins": 280,
       "winRate": 55.56,
       "avgWinDurationSec": 2587
+    },
+    {
+      "heroIds": [
+        21,
+        35,
+        104,
+        111
+      ],
+      "games": 315,
+      "wins": 175,
+      "winRate": 55.56,
+      "avgWinDurationSec": 2580
     },
     {
       "heroIds": [
@@ -7600,42 +7612,6 @@
     },
     {
       "heroIds": [
-        9,
-        23,
-        35,
-        104
-      ],
-      "games": 415,
-      "wins": 230,
-      "winRate": 55.42,
-      "avgWinDurationSec": 2474
-    },
-    {
-      "heroIds": [
-        104,
-        123,
-        126,
-        128
-      ],
-      "games": 314,
-      "wins": 174,
-      "winRate": 55.41,
-      "avgWinDurationSec": 2607
-    },
-    {
-      "heroIds": [
-        21,
-        35,
-        104,
-        111
-      ],
-      "games": 316,
-      "wins": 175,
-      "winRate": 55.38,
-      "avgWinDurationSec": 2580
-    },
-    {
-      "heroIds": [
         21,
         35,
         104,
@@ -7645,6 +7621,30 @@
       "wins": 196,
       "winRate": 55.37,
       "avgWinDurationSec": 2523
+    },
+    {
+      "heroIds": [
+        9,
+        23,
+        35,
+        104
+      ],
+      "games": 414,
+      "wins": 229,
+      "winRate": 55.31,
+      "avgWinDurationSec": 2471
+    },
+    {
+      "heroIds": [
+        104,
+        123,
+        126,
+        128
+      ],
+      "games": 313,
+      "wins": 173,
+      "winRate": 55.27,
+      "avgWinDurationSec": 2608
     },
     {
       "heroIds": [
@@ -7684,6 +7684,18 @@
     },
     {
       "heroIds": [
+        23,
+        35,
+        104,
+        145
+      ],
+      "games": 1043,
+      "wins": 576,
+      "winRate": 55.23,
+      "avgWinDurationSec": 2621
+    },
+    {
+      "heroIds": [
         21,
         104,
         126,
@@ -7693,18 +7705,6 @@
       "wins": 349,
       "winRate": 55.22,
       "avgWinDurationSec": 2633
-    },
-    {
-      "heroIds": [
-        21,
-        35,
-        104,
-        105
-      ],
-      "games": 259,
-      "wins": 143,
-      "winRate": 55.21,
-      "avgWinDurationSec": 2490
     }
   ],
   "avoidTeams": [
@@ -7715,9 +7715,9 @@
         135,
         138
       ],
-      "games": 2201,
+      "games": 2191,
       "wins": 23,
-      "winRate": 1.04,
+      "winRate": 1.05,
       "avgWinDurationSec": 2399
     },
     {
@@ -7727,9 +7727,9 @@
         129,
         145
       ],
-      "games": 610,
+      "games": 605,
       "wins": 19,
-      "winRate": 3.11,
+      "winRate": 3.14,
       "avgWinDurationSec": 2360
     },
     {
@@ -7739,9 +7739,9 @@
         95,
         135
       ],
-      "games": 821,
+      "games": 816,
       "wins": 30,
-      "winRate": 3.65,
+      "winRate": 3.68,
       "avgWinDurationSec": 2451
     },
     {
@@ -7751,9 +7751,9 @@
         71,
         145
       ],
-      "games": 726,
+      "games": 722,
       "wins": 38,
-      "winRate": 5.23,
+      "winRate": 5.26,
       "avgWinDurationSec": 2510
     },
     {
@@ -7763,9 +7763,9 @@
         95,
         123
       ],
-      "games": 1002,
+      "games": 1000,
       "wins": 53,
-      "winRate": 5.29,
+      "winRate": 5.3,
       "avgWinDurationSec": 2511
     },
     {
@@ -7775,9 +7775,9 @@
         136,
         138
       ],
-      "games": 284,
+      "games": 283,
       "wins": 16,
-      "winRate": 5.63,
+      "winRate": 5.65,
       "avgWinDurationSec": 2504
     },
     {
@@ -7787,9 +7787,9 @@
         135,
         145
       ],
-      "games": 552,
+      "games": 550,
       "wins": 33,
-      "winRate": 5.98,
+      "winRate": 6,
       "avgWinDurationSec": 2470
     },
     {
@@ -7800,9 +7800,9 @@
         145
       ],
       "games": 425,
-      "wins": 27,
-      "winRate": 6.35,
-      "avgWinDurationSec": 2585
+      "wins": 28,
+      "winRate": 6.59,
+      "avgWinDurationSec": 2591
     },
     {
       "heroIds": [
@@ -7811,9 +7811,9 @@
         95,
         104
       ],
-      "games": 1051,
+      "games": 1048,
       "wins": 90,
-      "winRate": 8.56,
+      "winRate": 8.59,
       "avgWinDurationSec": 2405
     },
     {
@@ -7823,9 +7823,9 @@
         50,
         145
       ],
-      "games": 399,
+      "games": 397,
       "wins": 68,
-      "winRate": 17.04,
+      "winRate": 17.13,
       "avgWinDurationSec": 2516
     },
     {
@@ -7835,10 +7835,10 @@
         104,
         145
       ],
-      "games": 315,
-      "wins": 61,
-      "winRate": 19.37,
-      "avgWinDurationSec": 2505
+      "games": 314,
+      "wins": 60,
+      "winRate": 19.11,
+      "avgWinDurationSec": 2503
     },
     {
       "heroIds": [
@@ -7859,22 +7859,10 @@
         129,
         145
       ],
-      "games": 295,
+      "games": 294,
       "wins": 62,
-      "winRate": 21.02,
+      "winRate": 21.09,
       "avgWinDurationSec": 2521
-    },
-    {
-      "heroIds": [
-        71,
-        104,
-        128,
-        138
-      ],
-      "games": 524,
-      "wins": 130,
-      "winRate": 24.81,
-      "avgWinDurationSec": 2572
     },
     {
       "heroIds": [
@@ -7887,6 +7875,18 @@
       "wins": 68,
       "winRate": 24.82,
       "avgWinDurationSec": 2525
+    },
+    {
+      "heroIds": [
+        71,
+        104,
+        128,
+        138
+      ],
+      "games": 523,
+      "wins": 130,
+      "winRate": 24.86,
+      "avgWinDurationSec": 2572
     },
     {
       "heroIds": [
@@ -7908,9 +7908,9 @@
         128
       ],
       "games": 535,
-      "wins": 144,
-      "winRate": 26.92,
-      "avgWinDurationSec": 2470
+      "wins": 143,
+      "winRate": 26.73,
+      "avgWinDurationSec": 2469
     },
     {
       "heroIds": [
@@ -7926,15 +7926,15 @@
     },
     {
       "heroIds": [
-        2,
-        25,
         35,
-        70
+        72,
+        104,
+        128
       ],
-      "games": 274,
-      "wins": 79,
-      "winRate": 28.83,
-      "avgWinDurationSec": 2423
+      "games": 1258,
+      "wins": 362,
+      "winRate": 28.78,
+      "avgWinDurationSec": 2474
     },
     {
       "heroIds": [
