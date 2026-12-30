@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { cleanTooltipCopy } from '../src/utils/formatters.ts';
 import { enrichDatasetImages, resolveItemImageUrl, resolveNpcImageUrl } from './resolve-images.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -312,7 +313,7 @@ function flattenAbilityValues(rawValues) {
 
 function formatTooltipText(raw, values = {}) {
   if (!raw) return '';
-  let text = raw
+  const text = raw
     .replace(/<br\s*\/?>/gi, ' · ')
     .replace(/<h1>(.*?)<\/h1>/gi, '$1: ')
     .replace(/<img[^>]*primary_strength[^>]*>/gi, 'Strength')
@@ -323,14 +324,8 @@ function formatTooltipText(raw, values = {}) {
     .replace(/\{s:([a-zA-Z0-9_]+)\}/g, (_, key) => values[key] ?? values[key.toLowerCase()] ?? '')
     .replace(/%([a-zA-Z0-9_]+)%%/g, (_, key) => `${values[key] ?? values[key.toLowerCase()] ?? key}%`)
     .replace(/%([a-zA-Z0-9_]+)%/g, (_, key) => values[key] ?? values[key.toLowerCase()] ?? key)
-    .replace(/%%/g, '%')
-    .replace(/(\d+)\.0{3,}(?!\d)/g, '$1')
-    .replace(/(\d+\.\d*?[1-9])0{2,}(?!\d)/g, '$1')
-    .replace(/([.!?])\s*·\s*/g, '$1 ')
-    .replace(/\s*·\s*·\s*/g, ' · ')
-    .replace(/\s+/g, ' ')
-    .trim();
-  return text;
+    .replace(/%%/g, '%');
+  return cleanTooltipCopy(text);
 }
 
 const ITEM_STAT_LABELS = {

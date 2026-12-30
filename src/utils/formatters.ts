@@ -49,8 +49,8 @@ export function cleanTooltipCopy(text: string): string {
   return text
     .replace(/(\d+)\.0{3,}(?!\d)/g, '$1')
     .replace(/(\d+\.\d*?[1-9])0{2,}(?!\d)/g, '$1')
-    .replace(/([.!?])\s*·\s*/g, '$1 ')
-    .replace(/\s*·\s*·\s*/g, ' · ')
+    .replace(/([.!?])(?:\s*·)+\s*/g, '$1 ')
+    .replace(/·(?:\s*·)+/g, ' · ')
     .replace(/\s+/g, ' ')
     .trim();
 }
