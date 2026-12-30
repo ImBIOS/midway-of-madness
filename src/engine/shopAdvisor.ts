@@ -7,8 +7,25 @@ import type {
   ShopConfig,
   ShopItemEntry,
 } from '../types/midway';
+import { getItemDisplayName } from './itemRecipes';
 
 export type ShopActionVerdict = 'BUY_NOW' | 'PIN' | 'DANGER_TRAP' | 'REROLL' | 'HOLD_GOLD' | 'CRAFT' | 'SKIP';
+
+export type EvidenceBasis = 'config' | 'input' | 'calculated' | 'estimate';
+
+export interface EvidenceLine {
+  basis: EvidenceBasis;
+  text: string;
+}
+
+export interface RecipeProgress {
+  components: ShopItemEntry[];
+  missing: ShopItemEntry[];
+  ownedCount: number;
+  missingGold: number;
+  recipeCost: number;
+  recipeCostInferred: boolean;
+}
 
 export interface ShopRecommendation {
   id: string;
@@ -17,6 +34,9 @@ export interface ShopRecommendation {
   title: string;
   detail: string;
   metricBadge: string;
+  evidence: EvidenceLine[];
+  judgment: string;
+  items: ShopItemEntry[];
 }
 
 export interface TargetItemOdds {
@@ -37,6 +57,11 @@ export interface TargetItemOdds {
   chanceWithBaitPct: number;
   chanceOnRerollWithBaitPct: number;
   bestBaitComponent: ShopItemEntry | null;
+  recipeOptions: RecipeProgress[];
+  closestRecipe: RecipeProgress | null;
+  nextComponents: ShopItemEntry[];
+  baitMultiplier: number;
+  evidence: EvidenceLine[];
   verdict: 'BUY_BAIT' | 'ROLL_READY' | 'WAIT_ROUND' | 'WRONG_HERO' | 'CRAFT_NOW' | 'WAIT_RECIPE';
   advice: string;
 }
@@ -95,6 +120,11 @@ export function getLifePrice(shopConfig: ShopConfig, difficulty: DifficultyLevel
   );
 }
 
+export function shouldPrioritizeLife(ctx: RunContext, lifePrice: number): boolean {
+  return ctx.lives < ctx.maxLives &&
+    (ctx.lives <= 1 || (ctx.gold >= lifePrice && (ctx.round >= 8 || ctx.difficulty >= 2)));
+}
+
 export function getAffixOdds(shopConfig: ShopConfig, round: number) {
   const legendary = Math.min(
     0.25,
@@ -121,6 +151,51 @@ export function getEarliestShopRound(dataset: MidwayDataset, cost: number): numb
   return 7;
 }
 
+export function getBaitMultiplier(item: ShopItemEntry, cfg: ShopConfig): number {
+  return item.isAntique
+    ? 1 + (cfg.upgradeWeightMultiplier - 1) * cfg.antiqueUpgradeEffectiveness
+    : cfg.upgradeWeightMultiplier;
+}
+
+export function getRecipeComponentIds(item: ShopItemEntry): string[][] {
+  const lists = item.recipes.length > 0 ? item.recipes.map((r) => r.components) : [item.components];
+  return lists.filter((l) => l.length > 0);
+}
+
+function hasAnyComponent(item: ShopItemEntry, owned: Set<string>): boolean {
+  return getRecipeComponentIds(item).some((ids) => ids.some((id) => owned.has(id)));
+}
+
+export function getRecipeProgress(
+  item: ShopItemEntry,
+  itemById: Map<string, ShopItemEntry>,
+  ownedComponentIds: string[]
+): RecipeProgress[] {
+  return getRecipeComponentIds(item).map((ids, index) => {
+    const available = [...ownedComponentIds];
+    const components: ShopItemEntry[] = [];
+    const missing: ShopItemEntry[] = [];
+    for (const id of ids) {
+      const part = itemById.get(id);
+      if (!part) continue;
+      components.push(part);
+      const at = available.indexOf(id);
+      if (at >= 0) available.splice(at, 1);
+      else missing.push(part);
+    }
+    const partsGold = components.reduce((sum, c) => sum + c.cost, 0);
+    const listed = item.recipes[index]?.recipeCost;
+    return {
+      components,
+      missing,
+      ownedCount: components.length - missing.length,
+      missingGold: missing.reduce((sum, c) => sum + c.cost, 0),
+      recipeCost: listed ?? Math.max(0, item.cost - partsGold),
+      recipeCostInferred: listed === undefined,
+    };
+  });
+}
+
 function computeSingleItemWeight(
   item: ShopItemEntry,
   cfg: ShopConfig,
@@ -129,10 +204,7 @@ function computeSingleItemWeight(
   let w = item.isAntique ? cfg.antiqueWeightMultiplier : 1.0;
 
   if (opts.hasBait) {
-    const effectiveMult = item.isAntique
-      ? 1 + (cfg.upgradeWeightMultiplier - 1) * cfg.antiqueUpgradeEffectiveness
-      : cfg.upgradeWeightMultiplier;
-    w *= effectiveMult;
+    w *= getBaitMultiplier(item, cfg);
   }
 
   if (item.cost > opts.gold) {
@@ -146,25 +218,38 @@ function computeSingleItemWeight(
   return w;
 }
 
-function multiSlotHitProbability(
-  itemWeight: number,
-  totalPoolWeight: number,
-  poolSize: number,
-  slots: number
-): number {
-  if (itemWeight <= 0 || totalPoolWeight <= 0 || poolSize <= 0) return 0;
-  const effectiveSlots = Math.min(slots, poolSize);
-  const otherWeight = Math.max(0, totalPoolWeight - itemWeight);
-  const otherCount = Math.max(1, poolSize - 1);
-  const avgOtherWeight = otherWeight / otherCount;
+/**
+ * The arithmetic is complete, but Valve's draw code is not in the dataset, so the model is an assumption.
+ */
+function shopHitChancePct(targetWeight: number, otherWeights: number[], slots: number): number {
+  if (targetWeight <= 0) return 0;
+  const counts = new Map<number, number>();
+  for (const w of otherWeights) counts.set(w, (counts.get(w) ?? 0) + 1);
 
-  let probMissAll = 1;
-  for (let s = 0; s < effectiveSlots; s++) {
-    const remainingTotal = Math.max(itemWeight, totalPoolWeight - s * avgOtherWeight);
-    const pHit = Math.min(1, itemWeight / remainingTotal);
-    probMissAll *= 1 - pHit;
-  }
-  return Number(((1 - probMissAll) * 100).toFixed(1));
+  const missChance = (totalWeight: number, slotsLeft: number): number => {
+    if (slotsLeft === 0) return 1;
+    let miss = 0;
+    for (const [weight, count] of counts) {
+      if (count === 0) continue;
+      counts.set(weight, count - 1);
+      miss += ((count * weight) / totalWeight) * missChance(totalWeight - weight, slotsLeft - 1);
+      counts.set(weight, count);
+    }
+    return miss;
+  };
+  const totalWeight = otherWeights.reduce((sum, w) => sum + w, targetWeight);
+  return Number(((1 - missChance(totalWeight, slots)) * 100).toFixed(1));
+}
+
+function formatWeight(weight: number): string {
+  return String(Number(weight.toPrecision(3)));
+}
+
+function describeRecipeCost(recipe: RecipeProgress): string {
+  if (recipe.recipeCost === 0) return 'No separate recipe cost is listed.';
+  return `The recipe cost is ${recipe.recipeCost.toLocaleString()}g (${
+    recipe.recipeCostInferred ? 'inferred as item price minus part prices' : 'listed in the Valve item file'
+  }). The dataset does not say whether crafting charges it.`;
 }
 
 export function analyzeTargetItemOdds(
@@ -183,14 +268,20 @@ export function analyzeTargetItemOdds(
   const poolIds = [...hero.itemPool, ...hero.antiquePool];
   const inHeroPool = poolIds.includes(item.id);
   const earliestRound = getEarliestShopRound(dataset, item.cost);
-  const eligibleThisRound = item.cost <= roundCfg.shopMaxItemCost && item.cost >= roundCfg.shopMinItemCost;
+  const eligibleThisRound = roundCfg.hasShopkeeper && item.cost <= roundCfg.shopMaxItemCost && item.cost >= roundCfg.shopMinItemCost;
   const isAffordable = ctx.gold >= item.cost;
 
   const ownedSet = new Set(ownedComponentIds);
-  const comps = item.components;
-  const ownedComponentCount = comps.filter((c) => ownedSet.has(c)).length;
-  const hasOwnedComponent = ownedComponentCount > 0;
-  const allComponentsOwned = comps.length > 0 && ownedComponentCount === comps.length;
+  const recipeOptions = getRecipeProgress(item, itemById, ownedComponentIds);
+  const closestRecipe = recipeOptions.reduce<RecipeProgress | null>(
+    (best, r) => (best === null || r.missingGold < best.missingGold ? r : best),
+    null
+  );
+  const ownedComponentCount = closestRecipe?.ownedCount ?? 0;
+  const totalComponents = closestRecipe?.components.length ?? 0;
+  const hasOwnedComponent = recipeOptions.some((r) => r.ownedCount > 0);
+  const allComponentsOwned = closestRecipe !== null && totalComponents > 0 && closestRecipe.missing.length === 0;
+  const baitMultiplier = getBaitMultiplier(item, cfg);
   const requiresShopRecipe = item.excludeInCraftables;
 
   const eligiblePoolItems = poolIds
@@ -200,20 +291,42 @@ export function analyzeTargetItemOdds(
         i !== undefined && i.cost <= roundCfg.shopMaxItemCost && i.cost >= roundCfg.shopMinItemCost
     );
 
-  const baselinePoolWeight = eligiblePoolItems.reduce((sum, it) => {
-    const itHasBait = it.components.some((c) => ownedSet.has(c));
-    return (
-      sum +
-      computeSingleItemWeight(it, cfg, {
-        gold: ctx.gold,
-        hasBait: it.id === item.id ? false : itHasBait,
-        isReroll: false,
-        skippedAffordable: false,
-      })
-    );
-  }, 0);
+  const mostOwned = Math.max(0, ...recipeOptions.map((r) => r.ownedCount));
+  const nextComponents = allComponentsOwned
+    ? []
+    : [
+        ...new Map(
+          recipeOptions
+            .filter((r) => r.ownedCount === mostOwned)
+            .flatMap((r) => r.missing)
+            .map((c) => [c.id, c])
+        ).values(),
+      ].sort((a, b) => a.cost - b.cost);
+  const bestBaitComponent = nextComponents[0] ?? null;
+  const targetPartIds = new Set(getRecipeComponentIds(item).flat());
+  const withoutPart = new Set(ownedComponentIds.filter((id) => !targetPartIds.has(id)));
+  const withPart = new Set(ownedSet);
+  if (!hasOwnedComponent && bestBaitComponent) withPart.add(bestBaitComponent.id);
 
-  const canBait = comps.length > 0;
+  const otherWeights = (gold: number, isReroll: boolean, inventory: Set<string>) =>
+    eligiblePoolItems
+      .filter((it) => it.id !== item.id)
+      .map((it) =>
+        computeSingleItemWeight(it, cfg, {
+          gold,
+          hasBait: hasAnyComponent(it, inventory),
+          isReroll,
+          skippedAffordable: false,
+        })
+      );
+  const otherShopWeights = otherWeights(ctx.gold, false, withoutPart);
+  const otherBaitWeights = otherWeights(ctx.gold, false, withPart);
+  const otherBaitTotal = otherBaitWeights.reduce((sum, w) => sum + w, 0);
+  const otherShopTotal = otherShopWeights.reduce((sum, w) => sum + w, 0);
+
+  const canBait = totalComponents > 0;
+  const nextRerollCost = getNextRerollCost(cfg, roundCfg, ctx.rerollsUsedThisRound);
+  const goldAfterReroll = Math.max(0, ctx.gold - nextRerollCost);
   const weightWithoutBait = computeSingleItemWeight(item, cfg, {
     gold: ctx.gold,
     hasBait: false,
@@ -229,7 +342,7 @@ export function analyzeTargetItemOdds(
   });
 
   const weightOnReroll = computeSingleItemWeight(item, cfg, {
-    gold: ctx.gold,
+    gold: goldAfterReroll,
     hasBait: canBait,
     isReroll: true,
     skippedAffordable: false,
@@ -242,73 +355,78 @@ export function analyzeTargetItemOdds(
     skippedAffordable: true,
   });
 
-  const totalWithBait = Math.max(weightWithBait, baselinePoolWeight - weightWithoutBait + weightWithBait);
-  const totalReroll = eligiblePoolItems.reduce((sum, it) => {
-    const itHasBait = it.id === item.id ? canBait : it.components.some((c) => ownedSet.has(c));
-    return (
-      sum +
-      computeSingleItemWeight(it, cfg, {
-        gold: ctx.gold,
-        hasBait: itHasBait,
-        isReroll: true,
-        skippedAffordable: false,
-      })
-    );
-  }, 0);
-
   const slots = cfg.maxRegularItems;
   const poolSize = eligiblePoolItems.length;
-  const chanceNormalShopPct =
-    inHeroPool && eligibleThisRound
-      ? multiSlotHitProbability(weightWithoutBait, baselinePoolWeight, poolSize, slots)
-      : 0;
-  const chanceWithBaitPct =
-    inHeroPool && eligibleThisRound
-      ? multiSlotHitProbability(weightWithBait, totalWithBait, poolSize, slots)
-      : 0;
-  const chanceOnRerollWithBaitPct =
-    inHeroPool && eligibleThisRound
-      ? multiSlotHitProbability(weightOnReroll, totalReroll, poolSize, slots)
-      : 0;
+  const canRoll = inHeroPool && eligibleThisRound;
+  const chanceNormalShopPct = canRoll ? shopHitChancePct(weightWithoutBait, otherShopWeights, slots) : 0;
+  const chanceWithBaitPct = canRoll ? shopHitChancePct(weightWithBait, otherBaitWeights, slots) : 0;
+  const chanceOnRerollWithBaitPct = canRoll
+    ? shopHitChancePct(weightOnReroll, otherWeights(goldAfterReroll, true, withPart), slots)
+    : 0;
 
-  const missingComponents = comps
-    .filter((c) => !ownedSet.has(c))
-    .map((c) => itemById.get(c))
-    .filter((i): i is ShopItemEntry => Boolean(i))
-    .sort((a, b) => a.cost - b.cost);
-  const bestBaitComponent = missingComponents[0] ?? null;
+  const multText = `${Number(baitMultiplier.toFixed(2))}x`;
+  const capText = roundCfg.shopMaxItemCost.toLocaleString();
 
-  let verdict: TargetItemOdds['verdict'] = 'ROLL_READY';
-  let advice = '';
+  let verdict: TargetItemOdds['verdict'];
+  let advice: string;
 
   if (!inHeroPool) {
     verdict = 'WRONG_HERO';
-    advice = `${item.name} is NOT in ${hero.name}'s Valve shop/antique pool. Never spend rerolls hunting it.`;
+    advice = `${getItemDisplayName(item)} is not in ${hero.name}'s listed shop or antique pool, so do not spend rerolls looking for it.`;
   } else if (allComponentsOwned && !requiresShopRecipe) {
     verdict = 'CRAFT_NOW';
-    advice = `You already own all ${comps.length} components. Craft ${item.name} directly from inventory right now.`;
-  } else if (allComponentsOwned && requiresShopRecipe) {
+    advice = `You marked all ${totalComponents} parts of one recipe as owned. Combine them into ${getItemDisplayName(item)}. ${describeRecipeCost(closestRecipe)}`;
+  } else if (allComponentsOwned) {
     verdict = 'WAIT_RECIPE';
-    advice = `${item.name} has ExcludeInCraftables=1. Its recipe now gets Valve's ${cfg.excludedCraftableRecipeWeightMultiplier}x completable-recipe weight boost in the shop.`;
+    advice = `You marked every part as owned, but ${getItemDisplayName(item)} is flagged ExcludeInCraftables, so look for its recipe in the shop. The config gives that recipe a ${cfg.excludedCraftableRecipeWeightMultiplier}x weight.`;
+  } else if (!roundCfg.hasShopkeeper) {
+    verdict = 'WAIT_ROUND';
+    advice = `Round ${ctx.round} has no regular shop. ${ctx.round === 14 ? 'Use what you already own for the finale.' : 'Check again when a shop opens.'}`;
   } else if (!eligibleThisRound) {
     verdict = 'WAIT_ROUND';
-    advice = `Locked out in Round ${ctx.round} (shop cap is ${roundCfg.shopMaxItemCost.toLocaleString()}g vs ${item.cost.toLocaleString()}g item cost). Unlocks Round ${earliestRound}. Buy ${bestBaitComponent ? `${bestBaitComponent.name} (${bestBaitComponent.cost}g)` : 'one component'} beforehand to bait it.`;
+    advice = `${getItemDisplayName(item)} costs ${item.cost.toLocaleString()}g and the Round ${ctx.round} shop cap is ${capText}g. The first shop round that allows it is Round ${earliestRound}.${
+      hasOwnedComponent
+        ? ' You already hold a part.'
+        : bestBaitComponent
+          ? ` Holding ${getItemDisplayName(bestBaitComponent)} (${bestBaitComponent.cost}g) by then would raise its weight.`
+          : ''
+    }`;
   } else if (!hasOwnedComponent && bestBaitComponent) {
     verdict = 'BUY_BAIT';
-    const boost = item.isAntique
-      ? `${(1 + (cfg.upgradeWeightMultiplier - 1) * cfg.antiqueUpgradeEffectiveness).toFixed(2)}x`
-      : `${cfg.upgradeWeightMultiplier}x`;
-    advice = `Buy 1 component first (${bestBaitComponent.name}, ${bestBaitComponent.cost}g) to trigger Valve's ${boost} upgrade weight multiplier (${chanceNormalShopPct}% -> ${chanceWithBaitPct}% per shop). Bait only ONE target at a time.`;
+    advice = `${ctx.gold < bestBaitComponent.cost ? 'Save for' : 'Look for'} ${getItemDisplayName(bestBaitComponent)} (${bestBaitComponent.cost}g) first. It is the cheapest direct part, and holding it changes the estimated chance per shop from ${chanceNormalShopPct}% to ${chanceWithBaitPct}%.`;
   } else if (!isAffordable) {
     verdict = 'ROLL_READY';
-    advice = hasOwnedComponent
-      ? `Component bait active, but unaffordable items suffer Valve's ${cfg.notAffordableWeightMultiplier}x normal / ${cfg.notAffordableRerollWeightMultiplier}x reroll penalty. Save to ${item.cost.toLocaleString()}g or pin it when seen.`
-      : `Unaffordable items suffer Valve's ${cfg.notAffordableWeightMultiplier}x normal / ${cfg.notAffordableRerollWeightMultiplier}x reroll penalty. Save to ${item.cost.toLocaleString()}g or pin it when seen.`;
+    advice = `You are ${(item.cost - ctx.gold).toLocaleString()}g short of the full price. Save first, or pin it if it appears. The config cuts the weight of items you cannot afford.`;
   } else {
     verdict = 'ROLL_READY';
-    advice = hasOwnedComponent
-      ? `Component bait active and affordable (${chanceWithBaitPct}% per 3-slot shop). If it rolls, BUY or PIN immediately; skipping an affordable item triggers Valve's ${cfg.skippedAffordableWeightMultiplier}x (-95%) penalty.`
-      : `Eligible and affordable (${chanceNormalShopPct}% per 3-slot shop). If it rolls, BUY or PIN immediately; skipping an affordable item triggers Valve's ${cfg.skippedAffordableWeightMultiplier}x (-95%) penalty.`;
+    advice = `You can afford it now. If it appears, buy or pin it. Leaving an affordable item behind cuts its later weight to ${cfg.skippedAffordableWeightMultiplier}x.`;
+  }
+
+  const evidence: EvidenceLine[] = [
+    {
+      basis: 'input',
+      text: `${hero.name}, Round ${ctx.round}, ${ctx.gold.toLocaleString()}g, ${canBait ? `${ownedComponentCount}/${totalComponents} parts owned for the ${recipeOptions.length > 1 ? `cheapest to finish of ${recipeOptions.length} recipes` : 'recipe'}` : 'no recipe listed'}.`,
+    },
+    {
+      basis: 'config',
+      text: `Price ${item.cost.toLocaleString()}g against a ${capText}g cap. Base weight ${item.isAntique ? `${cfg.antiqueWeightMultiplier} (antique)` : '1'}${canBait ? `, held part ${multText}` : ''}${isAffordable ? '' : `, unaffordable ${cfg.notAffordableWeightMultiplier}x in a new shop or ${cfg.notAffordableRerollWeightMultiplier}x on a reroll`}.`,
+    },
+  ];
+  if (canRoll) {
+    evidence.push({
+      basis: 'calculated',
+      text: `Weight ${formatWeight(weightWithoutBait)} of ${formatWeight(otherShopTotal + weightWithoutBait)} total without a part${canBait ? `, or ${formatWeight(weightWithBait)} of ${formatWeight(otherBaitTotal + weightWithBait)} with ${hasOwnedComponent ? 'your parts' : getItemDisplayName(bestBaitComponent!)}` : ''}. ${poolSize} pool items fit this round's cap.`,
+    });
+    evidence.push({
+      basis: 'estimate',
+      text: `${slots}-slot chance ${chanceNormalShopPct}%${canBait ? `, or ${chanceWithBaitPct}% with a part` : ''}. After paying ${nextRerollCost}g to reroll, ${chanceOnRerollWithBaitPct}%${canBait ? ' with a part' : ''}. Not observed drop rates.`,
+    });
+  }
+  if (!roundCfg.hasShopkeeper) {
+    evidence.push({
+      basis: 'config',
+      text: `Round ${ctx.round} lists no regular shopkeeper, so the regular shop chance is zero.`,
+    });
   }
 
   return {
@@ -320,7 +438,7 @@ export function analyzeTargetItemOdds(
     requiresShopRecipe,
     hasOwnedComponent,
     ownedComponentCount,
-    totalComponents: comps.length,
+    totalComponents,
     weightWithoutBait: Number(weightWithoutBait.toFixed(3)),
     weightWithBait: Number(weightWithBait.toFixed(3)),
     weightOnReroll: Number(weightOnReroll.toFixed(3)),
@@ -329,6 +447,11 @@ export function analyzeTargetItemOdds(
     chanceWithBaitPct,
     chanceOnRerollWithBaitPct,
     bestBaitComponent,
+    recipeOptions,
+    closestRecipe,
+    nextComponents,
+    baitMultiplier,
+    evidence,
     verdict,
     advice,
   };
@@ -362,242 +485,430 @@ export function evaluateShopSituation(
     .filter((o): o is TargetItemOdds => Boolean(o));
 
   const actions: ShopRecommendation[] = [];
+  const goldInput: EvidenceLine = {
+    basis: 'input',
+    text: `Round ${ctx.round}, ${ctx.gold.toLocaleString()}g available.`,
+  };
+  const shortBy = (price: number) => `${Math.max(0, price - ctx.gold).toLocaleString()}g short`;
 
-  if (ctx.lives < ctx.maxLives) {
-    const needUrgentLife = ctx.lives <= 1 || ctx.round >= 8 || ctx.difficulty >= 2;
-    if (ctx.gold >= lifePrice && needUrgentLife) {
+  if (shouldPrioritizeLife(ctx, lifePrice)) {
+    const lifeEvidence: EvidenceLine[] = [
+      { basis: 'input', text: `${ctx.lives}/${ctx.maxLives} lives, Round ${ctx.round}, ${ctx.gold.toLocaleString()}g.` },
+      {
+        basis: 'calculated',
+        text: `Life price: min(${cfg.lifeMaxPrice}, ${cfg.lifeBasePrice} + difficulty ${ctx.difficulty} x ${cfg.lifePriceIncreasePerAscension}) = ${lifePrice}g.`,
+      },
+    ];
+    if (ctx.gold >= lifePrice) {
       actions.push({
         id: 'buy-life',
         priority: 100,
         verdict: 'BUY_NOW',
         title: `Buy Extra Life (${lifePrice}g)`,
-        detail: `You have ${ctx.lives}/${ctx.maxLives} lives in Round ${ctx.round}. Dying at 0 lives costs 30% max HP permanently (up to 90%). Refill before bosses.`,
+        detail: 'You are below maximum lives and can afford one.',
         metricBadge: `${lifePrice}g · Cap ${cfg.lifeMaxPrice}g`,
+        evidence: lifeEvidence,
+        judgment:
+          'Survival comes before items when you have 1 life or fewer, reach Round 8, or play difficulty 2 or higher. These cutoffs are ours. The dataset has no survival rate for buying a life.',
+        items: [],
       });
-    } else if (ctx.gold < lifePrice && ctx.lives <= 1) {
+    } else {
       actions.push({
         id: 'save-life',
         priority: 95,
         verdict: 'HOLD_GOLD',
         title: `Hold ${lifePrice}g for Extra Life`,
-        detail: `Only ${ctx.lives} life left. Do not spend gold on rerolls or scrolls until you can buy a life (${lifePrice}g on this difficulty).`,
+        detail: 'Hold rerolls and scrolls until you can buy a life.',
         metricBadge: `Need +${lifePrice - ctx.gold}g`,
+        evidence: lifeEvidence,
+        judgment: 'With 1 life or fewer, we rank a life above shop upgrades. The dataset has no survival rate to test this.',
+        items: [],
       });
     }
   }
 
+  const ltoEvidence = (price: number, chancePct: number, label: string): EvidenceLine[] => [
+    { basis: 'input', text: `Offer price ${price.toLocaleString()}g, ${ctx.gold.toLocaleString()}g available.` },
+    {
+      basis: 'calculated',
+      text: `${label} is ${chancePct}% of the limited-time slot weights in the Valve config.`,
+    },
+  ];
+
   if (input.ltoType === 'souvenir') {
-    const verdict: ShopActionVerdict = ctx.gold >= input.ltoCost ? 'BUY_NOW' : 'HOLD_GOLD';
+    const canAfford = ctx.gold >= input.ltoCost;
     actions.push({
       id: 'lto-souvenir',
       priority: 94,
-      verdict,
-      title: ctx.gold >= input.ltoCost ? 'BUY Limited-Time Souvenir immediately' : 'Cannot afford LTO Souvenir (unpinnable)',
-      detail: `Souvenirs are only ${ltoSlotProbabilities.souvenirPct}% of LTO rolls, come at -${cfg.limitedTimeDiscountPct}% off, cannot be pinned, and unlock extra souvenir augments for the rest of the run.`,
-      metricBadge: `-${cfg.limitedTimeDiscountPct}% OFF · Cannot Pin`,
+      verdict: canAfford ? 'BUY_NOW' : 'HOLD_GOLD',
+      title: canAfford ? 'Buy the Limited-Time Souvenir' : 'Cannot afford the Limited-Time Souvenir',
+      detail: canAfford
+        ? 'This offer cannot be pinned, so decide before you leave the shop.'
+        : `You are ${shortBy(input.ltoCost)} and this offer cannot be pinned.`,
+      metricBadge: `-${cfg.limitedTimeDiscountPct}% · Cannot Pin`,
+      evidence: ltoEvidence(input.ltoCost, ltoSlotProbabilities.souvenirPct, 'Souvenir'),
+      judgment:
+        'We rank souvenirs high because the slot is uncommon and many souvenirs have linked augments. We do not know which souvenir you see, so skip one that does not fit your hero.',
+      items: [],
     });
   } else if (input.ltoType === 'shard') {
-    const shardCost = input.ltoCost || Math.round(1400 * (1 - cfg.limitedTimeDiscountPct / 100));
+    const shard = itemById.get('item_aghanims_shard');
+    const shardCost = input.ltoCost || Math.round((shard?.cost ?? 1400) * (1 - cfg.limitedTimeDiscountPct / 100));
+    const canAfford = ctx.gold >= shardCost;
     actions.push({
       id: 'lto-shard',
       priority: 86,
-      verdict: ctx.gold >= shardCost ? 'BUY_NOW' : 'SKIP',
-      title: ctx.gold >= shardCost ? `Buy Discounted Aghanim's Shard (${shardCost}g)` : 'Skip unaffordable LTO Shard',
-      detail: `Shard unlocks Shard-ability augments which roll with Valve's boosted ${cfg.affixRollWeights.shardScepterAbility}x weight (+${cfg.affixRollWeights.increasedForShardScepter} per affix).`,
-      metricBadge: `${cfg.affixRollWeights.shardScepterAbility}x Affix Pool`,
+      verdict: canAfford ? 'BUY_NOW' : 'SKIP',
+      title: canAfford ? `Buy Discounted Aghanim's Shard (${shardCost}g)` : 'Skip unaffordable LTO Shard',
+      detail: canAfford ? 'It can add Shard ability augments to your rolls.' : `You are ${shortBy(shardCost)}.`,
+      metricBadge: `${cfg.affixRollWeights.shardScepterAbility}x Affix Weight`,
+      evidence: [
+        ...ltoEvidence(shardCost, ltoSlotProbabilities.shardPct, 'Shard'),
+        {
+          basis: 'config',
+          text: `Shard and Scepter ability augments have weight ${cfg.affixRollWeights.shardScepterAbility}, against ${cfg.affixRollWeights.ability} for normal abilities.`,
+        },
+      ],
+      judgment: `We favor it for the augment weight. Its value depends on ${hero.name}'s Shard ability, which this rule does not score.`,
+      items: shard ? [shard] : [],
     });
   } else if (input.ltoType === 'cleanser') {
+    const canAfford = ctx.gold >= input.ltoCost;
     actions.push({
       id: 'lto-cleanser',
       priority: ctx.hasEldritchCurse ? 88 : 25,
-      verdict: ctx.hasEldritchCurse && ctx.gold >= input.ltoCost ? 'BUY_NOW' : 'SKIP',
-      title: ctx.hasEldritchCurse ? 'Buy Augment Cleanser for your Eldritch curse' : 'Skip Augment Cleanser',
-      detail: ctx.hasEldritchCurse
-        ? 'Removes Eldritch negative penalties (such as +shop cost or -max HP) while keeping the boosted augment.'
-        : 'You have no active Eldritch curse flagged. Save gold for core components or lives.',
-      metricBadge: ctx.hasEldritchCurse ? 'Cleanses Curse' : 'No Curse Active',
+      verdict: ctx.hasEldritchCurse && canAfford ? 'BUY_NOW' : 'SKIP',
+      title: !ctx.hasEldritchCurse
+        ? 'Skip Augment Cleanser'
+        : canAfford
+          ? 'Buy Augment Cleanser for your Eldritch curse'
+          : 'Cannot afford the Augment Cleanser',
+      detail: !ctx.hasEldritchCurse
+        ? 'You have no Eldritch curse flagged.'
+        : canAfford
+          ? 'It removes the Eldritch penalty and keeps the augment.'
+          : `You are ${shortBy(input.ltoCost)}.`,
+      metricBadge: ctx.hasEldritchCurse ? 'Curse Active' : 'No Curse Active',
+      evidence: [
+        { basis: 'input', text: `Eldritch curse flagged: ${ctx.hasEldritchCurse ? 'yes' : 'no'}.` },
+        ...ltoEvidence(input.ltoCost, ltoSlotProbabilities.cleanserPct, 'Cleanser'),
+      ],
+      judgment: ctx.hasEldritchCurse
+        ? 'We assume removing the penalty is worth the price. Skip it if your curse is mild.'
+        : 'Without a curse to remove, the gold does more on parts or lives.',
+      items: [],
     });
   } else if (input.ltoType === 'upgrader') {
+    const canAfford = ctx.gold >= input.ltoCost;
+    const late = ctx.round >= 8;
     actions.push({
       id: 'lto-upgrader',
-      priority: ctx.round >= 8 ? 82 : 45,
-      verdict: ctx.round >= 8 && ctx.gold >= input.ltoCost ? 'BUY_NOW' : 'SKIP',
-      title: ctx.round >= 8 ? 'Buy Augment Upgrader for core Rare/Legendary affix' : 'Skip early Augment Upgrader',
-      detail:
-        ctx.round >= 8
-          ? 'Upgrading a Rare->Legendary or Legendary->Ancient core ability/souvenir augment beats small raw stats in Act 3.'
-          : 'In early rounds you rarely have an endgame augment worth upgrading. Spend gold on components first.',
+      priority: late ? 82 : 45,
+      verdict: late && canAfford ? 'BUY_NOW' : 'SKIP',
+      title: !late
+        ? 'Skip early Augment Upgrader'
+        : canAfford
+          ? 'Buy Augment Upgrader for a core augment'
+          : 'Cannot afford the Augment Upgrader',
+      detail: late
+        ? canAfford
+          ? 'Use it on the augment your build depends on most.'
+          : `You are ${shortBy(input.ltoCost)}.`
+        : 'Spend on parts first.',
       metricBadge: '+1 Augment Rarity',
+      evidence: [goldInput, ...ltoEvidence(input.ltoCost, ltoSlotProbabilities.upgraderPct, 'Upgrader')],
+      judgment:
+        'We use Round 8 as the point where you probably own an augment worth upgrading. We do not read your augments, so check that first.',
+      items: [],
     });
   } else if (input.ltoType === 'item' && input.ltoItemId) {
     const ltoItem = itemById.get(input.ltoItemId);
-    const discountedCost =
-      input.ltoCost > 0
-        ? input.ltoCost
-        : Math.round((ltoItem?.cost ?? 0) * (1 - cfg.limitedTimeDiscountPct / 100));
-    const upgradesToId = hero.limitedTimeUpgrades[input.ltoItemId];
-    const upgradesTo = upgradesToId ? itemById.get(upgradesToId) : null;
-    const isTarget = input.targetItemIds.includes(input.ltoItemId);
     if (ltoItem) {
+      const discountedCost =
+        input.ltoCost > 0 ? input.ltoCost : Math.round(ltoItem.cost * (1 - cfg.limitedTimeDiscountPct / 100));
+      const upgradesTo = itemById.get(hero.limitedTimeUpgrades[ltoItem.id] ?? '') ?? null;
+      const isTarget = input.targetItemIds.includes(ltoItem.id);
+      const upgradeIsTarget = upgradesTo !== null && input.targetItemIds.includes(upgradesTo.id);
+      const canAfford = ctx.gold >= discountedCost;
+      const wanted = isTarget || upgradesTo !== null;
       actions.push({
         id: 'lto-item',
-        priority: isTarget || upgradesTo ? 85 : 55,
-        verdict: ctx.gold >= discountedCost && (isTarget || upgradesTo) ? 'BUY_NOW' : 'SKIP',
+        priority: wanted ? 85 : 55,
+        verdict: canAfford && wanted ? 'BUY_NOW' : 'SKIP',
         title: upgradesTo
-          ? `LTO Special Upgrade: ${ltoItem.name} -> ${upgradesTo.name} (-${cfg.limitedTimeDiscountPct}%)`
-          : `LTO ${ltoItem.name} (${discountedCost}g, -${cfg.limitedTimeDiscountPct}%)`,
-        detail: upgradesTo
-          ? `Valve's m_mapLimitedTimeOfferUpgrades upgrades ${ltoItem.name} into ${upgradesTo.name} for ${hero.name}. Cannot be pinned.`
-          : isTarget
-            ? `Matches your target build at -${cfg.limitedTimeDiscountPct}% off. Limited Time Offers cannot be pinned, so buy now if affordable.`
-            : 'Not in your target build. Do not drain gold on off-build LTOs just because they are 20% off.',
+          ? `LTO Special Upgrade: ${getItemDisplayName(ltoItem)} -> ${getItemDisplayName(upgradesTo)}`
+          : `LTO ${getItemDisplayName(ltoItem)} (${discountedCost}g)`,
+        detail: !wanted
+          ? 'It is not one of your targets.'
+          : canAfford
+            ? 'You can afford it and it cannot be pinned, so decide before you leave the shop.'
+            : `You are ${shortBy(discountedCost)} and this offer cannot be pinned.`,
         metricBadge: `${discountedCost}g · Unpinnable`,
+        evidence: [
+          ...ltoEvidence(discountedCost, ltoSlotProbabilities.itemPct, 'Item'),
+          ...(upgradesTo
+            ? [
+                {
+                  basis: 'config' as const,
+                  text: `The Valve config maps ${getItemDisplayName(ltoItem)} to ${getItemDisplayName(upgradesTo)} for ${hero.name}. It does not say when the swap appears, so check the item and price in game.`,
+                },
+              ]
+            : []),
+          {
+            basis: 'input',
+            text: isTarget || upgradeIsTarget ? `${getItemDisplayName(isTarget || !upgradesTo ? ltoItem : upgradesTo)} is one of your targets.` : 'Neither the offer nor an upgrade of it is one of your targets.',
+          },
+        ],
+        judgment: isTarget || upgradeIsTarget
+          ? 'You picked this item, so we favor taking the discount.'
+          : upgradesTo
+            ? 'We favor hero-specific upgrades even when you have not targeted them. Skip it if it does not fit your build.'
+            : 'A discount alone does not make an item worth buying. Build parts and lives come first.',
+        items: upgradesTo ? [ltoItem, upgradesTo] : [ltoItem],
       });
     }
   }
 
   const targetSet = new Set(input.targetItemIds);
-  const ownedSet = new Set(input.ownedComponentIds);
-  const neededCompIds = new Set<string>();
-  for (const tId of input.targetItemIds) {
-    const tItem = itemById.get(tId);
-    if (tItem) {
-      for (const c of tItem.components) {
-        if (!ownedSet.has(c)) neededCompIds.add(c);
-      }
-    }
-  }
+  const discountedByOfferedId = new Map(input.offeredSlotItemIds.map((id) => [id, false]));
+  if (input.discountedItemId) discountedByOfferedId.set(input.discountedItemId, true);
 
-  const allOffered = [
-    ...input.offeredSlotItemIds.map((id) => ({ id, discounted: false })),
-    ...(input.discountedItemId ? [{ id: input.discountedItemId, discounted: true }] : []),
-  ];
-
-  for (const slot of allOffered) {
-    const item = itemById.get(slot.id);
+  for (const [id, discounted] of discountedByOfferedId) {
+    const item = itemById.get(id);
     if (!item) continue;
-    const effectiveCost = slot.discounted ? Math.round(item.cost * (1 - cfg.priceDiscountPct / 100)) : item.cost;
+    const effectiveCost = discounted ? Math.round(item.cost * (1 - cfg.priceDiscountPct / 100)) : item.cost;
     const canAfford = ctx.gold >= effectiveCost;
-    const isTarget = targetSet.has(item.id);
-    const isNeededComp = neededCompIds.has(item.id);
+    const neededFor = targetOdds.filter((t) => t.inHeroPool && t.nextComponents.some((c) => c.id === item.id));
+    const priceEvidence: EvidenceLine = {
+      basis: discounted ? 'calculated' : 'config',
+      text: `${discounted ? `${item.cost.toLocaleString()}g less ${cfg.priceDiscountPct}% = ` : 'Price '}${effectiveCost.toLocaleString()}g. You have ${ctx.gold.toLocaleString()}g${canAfford ? '' : `, ${shortBy(effectiveCost)}`}.`,
+    };
 
-    if (isTarget) {
+    if (targetSet.has(item.id)) {
+      const pinEvidence: EvidenceLine[] = [
+        priceEvidence,
+        {
+          basis: 'config',
+          text: canAfford
+            ? `Skipping an affordable item multiplies its later weight by ${cfg.skippedAffordableWeightMultiplier}.`
+            : `A later roll applies ${cfg.alreadySeenNotBoughtWeightMultiplier}x for seen but not bought, and ${cfg.notAffordableWeightMultiplier}x while unaffordable.`,
+        },
+      ];
       if (canAfford) {
         actions.push({
           id: `buy-target-${item.id}`,
           priority: 92,
           verdict: 'BUY_NOW',
-          title: `BUY ${item.name} (${effectiveCost}g${slot.discounted ? ` -${cfg.priceDiscountPct}%` : ''})`,
-          detail: `Target item offered and affordable. NEVER leave a wanted affordable item unpinned and unbought — Valve applies a ${cfg.skippedAffordableWeightMultiplier}x (-95%) weight penalty if skipped.`,
-          metricBadge: 'Avoid -95% Skip Penalty',
+          title: `Buy ${getItemDisplayName(item)} (${effectiveCost}g${discounted ? `, -${cfg.priceDiscountPct}%` : ''})`,
+          detail: 'Your target is here and you can afford it. If you want to wait, pin it.',
+          metricBadge: `${cfg.skippedAffordableWeightMultiplier}x If Skipped`,
+          evidence: pinEvidence,
+          judgment: 'You chose this target, so we rank it above saving gold. This does not compare it with other items at the same price.',
+          items: [item],
         });
       } else {
         actions.push({
           id: `pin-target-${item.id}`,
           priority: 90,
           verdict: 'PIN',
-          title: `PIN ${item.name} (${effectiveCost}g — need +${effectiveCost - ctx.gold}g)`,
-          detail: `Pin it now to bypass Valve's ${cfg.alreadySeenNotBoughtWeightMultiplier}x already-seen decay and ${cfg.notAffordableWeightMultiplier}x unaffordable roll penalty next round.`,
+          title: `Pin ${getItemDisplayName(item)} (${effectiveCost}g, need +${effectiveCost - ctx.gold}g)`,
+          detail: 'Pin it to keep this offer while you save.',
           metricBadge: `Save +${effectiveCost - ctx.gold}g`,
+          evidence: pinEvidence,
+          judgment: 'You chose this target, so keeping it is better than hoping it rolls again. Unpin it if saving would cost you a needed life.',
+          items: [item],
         });
       }
-    } else if (isNeededComp) {
-      if (canAfford) {
-        actions.push({
-          id: `buy-comp-${item.id}`,
-          priority: 84,
-          verdict: 'BUY_NOW',
-          title: `BUY Bait Component ${item.name} (${effectiveCost}g)`,
-          detail: `Holding 1 component multiplies its target upgrade's Valve shop roll weight by ${cfg.upgradeWeightMultiplier}x (or 9.25x for Antiques).`,
-          metricBadge: '12x Weight Trigger',
-        });
-      } else {
-        actions.push({
-          id: `pin-comp-${item.id}`,
-          priority: 72,
-          verdict: 'PIN',
-          title: `PIN Component ${item.name} (${effectiveCost}g)`,
-          detail: `Lock in your target build component for next round.`,
-          metricBadge: `Need +${effectiveCost - ctx.gold}g`,
-        });
-      }
+    } else if (neededFor.length > 0) {
+      const partEvidence: EvidenceLine[] = [
+        priceEvidence,
+        ...neededFor.map(
+          (t): EvidenceLine =>
+            t.hasOwnedComponent
+              ? {
+                  basis: 'input',
+                  text: `${getItemDisplayName(t.item)}: you own ${t.ownedComponentCount}/${t.totalComponents} parts and still need this one. You already hold a part, so this adds no further held-part weight.`,
+                }
+              : t.eligibleThisRound
+                ? {
+                    basis: 'estimate',
+                    text: `${getItemDisplayName(t.item)}: a held part multiplies its weight by ${Number(t.baitMultiplier.toFixed(2))}, moving the chance per shop from ${t.chanceNormalShopPct}% to ${t.chanceWithBaitPct}%.`,
+                  }
+                : {
+                    basis: 'config',
+                    text: `${getItemDisplayName(t.item)}: a held part multiplies its weight by ${Number(t.baitMultiplier.toFixed(2))}, but only from Round ${t.earliestRound}, when the price cap allows it.`,
+                  }
+        ),
+      ];
+      const targetNames = neededFor.map((t) => getItemDisplayName(t.item)).join(', ');
+      actions.push({
+        id: `${canAfford ? 'buy' : 'pin'}-comp-${item.id}`,
+        priority: canAfford ? 84 : 72,
+        verdict: canAfford ? 'BUY_NOW' : 'PIN',
+        title: `${canAfford ? 'Buy' : 'Pin'} component ${getItemDisplayName(item)} (${effectiveCost}g)`,
+        detail: `Direct part for ${targetNames}.`,
+        metricBadge: canAfford ? 'Target Part' : `Need +${effectiveCost - ctx.gold}g`,
+        evidence: partEvidence,
+        judgment: canAfford
+          ? 'A part you need gives stats now and moves the target closer. We do not compare it with every other use of the gold.'
+          : 'Pinning keeps a needed part available. Prefer a target item if you can pin only one.',
+        items: [item, ...neededFor.map((t) => t.item)],
+      });
     } else if (canAfford && item.isAntique && hero.antiquePool.includes(item.id)) {
       actions.push({
         id: `trap-${item.id}`,
         priority: 62,
         verdict: 'DANGER_TRAP',
-        title: `Skip-Trap Notice: ${item.name} (${effectiveCost}g)`,
-        detail: `You can afford this Antique. Skipping it drops its future roll weight to ${cfg.skippedAffordableWeightMultiplier}x (95% lower). That is GOOD if you do not want it (clears your pool!), BAD if you want it later.`,
-        metricBadge: '0.05x Weight If Skipped',
+        title: `Decide now: ${getItemDisplayName(item)} (${effectiveCost}g)`,
+        detail: 'Leave it if you do not want it. Pin or buy it if you may want it later.',
+        metricBadge: `${cfg.skippedAffordableWeightMultiplier}x If Skipped`,
+        evidence: [
+          priceEvidence,
+          {
+            basis: 'config',
+            text: `Skipping an affordable item multiplies its later weight by ${cfg.skippedAffordableWeightMultiplier}.`,
+          },
+        ],
+        judgment: 'It is not one of your targets, so skipping is fine. A lower weight also leaves slightly more room for your targets.',
+        items: [item],
       });
     }
   }
 
   if (input.scrollWorthBuying) {
+    const late = ctx.round >= 10;
     actions.push({
       id: 'scroll-warn',
-      priority: ctx.round >= 10 ? 70 : 40,
-      verdict: ctx.round >= 10 ? 'BUY_NOW' : 'SKIP',
-      title: ctx.round >= 10 ? 'Buy Core Augment Scroll (Act 3 Power Spike)' : 'Hold off on standalone Augment Scrolls',
-      detail: `Standalone Enchantment Scrolls carry Valve's ${cfg.enchantmentScrollPriceMultiplier}x price multiplier. Only buy early if it is a build-defining Rare/Legendary augment; otherwise buy items that already come socketed.`,
-      metricBadge: `${cfg.enchantmentScrollPriceMultiplier}x Price Markup`,
+      priority: late ? 70 : 40,
+      verdict: late ? 'BUY_NOW' : 'SKIP',
+      title: late ? 'Buy the Augment Scroll if you can afford it' : 'Hold off on standalone Augment Scrolls',
+      detail: late
+        ? 'You marked this scroll as good. Check its price, because it is not entered here.'
+        : 'Buy it early only if your build depends on that augment.',
+      metricBadge: `${cfg.enchantmentScrollPriceMultiplier}x Price`,
+      evidence: [
+        { basis: 'input', text: `You marked the scroll as good in Round ${ctx.round}. Its price is not entered.` },
+        { basis: 'config', text: `Standalone scrolls have a ${cfg.enchantmentScrollPriceMultiplier}x price multiplier.` },
+      ],
+      judgment: 'We use Round 10 as the point where most core items are done and a costly augment is easier to justify. That cutoff is ours.',
+      items: [],
     });
   }
 
-  const hasReadyBaitedTarget = targetOdds.some(
-    (t) => t.verdict === 'ROLL_READY' && t.isAffordable && t.hasOwnedComponent
+  const huntable = targetOdds.filter((t) => ['BUY_BAIT', 'ROLL_READY', 'WAIT_RECIPE'].includes(t.verdict));
+  const goldAfterReroll = ctx.gold - nextRerollCost;
+  const readyTarget = targetOdds.find(
+    (t) => t.verdict === 'ROLL_READY' && t.hasOwnedComponent && t.item.cost <= goldAfterReroll
   );
   const allTargetsLocked = targetOdds.length > 0 && targetOdds.every((t) => t.verdict === 'WAIT_ROUND');
-  const rerollGoldBuffer = ctx.gold - nextRerollCost;
+  const rerollEvidence: EvidenceLine[] = [
+    {
+      basis: 'calculated',
+      text: `Reroll ${ctx.rerollsUsedThisRound + 1}: ${roundConfig.rerollBaseCost} + ${ctx.rerollsUsedThisRound} x ${cfg.rerollEscalatingCost} + ${ctx.rerollsUsedThisRound}² x ${cfg.rerollQuadraticCost} = ${nextRerollCost}g. ${goldAfterReroll >= 0 ? `Leaves ${goldAfterReroll.toLocaleString()}g.` : `You are ${shortBy(nextRerollCost)}.`}`,
+    },
+  ];
+  const rerollOdds = (targets: TargetItemOdds[]): EvidenceLine[] =>
+    targets
+      .filter((t) => t.verdict === 'ROLL_READY' || t.verdict === 'BUY_BAIT')
+      .map((t) => ({
+        basis: 'estimate',
+        text: `${getItemDisplayName(t.item)}: ${t.chanceOnRerollWithBaitPct}% on this reroll${t.totalComponents > 0 ? (t.hasOwnedComponent ? ' with the part you hold' : ' if you already hold the suggested part') : ''}.`,
+      }));
 
-  if (allTargetsLocked) {
+  if (!roundConfig.hasShopkeeper) {
+    actions.push({
+      id: 'reroll-no-shop',
+      priority: 78,
+      verdict: 'HOLD_GOLD',
+      title: `No regular shop listed for Round ${ctx.round}`,
+      detail: ctx.round === 14 ? 'This is the last round. Use your existing items.' : 'Keep your gold for the next shop unless one is open in your game.',
+      metricBadge: 'No Shopkeeper',
+      evidence: [{ basis: 'config', text: `The Valve round data lists no shopkeeper for Round ${ctx.round}.` }],
+      judgment: 'We trust the round data here. If you can see a shop, trust the game.',
+      items: [],
+    });
+  } else if (allTargetsLocked) {
     const earliest = Math.min(...targetOdds.map((t) => t.earliestRound));
     actions.push({
       id: 'reroll-locked',
       priority: 78,
       verdict: 'HOLD_GOLD',
-      title: `DO NOT REROLL — Target items locked until Round ${earliest}`,
-      detail: `Round ${ctx.round} shop cap is ${roundConfig.shopMaxItemCost.toLocaleString()}g. Rerolling now cannot produce your target items and burns ${nextRerollCost}g.`,
+      title: `Do not reroll. Targets are locked until Round ${earliest}`,
+      detail: 'A reroll now cannot offer any of your finished target items.',
       metricBadge: `Cap ${roundConfig.shopMaxItemCost.toLocaleString()}g`,
+      evidence: [
+        {
+          basis: 'config',
+          text: `Round ${ctx.round} cap ${roundConfig.shopMaxItemCost.toLocaleString()}g. Target prices: ${targetOdds.map((t) => `${getItemDisplayName(t.item)} ${t.item.cost.toLocaleString()}g`).join(', ')}.`,
+        },
+        ...rerollEvidence,
+      ],
+      judgment: 'We value the saved gold above a chance at untracked items.',
+      items: targetOdds.map((t) => t.item),
     });
-  } else if (ctx.round >= 11 && ctx.gold >= nextRerollCost + 1000) {
+  } else if (ctx.round >= 11 && ctx.gold >= nextRerollCost + 1000 && huntable.length > 0) {
     actions.push({
       id: 'reroll-late',
       priority: 76,
       verdict: 'REROLL',
-      title: `Good window to REROLL (${nextRerollCost}g)`,
-      detail: `Act 3 shops have the full ${roundConfig.shopMaxItemCost.toLocaleString()}g cap and peak Legendary affix odds (${affixOdds.legendaryPct}%). Unaffordable items also jump from ${cfg.notAffordableWeightMultiplier}x to ${cfg.notAffordableRerollWeightMultiplier}x on rerolls so you can spot & pin endgame items.`,
+      title: `Consider a reroll (${nextRerollCost}g)`,
+      detail: 'Buy or pin anything you want first, then reroll for your targets.',
       metricBadge: `Next Roll ${nextRerollCost}g`,
+      evidence: [
+        ...rerollEvidence,
+        {
+          basis: 'config',
+          text: `Unaffordable items use ${cfg.notAffordableRerollWeightMultiplier}x on a reroll, against ${cfg.notAffordableWeightMultiplier}x in a new shop.`,
+        },
+        ...rerollOdds(huntable),
+      ],
+      judgment: 'Few shops remain from Round 11, so spare gold loses value. The 1,000g reserve is our cutoff. We have not calculated the expected value.',
+      items: huntable.map((t) => t.item),
     });
-  } else if (hasReadyBaitedTarget && rerollGoldBuffer >= 1200 && ctx.rerollsUsedThisRound === 0 && ctx.round >= 6) {
+  } else if (readyTarget && goldAfterReroll >= 1200 && ctx.rerollsUsedThisRound === 0 && ctx.round >= 6) {
     actions.push({
       id: 'reroll-single',
       priority: 68,
       verdict: 'REROLL',
-      title: `1 tactical reroll is EV+ (${nextRerollCost}g)`,
-      detail: `You have component bait active, enough gold left (${rerollGoldBuffer.toLocaleString()}g) to buy if it hits, and this is your first roll before quadratic escalation (+${cfg.rerollEscalatingCost}g / +${cfg.rerollQuadraticCost}n²).`,
+      title: `Consider one reroll (${nextRerollCost}g)`,
+      detail: `You hold a part for ${getItemDisplayName(readyTarget.item)} and could still buy it after paying. Stop after one.`,
       metricBadge: `Cost ${nextRerollCost}g`,
+      evidence: [...rerollEvidence, ...rerollOdds([readyTarget])],
+      judgment: 'The first reroll is the cheapest this round. Round 6 and the 1,200g reserve are our cutoffs. We have not calculated the expected value.',
+      items: [readyTarget.item],
     });
   } else {
     actions.push({
       id: 'hold-reroll',
       priority: 64,
       verdict: 'HOLD_GOLD',
-      title: `Save Rerolls (${nextRerollCost}g) for Act 2–3 Power Spikes`,
-      detail: `Round ${ctx.round} max item cost is ${roundConfig.shopMaxItemCost.toLocaleString()}g (Legendary affix chance ${affixOdds.legendaryPct}%). Rerolling scales quadratically (+${cfg.rerollEscalatingCost}n + ${cfg.rerollQuadraticCost}n²). Wait until you have component bait + gold to buy.`,
-      metricBadge: `Roll ${nextRerollCost}g · Cap ${roundConfig.shopMaxItemCost}g`,
+      title: `Save the reroll (${nextRerollCost}g)`,
+      detail:
+        huntable.length === 0
+          ? 'You have no target that a shop roll can help with now.'
+          : 'Reroll when you hold a part and can still afford the target after paying.',
+      metricBadge: `Roll ${nextRerollCost}g · Cap ${roundConfig.shopMaxItemCost.toLocaleString()}g`,
+      evidence: [goldInput, ...rerollEvidence, ...rerollOdds(huntable)],
+      judgment: 'Each extra reroll in a round costs more, so we wait for a better chance. This is a spending rule, not a calculated optimum.',
+      items: huntable.map((t) => t.item),
     });
   }
 
   for (const t of targetOdds) {
-    if (t.verdict === 'CRAFT_NOW') {
+    if (t.verdict === 'CRAFT_NOW' && t.closestRecipe) {
       actions.push({
         id: `craft-${t.item.id}`,
         priority: 98,
         verdict: 'CRAFT',
-        title: `CRAFT ${t.item.name} from Inventory`,
+        title: `Craft ${getItemDisplayName(t.item)} from inventory`,
         detail: t.advice,
-        metricBadge: '0g Craft Ready',
+        metricBadge: 'All Parts Owned',
+        evidence: [
+          { basis: 'input', text: `Marked as owned: ${t.closestRecipe.components.map((c) => getItemDisplayName(c)).join(' + ')}.` },
+          { basis: 'config', text: `${getItemDisplayName(t.item)} is not flagged ExcludeInCraftables.` },
+        ],
+        judgment: 'You chose this target and have its parts, so finishing it comes before new purchases. Keep the parts if you need one for another target.',
+        items: [t.item],
       });
     }
   }

@@ -1,15 +1,13 @@
-import { useMemo } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
-  CheckCircle2,
   Coins,
   Dices,
   Flame,
   HelpCircle,
   Pin,
-  Plus,
   RotateCcw,
   ShoppingBag,
   Sparkles,
@@ -17,7 +15,16 @@ import {
 } from 'lucide-react';
 import type { HeroEntry, MidwayDataset, RunContext, ShopItemEntry } from '../types/midway';
 import type { ShopSessionState } from '../App';
-import { evaluateShopSituation, type ShopActionVerdict } from '../engine/shopAdvisor';
+import { getItemDisplayName, itemMatchesSearch } from '../engine/itemRecipes';
+import {
+  evaluateShopSituation,
+  getBaitMultiplier,
+  getRecipeComponentIds,
+  type EvidenceBasis,
+  type EvidenceLine,
+  type ShopActionVerdict,
+} from '../engine/shopAdvisor';
+import { ItemRecipeTree, ItemSummary } from './ItemRecipeTree';
 import { NumericInput } from './NumericInput';
 
 interface Props {
@@ -41,11 +48,93 @@ const VERDICT_STYLE: Record<ShopActionVerdict, { bg: string; label: string }> = 
   BUY_NOW: { bg: 'border-[#2dd4bf]/45 bg-[#2dd4bf]/12 text-[#5eead4]', label: 'BUY NOW' },
   CRAFT: { bg: 'border-[#2dd4bf]/55 bg-[#2dd4bf]/18 text-[#99f6e4]', label: 'CRAFT NOW' },
   PIN: { bg: 'border-[#e2b154]/50 bg-[#e2b154]/14 text-[#f5ce7a]', label: 'PIN IT' },
-  DANGER_TRAP: { bg: 'border-[#f43f5e]/55 bg-[#f43f5e]/15 text-[#fda4af]', label: 'SKIP TRAP' },
+  DANGER_TRAP: { bg: 'border-[#f43f5e]/55 bg-[#f43f5e]/15 text-[#fda4af]', label: 'DECIDE NOW' },
   REROLL: { bg: 'border-[#f59e0b]/45 bg-[#f59e0b]/12 text-[#fcd34d]', label: 'REROLL' },
   HOLD_GOLD: { bg: 'border-white/15 bg-white/5 text-[#d6cde0]', label: 'HOLD GOLD' },
   SKIP: { bg: 'border-white/15 bg-white/[0.04] text-[#b3a8bf]', label: 'SKIP' },
 };
+
+const BASIS_STYLE: Record<EvidenceBasis, { label: string; color: string }> = {
+  config: { label: 'Valve data', color: 'text-[#e2b154]' },
+  input: { label: 'Your input', color: 'text-[#d6cde0]' },
+  calculated: { label: 'Calculated', color: 'text-[#5eead4]' },
+  estimate: { label: 'Estimate', color: 'text-[#fcd34d]' },
+};
+
+function EvidenceList({ lines, judgment }: { lines: EvidenceLine[]; judgment?: string }) {
+  return (
+    <ul className="mt-2 space-y-1 border-t border-white/10 pt-2 text-[11px] leading-snug text-[#b3a8bf]">
+      {lines.map((line, idx) => (
+        <li key={idx} className="min-w-0 [overflow-wrap:anywhere]">
+          <strong className={BASIS_STYLE[line.basis].color}>{BASIS_STYLE[line.basis].label}:</strong> {line.text}
+        </li>
+      ))}
+      {judgment && (
+        <li className="min-w-0 [overflow-wrap:anywhere]">
+          <strong className="text-[#fda4af]">Judgment:</strong> {judgment}
+        </li>
+      )}
+    </ul>
+  );
+}
+
+const CHOICE_CLASS = 'min-h-[34px] min-w-0 rounded-lg border px-2.5 py-1.5 text-xs transition';
+
+function ShopItemPicker({ dataset, label, items, selected, onChoose, discount }: {
+  dataset: MidwayDataset;
+  label: string;
+  items: ShopItemEntry[];
+  selected: string[];
+  onChoose: (item: ShopItemEntry) => void;
+  discount?: number;
+}) {
+  const [query, setQuery] = useState('');
+  const menu = useRef<HTMLDetailsElement>(null);
+  const matches = items.filter((item) => !selected.includes(item.id) && itemMatchesSearch(dataset, item, query));
+  return (
+    <details ref={menu} className="w-full min-w-0 rounded-lg border border-white/15 bg-[#100c15] text-xs">
+      <summary className="cursor-pointer rounded-lg px-3 py-3 font-semibold text-[#e2b154] hover:bg-white/5">
+        {label} · {items.length} options
+      </summary>
+      <div className="space-y-2 px-2 pb-2">
+        <input
+          type="search"
+          aria-label={`Search ${label.toLowerCase()}`}
+          className="min-h-[38px] w-full rounded-lg border border-white/15 bg-[#191320] px-2.5 text-[#f3ece1]"
+          placeholder="Search by item or component"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+        <div className="max-h-[55vh] space-y-2 overflow-y-auto overscroll-contain">
+          {matches.length === 0 && <p className="p-2 text-[#b3a8bf]">No other items match.</p>}
+          {matches.map((it) => (
+            <button
+              key={it.id}
+              type="button"
+              aria-label={`${label} · ${getItemDisplayName(it)}`}
+              className={`${CHOICE_CLASS} block w-full border-white/10 bg-white/[0.03] text-left text-[#e6dff0] hover:border-[#e2b154]/50`}
+              onClick={() => {
+                onChoose(it);
+                setQuery('');
+                if (menu.current) {
+                  menu.current.open = false;
+                  menu.current.querySelector('summary')?.focus({ preventScroll: true });
+                }
+              }}
+            >
+              {discount !== undefined && (
+                <span className="mb-1 block font-semibold text-[#7cf3e2]">
+                  ${Math.round(it.cost * (1 - discount / 100)).toLocaleString()}g after ${discount}% off
+                </span>
+              )}
+              <ItemSummary dataset={dataset} item={it} />
+            </button>
+          ))}
+        </div>
+      </div>
+    </details>
+  );
+}
 
 export function ShopAdvisorView({
   dataset,
@@ -81,19 +170,28 @@ export function ShopAdvisorView({
     [activeHero.itemPool, itemById]
   );
 
-  const relevantComponents = useMemo(() => {
-    const compSet = new Set<string>();
+  const maxCopiesPerRecipe = useMemo(() => {
+    const copies = new Map<string, number>();
     for (const tId of trackedTargets) {
       const it = itemById.get(tId);
-      if (it) {
-        for (const c of it.components) compSet.add(c);
+      if (!it) continue;
+      for (const ids of getRecipeComponentIds(it)) {
+        for (const id of ids) {
+          copies.set(id, Math.max(copies.get(id) ?? 0, ids.filter((x) => x === id).length));
+        }
       }
     }
-    return [...compSet]
-      .map((id) => itemById.get(id))
-      .filter((i): i is ShopItemEntry => Boolean(i))
-      .sort((a, b) => a.cost - b.cost);
+    return copies;
   }, [trackedTargets, itemById]);
+
+  const relevantComponents = useMemo(
+    () =>
+      [...maxCopiesPerRecipe.keys()]
+        .map((id) => itemById.get(id))
+        .filter((i): i is ShopItemEntry => Boolean(i))
+        .sort((a, b) => a.cost - b.cost),
+    [maxCopiesPerRecipe, itemById]
+  );
 
   const { ownedComponents, offeredSlots, discountedId, ltoType, ltoItemId, ltoCost, scrollWorthBuying } = shopState;
 
@@ -101,7 +199,7 @@ export function ShopAdvisorView({
     () => [
       ...new Set([
         ...trackedTargets,
-        ...relevantComponents.slice(0, 6).map((c) => c.id),
+        ...relevantComponents.map((c) => c.id),
         ...offeredSlots.filter((id) => itemById.has(id)),
       ]),
     ],
@@ -121,8 +219,8 @@ export function ShopAdvisorView({
   }, [heroAntiques, heroCoreItems, relevantComponents]);
 
   const effectiveOfferedSlots = useMemo(
-    () => offeredSlots.filter((id) => visibleOfferedIds.includes(id)),
-    [offeredSlots, visibleOfferedIds]
+    () => offeredSlots.filter((id) => visibleOfferedIds.includes(id)).slice(0, dataset.shopConfig.maxRegularItems),
+    [offeredSlots, visibleOfferedIds, dataset.shopConfig.maxRegularItems]
   );
 
   const effectiveDiscountedId = useMemo(
@@ -145,13 +243,17 @@ export function ShopAdvisorView({
     [dataset, ctx, trackedTargets, ownedComponents, effectiveOfferedSlots, effectiveDiscountedId, ltoType, ltoItemId, ltoCost, scrollWorthBuying]
   );
 
-  const toggleOwned = (id: string) =>
-    onUpdateShopState((prev) => ({
-      ...prev,
-      ownedComponents: prev.ownedComponents.includes(id)
-        ? prev.ownedComponents.filter((x) => x !== id)
-        : [...prev.ownedComponents, id],
-    }));
+  const addOwnedCopyOrClear = (id: string) =>
+    onUpdateShopState((prev) => {
+      const count = prev.ownedComponents.filter((x) => x === id).length;
+      return {
+        ...prev,
+        ownedComponents:
+          count >= (maxCopiesPerRecipe.get(id) ?? 1)
+            ? prev.ownedComponents.filter((x) => x !== id)
+            : [...prev.ownedComponents, id],
+      };
+    });
 
   const toggleOffered = (id: string) => {
     onUpdateShopState((prev) => {
@@ -159,7 +261,7 @@ export function ShopAdvisorView({
       if (pruned.includes(id)) {
         return { ...prev, offeredSlots: pruned.filter((x) => x !== id) };
       }
-      if (pruned.length >= 4) return { ...prev, offeredSlots: pruned };
+      if (pruned.length >= cfg.maxRegularItems) return { ...prev, offeredSlots: pruned };
       return { ...prev, offeredSlots: [...pruned, id] };
     });
   };
@@ -170,7 +272,12 @@ export function ShopAdvisorView({
   );
 
   const cfg = dataset.shopConfig;
-  const offeredFull = effectiveOfferedSlots.length >= 4;
+  const ltoPrice = (cost: number) => Math.round(cost * (1 - cfg.limitedTimeDiscountPct / 100));
+  const antiqueBait = Number((1 + (cfg.upgradeWeightMultiplier - 1) * cfg.antiqueUpgradeEffectiveness).toFixed(2));
+  const skipCutPct = Number(((1 - cfg.skippedAffordableWeightMultiplier) * 100).toFixed(1));
+  const ltoItem = ltoType === 'item' ? itemById.get(ltoItemId) : undefined;
+  const discountedItem = effectiveDiscountedId ? itemById.get(effectiveDiscountedId) : undefined;
+  const offeredFull = effectiveOfferedSlots.length >= cfg.maxRegularItems;
   const hasShopInputEdits =
     ownedComponents.length > 0 ||
     effectiveOfferedSlots.length > 0 ||
@@ -201,7 +308,7 @@ export function ShopAdvisorView({
           </h2>
           <p className="mt-1 max-w-2xl text-sm text-[#b3a8bf]">
             Want the simple round-by-round plan? Use <strong>Play Guide</strong>. Use this calculator when you want to
-            plug in exact shop slots to check bait odds, pins, and rerolls (Round {ctx.round} cap{' '}
+            enter your shop slots and check estimated odds, pins, and rerolls (Round {ctx.round} cap{' '}
             {report.roundConfig.shopMaxItemCost.toLocaleString()}g).
           </p>
         </div>
@@ -256,69 +363,34 @@ export function ShopAdvisorView({
               </div>
             </div>
             <p className="mt-1 text-xs text-[#b3a8bf]">
-              Bait only <strong>one</strong> target at a time for maximum 12x / 9.25x weight concentration.
+              Holding a direct part multiplies a target&apos;s shop weight by {cfg.upgradeWeightMultiplier}x, or{' '}
+              {antiqueBait}x for antiques (Valve config). We suggest building toward <strong>one</strong> target at a
+              time, because raising several weights at once splits the chance.
             </p>
 
-            <div className="mt-3">
-              <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#e2b154]">
-                Eligible Antiques ({heroAntiques.length})
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {heroAntiques.map((it) => {
-                  const active = trackedTargets.includes(it.id);
-                  return (
-                    <button
-                      key={it.id}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => onToggleTarget(it.id)}
-                      className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs transition ${
-                        active
-                          ? 'border-[#e2b154] bg-[#e2b154]/20 text-[#fff6e5]'
-                          : 'border-white/10 bg-white/[0.03] text-[#d6cde0] hover:border-[#e2b154]/40'
-                      }`}
-                    >
-                      {it.imgUrl ? (
-                        <img src={it.imgUrl} alt="" className="h-4 w-6 rounded-sm object-cover" />
-                      ) : active ? (
-                        <CheckCircle2 className="h-3.5 w-3.5 text-[#e2b154]" />
-                      ) : (
-                        <Plus className="h-3.5 w-3.5 opacity-70" />
-                      )}
-                      <span>{it.name}</span>
-                      <span className="font-mono-num text-[11px] text-[#b3a8bf]">{it.cost}g</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="mt-4">
-              <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#2dd4bf]">
-                Standard Hero Shop Pool ({heroCoreItems.length})
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {heroCoreItems.map((it) => {
-                  const active = trackedTargets.includes(it.id);
-                  return (
-                    <button
-                      key={it.id}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => onToggleTarget(it.id)}
-                      className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs transition ${
-                        active
-                          ? 'border-[#2dd4bf] bg-[#2dd4bf]/15 text-[#e6fffb]'
-                          : 'border-white/10 bg-white/[0.03] text-[#d6cde0] hover:border-[#2dd4bf]/40'
-                      }`}
-                    >
-                      {it.imgUrl && <img src={it.imgUrl} alt="" className="h-3.5 w-5 rounded-sm object-cover" />}
-                      <span>{it.name}</span>
-                      <span className="font-mono-num text-[11px] text-[#b3a8bf]">{it.cost}g</span>
-                    </button>
-                  );
-                })}
-              </div>
+            <div className="mt-3 space-y-2">
+              <ShopItemPicker
+                dataset={dataset}
+                label="Add a target"
+                items={[...heroAntiques, ...heroCoreItems]}
+                selected={trackedTargets}
+                onChoose={(it) => onToggleTarget(it.id)}
+              />
+              {trackedTargets.map((id) => {
+                const item = itemById.get(id);
+                if (!item) return null;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-label={`Stop tracking ${getItemDisplayName(item)}`}
+                    className={`${CHOICE_CLASS} w-full border-[#e2b154]/40 bg-[#e2b154]/10 text-[#fff6e5] hover:border-[#fda4af]`}
+                    onClick={() => onToggleTarget(id)}
+                  >
+                    <ItemSummary dataset={dataset} item={item}><X className="h-4 w-4" /></ItemSummary>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -328,29 +400,36 @@ export function ShopAdvisorView({
               2. Components You Already Own
             </h3>
             <p className="mt-1 text-xs text-[#b3a8bf]">
-              Click any component already in your inventory to activate live 12x / 9.25x weight simulation.
+              Select each direct part in your inventory. If a recipe needs two copies, select it twice. The next click
+              clears it. Game sync counts occupied inventory slots.
             </p>
-            <div className="mt-3 flex flex-wrap gap-1.5">
+            <div className="mt-3 grid items-start gap-1.5">
               {relevantComponents.length === 0 ? (
                 <span className="text-xs text-[#9f93ab]">Select a craftable target item above to see its components.</span>
               ) : (
                 relevantComponents.map((comp) => {
-                  const owned = ownedComponents.includes(comp.id);
+                  const needed = maxCopiesPerRecipe.get(comp.id) ?? 1;
+                  const ownedCount = Math.min(needed, ownedComponents.filter((id) => id === comp.id).length);
+                  const owned = ownedCount > 0;
                   return (
                     <button
                       key={comp.id}
                       type="button"
                       aria-pressed={owned}
-                      onClick={() => toggleOwned(comp.id)}
-                      className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs transition ${
+                      onClick={() => addOwnedCopyOrClear(comp.id)}
+                      className={`${CHOICE_CLASS} ${
                         owned
                           ? 'border-[#2dd4bf] bg-[#2dd4bf]/20 text-[#99f6e4]'
                           : 'border-white/10 bg-white/[0.03] text-[#d6cde0] hover:border-white/25'
                       }`}
                     >
-                      {comp.imgUrl && <img src={comp.imgUrl} alt="" className="h-3.5 w-5 rounded-sm object-cover" />}
-                      <span>{comp.name}</span>
-                      <span className="font-mono-num text-[11px] opacity-85">{comp.cost}g</span>
+                      <ItemSummary dataset={dataset} item={comp}>
+                        {needed > 1 && (
+                          <span className="text-[#2dd4bf]">
+                            · {ownedCount}/{needed} owned
+                          </span>
+                        )}
+                      </ItemSummary>
                     </button>
                   );
                 })
@@ -369,7 +448,7 @@ export function ShopAdvisorView({
                 <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1 text-xs text-[#b3a8bf]">
                   <span>Limited-Time Offer (-{cfg.limitedTimeDiscountPct}% off, unpinnable)</span>
                   <span className="font-mono-num text-[11px] text-[#e2b154]">
-                    Odds: Item {report.ltoSlotProbabilities.itemPct}% · Shard {report.ltoSlotProbabilities.shardPct}% · Souv {report.ltoSlotProbabilities.souvenirPct}%
+                    Config weight share: Item {report.ltoSlotProbabilities.itemPct}% · Shard {report.ltoSlotProbabilities.shardPct}% · Souv {report.ltoSlotProbabilities.souvenirPct}%
                   </span>
                 </div>
                 <div className="grid grid-cols-3 gap-1.5">
@@ -379,7 +458,7 @@ export function ShopAdvisorView({
                       ['shard', 'Aghs Shard'],
                       ['upgrader', 'Upgrader'],
                       ['cleanser', 'Cleanser'],
-                      ['item', 'Item (-20%)'],
+                      ['item', `Item (-${cfg.limitedTimeDiscountPct}%)`],
                       ['none', 'Bought / None'],
                     ] as const
                   ).map(([val, lbl]) => (
@@ -389,7 +468,14 @@ export function ShopAdvisorView({
                       aria-pressed={ltoType === val}
                       onClick={() => {
                         const patch: Partial<ShopSessionState> = { ltoType: val };
-                        if (val === 'shard') patch.ltoCost = 1120;
+                        if (val === 'shard') patch.ltoCost = ltoPrice(itemById.get('item_aghanims_shard')?.cost ?? 1400);
+                        if (val === 'item') {
+                          const selected = ltoPoolItems.find((it) => it.id === ltoItemId) ?? ltoPoolItems[0];
+                          if (selected) {
+                            patch.ltoItemId = selected.id;
+                            patch.ltoCost = ltoPrice(selected.cost);
+                          }
+                        }
                         if (val === 'souvenir') patch.ltoCost = 1600;
                         if (val === 'upgrader' || val === 'cleanser') patch.ltoCost = 900;
                         onUpdateShopState(patch);
@@ -408,25 +494,14 @@ export function ShopAdvisorView({
                 {ltoType !== 'none' && (
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     {ltoType === 'item' && (
-                      <select
-                        aria-label="Limited-time offer item"
-                        value={ltoItemId}
-                        onChange={(e) => {
-                          const nextId = e.target.value;
-                          const found = itemById.get(nextId);
-                          onUpdateShopState({
-                            ltoItemId: nextId,
-                            ...(found ? { ltoCost: Math.round(found.cost * 0.8) } : {}),
-                          });
-                        }}
-                        className="min-h-[38px] min-w-0 flex-1 rounded-lg border border-white/15 bg-[#0e0b13] px-2.5 py-1.5 text-xs text-[#f3ece1]"
-                      >
-                        {ltoPoolItems.map((it) => (
-                          <option key={it.id} value={it.id}>
-                            {it.name} ({Math.round(it.cost * 0.8)}g)
-                          </option>
-                        ))}
-                      </select>
+                      <ShopItemPicker
+                        dataset={dataset}
+                        label="Limited-time offer item"
+                        items={ltoPoolItems}
+                        selected={[ltoItemId]}
+                        discount={cfg.limitedTimeDiscountPct}
+                        onChoose={(item) => onUpdateShopState({ ltoItemId: item.id, ltoCost: ltoPrice(item.cost) })}
+                      />
                     )}
                     <label className="flex min-h-[38px] items-center gap-1.5 rounded-lg border border-white/15 bg-[#0e0b13] px-2.5 py-1 text-xs">
                       <span className="text-[#b3a8bf]">LTO Cost</span>
@@ -441,6 +516,12 @@ export function ShopAdvisorView({
                       />
                       <span className="text-[#b3a8bf]">g</span>
                     </label>
+                    <span className="text-[11px] text-[#b3a8bf]">Starts at a preset. Enter the price you see.</span>
+                    {ltoItem && (
+                      <div className="w-full min-w-0 rounded-lg border border-[#e2b154]/30 bg-[#120e18] px-2.5 py-1.5">
+                        <ItemSummary dataset={dataset} item={ltoItem} />
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -449,12 +530,12 @@ export function ShopAdvisorView({
 
               <div>
                 <div className="mb-1.5 flex items-center justify-between gap-2 text-xs text-[#b3a8bf]">
-                  <span>Flag items visible in regular shop slots ({effectiveOfferedSlots.length}/4):</span>
+                  <span>Flag items visible in regular shop slots ({effectiveOfferedSlots.length}/{cfg.maxRegularItems}):</span>
                   {offeredFull && (
-                    <span className="font-mono-num text-[11px] text-[#f59e0b]">4/4 max</span>
+                    <span className="font-mono-num text-[11px] text-[#f59e0b]">All slots marked</span>
                   )}
                 </div>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="grid items-start gap-1.5">
                   {visibleOfferedIds.map((id) => {
                     const it = itemById.get(id);
                     if (!it) return null;
@@ -467,7 +548,7 @@ export function ShopAdvisorView({
                         aria-pressed={active}
                         disabled={disabled}
                         onClick={() => toggleOffered(id)}
-                        className={`inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs transition ${
+                        className={`${CHOICE_CLASS} ${
                           active
                             ? 'border-[#f59e0b] bg-[#f59e0b]/20 text-[#fef3c7]'
                             : disabled
@@ -475,9 +556,9 @@ export function ShopAdvisorView({
                               : 'border-white/10 bg-white/[0.03] text-[#b3a8bf] hover:text-[#f3ece1]'
                         }`}
                       >
-                        {it.imgUrl && <img src={it.imgUrl} alt="" className="h-4 w-6 rounded-sm object-cover" />}
-                        <span>{it.name}</span>
-                        {active && <X className="h-3 w-3" />}
+                        <ItemSummary dataset={dataset} item={it}>
+                          {active && <X className="h-3 w-3" />}
+                        </ItemSummary>
                       </button>
                     );
                   })}
@@ -530,22 +611,14 @@ export function ShopAdvisorView({
               </div>
 
               <div className="flex flex-col gap-2 pt-1 text-xs sm:flex-row sm:items-center">
-                <label className="flex min-w-0 flex-1 flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-2">
-                  <span className="shrink-0 text-[#b3a8bf]">-{cfg.priceDiscountPct}% Discounted Slot:</span>
-                  <select
-                    aria-label="Discounted shop item"
-                    value={effectiveDiscountedId ?? ''}
-                    onChange={(e) => onUpdateShopState({ discountedId: e.target.value || null })}
-                    className="min-h-[38px] w-full min-w-0 flex-1 rounded-lg border border-white/15 bg-[#0e0b13] px-2.5 py-1.5 text-xs text-[#f3ece1]"
-                  >
-                    <option value="">None selected</option>
-                    {visibleDiscountPool.map((it) => (
-                      <option key={it.id} value={it.id}>
-                        {it.name} ({Math.round(it.cost * (1 - cfg.priceDiscountPct / 100))}g)
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <ShopItemPicker
+                  dataset={dataset}
+                  label={`Discounted shop item (${cfg.priceDiscountPct}% off)`}
+                  items={visibleDiscountPool}
+                  selected={effectiveDiscountedId ? [effectiveDiscountedId] : []}
+                  discount={cfg.priceDiscountPct}
+                  onChoose={(it) => onUpdateShopState({ discountedId: it.id })}
+                />
                 {effectiveDiscountedId && (
                   <button
                     type="button"
@@ -556,6 +629,14 @@ export function ShopAdvisorView({
                   </button>
                 )}
               </div>
+              {discountedItem && (
+                <div className="min-w-0 rounded-lg border border-white/15 bg-[#120e18] px-2.5 py-1.5">
+                  <p className="mb-1 text-xs font-semibold text-[#7cf3e2]">
+                    {Math.round(discountedItem.cost * (1 - cfg.priceDiscountPct / 100)).toLocaleString()}g after discount
+                  </p>
+                  <ItemSummary dataset={dataset} item={discountedItem} />
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -571,6 +652,13 @@ export function ShopAdvisorView({
                 Round {ctx.round} · {ctx.gold.toLocaleString()}g
               </span>
             </div>
+
+            <p className="mt-1 text-xs text-[#b3a8bf]">
+              Actions are ranked by our judgment. Each one is checked against your full gold, so you may not afford them
+              all. Valve game data ·{' '}
+              <a className="text-[#e2b154] underline" href={`https://github.com/SteamDatabase/GameTracking-Dota2/blob/${dataset.meta.valveCommitSha}/game/dota/pak01_dir/scripts/dark_carnival_game_mode.vdata`}
+                target="_blank" rel="noreferrer">{dataset.meta.patchLabel} · {dataset.meta.valveCommitSha.slice(0, 7)}</a>.
+            </p>
 
             <div className="mt-4 space-y-2.5">
               {report.actions.map((act) => {
@@ -592,6 +680,16 @@ export function ShopAdvisorView({
                       <span className="font-mono-num text-[11px] text-[#e2b154]">{act.metricBadge}</span>
                     </div>
                     <p className="mt-1.5 text-xs leading-relaxed text-[#cfc6da]">{act.detail}</p>
+                    {act.items.length > 0 && (
+                      <div className="mt-2 grid items-start gap-1.5">
+                        {act.items.map((it) => (
+                          <div key={it.id} className="min-w-0 rounded-lg bg-white/[0.03] px-2 py-1.5 text-[#d6cde0]">
+                            <ItemSummary dataset={dataset} item={it} />
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    <EvidenceList lines={act.evidence} judgment={act.judgment} />
                   </div>
                 );
               })}
@@ -601,17 +699,20 @@ export function ShopAdvisorView({
           <div className="carnival-panel rounded-2xl p-4 sm:p-5">
             <h3 className="flex items-center gap-2 text-base font-semibold text-[#f3ece1]">
               <Dices className="h-4 w-4 text-[#2dd4bf]" />
-              Exact Roll-Weight &amp; Component Bait Math
+              Estimated Shop Odds &amp; Held-Part Weight
             </h3>
             <p className="mt-1 text-xs text-[#b3a8bf]">
-              Relative weight across {activeHero.name}&apos;s finished item and antique pool for Round {ctx.round} (max{' '}
-              {report.roundConfig.shopMaxItemCost.toLocaleString()}g, {cfg.maxRegularItems} slots sampled without
-              replacement).
+              Weights use Valve&apos;s config and your inputs. The percentages are our estimate for{' '}
+              {cfg.maxRegularItems} regular slots in Round {ctx.round}, up to{' '}
+              {report.roundConfig.shopMaxItemCost.toLocaleString()}g. We assume each slot is drawn by weight
+              without repeats. We compare the same gold with and without direct parts, including the effect
+              on other items that share them. We leave out earlier skips, seen items, the low-cost
+              rule, recipe rolls, pins and extra slot perks, so the real chance can differ.
             </p>
 
             {report.targetOdds.length === 0 ? (
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#110d17] p-4 text-xs text-[#b3a8bf]">
-                <span>Select 1 target Antique or core item in Section 1 to simulate exact shop roll odds.</span>
+                <span>Select 1 target Antique or core item in Section 1 to estimate its shop odds.</span>
                 <button
                   type="button"
                   onClick={onRestoreDefaultTargets}
@@ -629,13 +730,13 @@ export function ShopAdvisorView({
                         {t.item.imgUrl && (
                           <img
                             src={t.item.imgUrl}
-                            alt={t.item.name}
+                            alt=""
                             className="h-9 w-12 shrink-0 rounded-md object-cover ring-1 ring-[#e2b154]/45"
                           />
                         )}
                         <div>
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-sm font-semibold text-[#f3ece1]">{t.item.name}</span>
+                            <span className="text-sm font-semibold text-[#f3ece1]">{getItemDisplayName(t.item)}</span>
                             {t.item.isAntique && (
                               <span className="rounded bg-[#e2b154]/20 px-1.5 py-0.5 font-mono-num text-[11px] text-[#e2b154]">
                                 ANTIQUE
@@ -650,41 +751,53 @@ export function ShopAdvisorView({
                           <div className="font-mono-num text-[11px] text-[#b3a8bf]">
                             Cost {t.item.cost.toLocaleString()}g · Unlocks Rd {t.earliestRound} · Components{' '}
                             {t.ownedComponentCount}/{t.totalComponents}
+                            {t.recipeOptions.length > 1 && ` (cheapest to finish of ${t.recipeOptions.length} recipes)`}
                           </div>
                         </div>
                       </div>
 
                       <div className="text-right font-mono-num">
-                        <div className="text-xs text-[#b3a8bf]">3-Slot Hit Chance</div>
+                        <div className="text-xs text-[#b3a8bf]">Estimated {cfg.maxRegularItems}-Slot Chance</div>
                         <div className="flex items-center justify-end gap-1.5 text-sm font-bold">
                           <span className="text-[#b3a8bf]">{t.chanceNormalShopPct}%</span>
-                          <ArrowRight className="h-3.5 w-3.5 text-[#e2b154]" />
-                          <span className="text-[#2dd4bf]">{t.chanceWithBaitPct}%</span>
-                          <span className="text-[11px] font-normal text-[#b3a8bf]">(bait)</span>
+                          {t.totalComponents > 0 && (
+                            <>
+                              <ArrowRight className="h-3.5 w-3.5 text-[#e2b154]" />
+                              <span className="text-[#2dd4bf]">{t.chanceWithBaitPct}%</span>
+                              <span className="text-[11px] font-normal text-[#b3a8bf]">
+                                {t.hasOwnedComponent ? '(with your part)' : '(if you hold a part)'}
+                              </span>
+                            </>
+                          )}
                         </div>
                       </div>
+                    </div>
+
+                    <div className="mt-2 min-w-0">
+                      <ItemRecipeTree dataset={dataset} item={t.item} compact />
                     </div>
 
                     <div className="mt-3 grid grid-cols-3 gap-2 font-mono-num text-[11px]">
                       <div className="rounded-lg bg-white/[0.03] p-2">
-                        <div className="text-[#b3a8bf]">No Bait Weight</div>
+                        <div className="text-[#b3a8bf]">Weight, No Part</div>
                         <div className="mt-0.5 font-semibold text-[#f3ece1]">{t.weightWithoutBait}</div>
                       </div>
                       <div className="rounded-lg bg-[#2dd4bf]/10 p-2">
                         <div className="text-[#5eead4]">
-                          {t.totalComponents > 0 ? '1-Comp Bait' : 'No Components'}
+                          {t.totalComponents > 0 ? `Holding a Part (${Number(getBaitMultiplier(t.item, cfg).toFixed(2))}x)` : 'No Components'}
                         </div>
                         <div className="mt-0.5 font-semibold text-[#99f6e4]">
-                          {t.totalComponents > 0 ? t.weightWithBait : `${t.weightWithoutBait} (no bait)`}
+                          {t.totalComponents > 0 ? t.weightWithBait : `${t.weightWithoutBait} (unchanged)`}
                         </div>
                       </div>
                       <div className="rounded-lg bg-[#f43f5e]/10 p-2">
-                        <div className="text-[#fda4af]">If Skipped Afford.</div>
-                        <div className="mt-0.5 font-semibold text-[#fda4af]">{t.weightIfSkippedAffordable} (-95%)</div>
+                        <div className="text-[#fda4af]">If Skipped While Affordable</div>
+                        <div className="mt-0.5 font-semibold text-[#fda4af]">{t.weightIfSkippedAffordable} (-{skipCutPct}% from current)</div>
                       </div>
                     </div>
 
                     <p className="mt-2.5 text-xs text-[#d6cde0]">{t.advice}</p>
+                    <EvidenceList lines={t.evidence} />
                   </div>
                 ))}
               </div>
@@ -695,7 +808,7 @@ export function ShopAdvisorView({
             <div className="carnival-panel rounded-2xl p-4">
               <h4 className="flex items-center gap-1.5 text-sm font-semibold text-[#e2b154]">
                 <Pin className="h-4 w-4" />
-                {activeHero.name} Hidden LTO Upgrades
+                {activeHero.name} LTO Upgrades (Valve config)
               </h4>
               {report.heroLtoUpgrades.length === 0 ? (
                 <p className="mt-2 text-xs text-[#b3a8bf]">
@@ -706,17 +819,15 @@ export function ShopAdvisorView({
                   {report.heroLtoUpgrades.map(({ baseItem, upgradedItem }) => (
                     <li
                       key={baseItem.id}
-                      className="flex items-center justify-between gap-2 rounded-lg border border-[#e2b154]/20 bg-[#120e18] px-2.5 py-2"
+                      className="min-w-0 space-y-1.5 rounded-lg border border-[#e2b154]/20 bg-[#120e18] px-2.5 py-2"
                     >
-                      <span className="flex min-w-0 items-center gap-1.5 text-[#b3a8bf]">
-                        {baseItem.imgUrl && <img src={baseItem.imgUrl} alt="" className="h-4 w-6 shrink-0 rounded-sm object-cover" />}
-                        <span className="truncate">{baseItem.name}</span>
-                      </span>
-                      <ArrowRight className="h-3.5 w-3.5 shrink-0 text-[#e2b154]" />
-                      <span className="flex min-w-0 items-center gap-1.5 font-semibold text-[#2dd4bf]">
-                        {upgradedItem.imgUrl && <img src={upgradedItem.imgUrl} alt="" className="h-4 w-6 shrink-0 rounded-sm object-cover" />}
-                        <span className="truncate">{upgradedItem.name}</span>
-                      </span>
+                      <div className="text-[#b3a8bf]">
+                        <ItemSummary dataset={dataset} item={baseItem} />
+                      </div>
+                      <div className="flex min-w-0 gap-1.5 border-t border-white/10 pt-1.5 text-[#2dd4bf]">
+                        <ArrowRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#e2b154]" />
+                        <ItemSummary dataset={dataset} item={upgradedItem} />
+                      </div>
                     </li>
                   ))}
                 </ul>
@@ -727,31 +838,34 @@ export function ShopAdvisorView({
                 className="mt-3 inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[11px] font-medium text-[#e2b154] hover:border-[#e2b154]/40"
               >
                 <HelpCircle className="h-3.5 w-3.5" />
-                <span>View exact shop formulas (?)</span>
+                <span>View shop formulas (?)</span>
               </button>
             </div>
 
             <div className="carnival-panel rounded-2xl p-4">
               <h4 className="flex items-center gap-1.5 text-sm font-semibold text-[#f43f5e]">
                 <AlertTriangle className="h-4 w-4" />
-                4 Core Shop Rules
+                4 Shop Weight Rules (Valve config)
               </h4>
               <ul className="mt-2 space-y-1.5 text-xs text-[#d6cde0]">
                 <li>
-                  • <strong className="text-[#f3ece1]">12x Component Bait:</strong> Own 1 component of ONE target item at
-                  a time ({Math.round(cfg.antiqueUpgradeEffectiveness * 100)}% strength on Antiques).
+                  • <strong className="text-[#f3ece1]">{cfg.upgradeWeightMultiplier}x held part:</strong> Holding a direct
+                  part raises its upgrade&apos;s weight. Antiques get {antiqueBait}x, because the bonus is{' '}
+                  {Math.round(cfg.antiqueUpgradeEffectiveness * 100)}% effective on them.
                 </li>
                 <li>
-                  • <strong className="text-[#fda4af]">0.05x Skip-Affordable Trap:</strong> Leaving an affordable item
-                  unbought slashes its future weight by 95%.
+                  • <strong className="text-[#fda4af]">{cfg.skippedAffordableWeightMultiplier}x skipped:</strong> Leaving
+                  an affordable item unbought cuts its later weight by {skipCutPct}%.
                 </li>
                 <li>
-                  • <strong className="text-[#e2b154]">0.04x vs 0.20x Unaffordable:</strong> Rerolls show 5x more
-                  unaffordable items so you can spot &amp; pin big upgrades.
+                  • <strong className="text-[#e2b154]">
+                    {cfg.notAffordableWeightMultiplier}x or {cfg.notAffordableRerollWeightMultiplier}x unaffordable:
+                  </strong>{' '}
+                  The first applies in a new shop, the second on a reroll.
                 </li>
                 <li>
-                  • <strong className="text-[#2dd4bf]">8x Shop Recipe Boost:</strong> Antiques marked Shop Recipe
-                  Required gain 8x recipe weight once you hold all parts.
+                  • <strong className="text-[#2dd4bf]">{cfg.excludedCraftableRecipeWeightMultiplier}x shop recipe:</strong>{' '}
+                  Applies to the recipe of an item marked Shop Recipe Req once you hold all its parts.
                 </li>
               </ul>
             </div>

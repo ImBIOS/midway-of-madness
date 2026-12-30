@@ -362,10 +362,11 @@ export function SouvenirsAugmentsView({ dataset, activeHero, subtab: controlledS
               <div>
                 <h3 className="flex items-center gap-2 text-lg font-bold text-[#f3ece1]">
                   <Coins className="h-5 w-5 text-[#e2b154]" />
-                  Strange Exchange Cogs ROI Calculator
+                  Strange Exchange perk budget
                 </h3>
                 <p className="mt-1 text-xs text-[#b3a8bf]">
-                  First point costs 20 Cogs; every next point costs +2 Cogs (cap 80 points). Perks reset for free anytime.
+                  The first point costs 20 Cogs. Each next point costs 2 more, up to 80 points.
+                  The spending order below is our strategy for managing risk and saving gold for upgrades.
                 </p>
               </div>
               <div className="flex items-center gap-3">
@@ -418,7 +419,7 @@ export function SouvenirsAugmentsView({ dataset, activeHero, subtab: controlledS
                       <li key={p}>• {p}</li>
                     ))}
                   </ul>
-                  <p className="mt-2 text-xs leading-relaxed text-[#b3a8bf]">{step.why}</p>
+                  <p className="mt-2 text-xs leading-relaxed text-[#b3a8bf]"><strong>Our reasoning</strong> · {step.why}</p>
                 </div>
               );
             })}
