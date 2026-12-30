@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
-import { CheckCircle2, Coins, Search, ShieldAlert, Sparkles, XCircle } from 'lucide-react';
-import type { HeroEntry, MidwayDataset, RunContext } from '../types/midway';
+import { Search, ShieldAlert, Sparkles } from 'lucide-react';
+import type { EventNpcEntry, HeroEntry, MidwayDataset, RunContext } from '../types/midway';
 import {
   evaluateAllNpcs,
   type NpcOverallVerdict,
   type OfferRating,
 } from '../engine/npcAdvisor';
+import { ItemSummary } from './ItemRecipeTree';
 
 interface Props {
   dataset: MidwayDataset;
@@ -27,8 +28,22 @@ const OFFER_BADGE: Record<OfferRating, string> = {
   AVOID: 'border-[#f43f5e]/35 bg-[#f43f5e]/10 text-[#fda4af]',
 };
 
+function spawnLabel(npc: EventNpcEntry): string {
+  switch (npc.spawnType) {
+    case 'vip_objective':
+    case 'scheduled_group':
+      return `Model estimate: ~${Math.round(npc.spawnChancePct)}% per run`;
+    case 'boss_reward':
+      return 'Fixed reward visit';
+    case 'secret':
+      return 'Secret encounter';
+    case 'scheduled_guaranteed':
+      return `Listed chance: ${npc.spawnChancePct}%`;
+  }
+}
+
 export function NpcAdvisorView({ dataset, ctx, activeHero }: Props) {
-  const [filter, setFilter] = useState<'all' | 'active' | 'TAKE' | 'TAKE_GOLD' | 'SKIP'>('all');
+  const [filter, setFilter] = useState<'all' | 'active' | NpcOverallVerdict>('all');
   const [search, setSearch] = useState('');
 
   const evaluated = useMemo(() => evaluateAllNpcs(dataset, ctx), [dataset, ctx]);
@@ -37,7 +52,7 @@ export function NpcAdvisorView({ dataset, ctx, activeHero }: Props) {
     const q = search.trim().toLowerCase();
     return evaluated.filter((item) => {
       if (filter === 'active' && !item.canSpawnThisRound) return false;
-      if ((filter === 'TAKE' || filter === 'TAKE_GOLD' || filter === 'SKIP') && item.verdict !== filter) return false;
+      if (filter !== 'all' && filter !== 'active' && item.verdict !== filter) return false;
       if (q) {
         const hay = `${item.npc.name} ${item.npc.subtitle} ${item.headline} ${item.offers.map((o) => o.label).join(' ')}`.toLowerCase();
         if (!hay.includes(q)) return false;
@@ -54,17 +69,16 @@ export function NpcAdvisorView({ dataset, ctx, activeHero }: Props) {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="font-mono-num text-xs uppercase tracking-[0.2em] text-[#e2b154]">
-            All 16 Funhouse Event NPCs
+            {evaluated.length} Funhouse Event NPCs
           </p>
           <h2 className="mt-1 text-2xl font-bold text-[#f3ece1] sm:text-3xl">
             Event NPC Offer Advisor
           </h2>
           <p className="mt-1 max-w-2xl text-sm text-[#b3a8bf]">
-            Tailored live to <strong className="text-[#f3ece1]">{activeHero.name}</strong> ({activeHero.attackType},{' '}
-            {activeHero.primaryAttr.toUpperCase()}), Round {ctx.round}, {ctx.lives}/{ctx.maxLives} lives,{' '}
-            {ctx.hasEldritchCurse ? 'Eldritch Cursed' : 'No Curse'}. VIP Gold payout this Act:{' '}
-            <strong className="font-mono-num text-[#e2b154]">{vipGold}g</strong>. Verdicts combine official game offer
-            numbers with community meta heuristics (OpenDota matches do not expose per-NPC choices).
+            Advice for <strong className="text-[#f3ece1]">{activeHero.name}</strong> in Round {ctx.round} with{' '}
+            {ctx.lives}/{ctx.maxLives} lives{ctx.hasEldritchCurse ? ' and an Eldritch curse' : ''}. VIP gold this act:{' '}
+            <strong className="font-mono-num text-[#e2b154]">{vipGold}g</strong>. Offer values come from the game files.
+            Verdicts are strategy judgment, not win-rate data.
           </p>
         </div>
 
@@ -86,11 +100,12 @@ export function NpcAdvisorView({ dataset, ctx, activeHero }: Props) {
       <div className="flex flex-wrap items-center gap-2">
         {(
           [
-            ['all', `All 16 NPCs (${evaluated.length})`],
-            ['active', `Can Spawn Round ${ctx.round} (${activeNowCount})`],
+            ['all', `All NPCs (${evaluated.length})`],
+            ['active', `Can Appear in Round ${ctx.round} (${activeNowCount})`],
             ['TAKE', 'Take Offer'],
             ['TAKE_GOLD', 'Take Gold'],
-            ['SKIP', 'Skip / Avoid'],
+            ['SITUATIONAL', 'Situational'],
+            ['SKIP', 'Skip'],
           ] as const
         ).map(([val, label]) => (
           <button
@@ -107,37 +122,6 @@ export function NpcAdvisorView({ dataset, ctx, activeHero }: Props) {
             {label}
           </button>
         ))}
-      </div>
-
-      <div className="grid gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border border-[#2dd4bf]/30 bg-[#2dd4bf]/[0.06] p-3 text-xs">
-          <div className="flex items-center gap-1.5 font-semibold text-[#5eead4]">
-            <CheckCircle2 className="h-4 w-4" /> Instant Takes
-          </div>
-          <p className="mt-1 text-[#d6cde0]">
-            <strong>Fortuna</strong> (Reach Chest ~550g EV), <strong>Zappy</strong> (+15% MR), <strong>Doozy</strong>{' '}
-            (Augment Amplifier), <strong>Ditto</strong> (1-augment isolation trick), <strong>Pogo</strong> (Upgrader /
-            Cleanser).
-          </p>
-        </div>
-        <div className="rounded-xl border border-[#e2b154]/30 bg-[#e2b154]/[0.06] p-3 text-xs">
-          <div className="flex items-center gap-1.5 font-semibold text-[#f5ce7a]">
-            <Coins className="h-4 w-4" /> Take Gold ({vipGold}g in Act {ctx.round <= 4 ? 1 : ctx.round <= 9 ? 2 : 3})
-          </div>
-          <p className="mt-1 text-[#d6cde0]">
-            <strong>Splashy</strong> (random attr swaps lose STR), <strong>Keeno</strong> (steep AoE/CDR penalties),{' '}
-            <strong>Bashy</strong> (+10% dmg taken kills on Jester+).
-          </p>
-        </div>
-        <div className="rounded-xl border border-[#f43f5e]/30 bg-[#f43f5e]/[0.06] p-3 text-xs">
-          <div className="flex items-center gap-1.5 font-semibold text-[#fda4af]">
-            <XCircle className="h-4 w-4" /> Skip Traps
-          </div>
-          <p className="mt-1 text-[#d6cde0]">
-            <strong>Asmodeal</strong> (permanently deletes Max Life), <strong>Smitty</strong> (RNG bricks items, -2-3%
-            WR), <strong>Shifty</strong> late-game (takes item for 2 stages).
-          </p>
-        </div>
       </div>
 
       {visible.length === 0 ? (
@@ -166,7 +150,7 @@ export function NpcAdvisorView({ dataset, ctx, activeHero }: Props) {
                 }`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div className="flex min-w-0 flex-1 items-start gap-3">
+                  <div className="flex min-w-0 flex-auto basis-60 items-start gap-3">
                     {npc.imgUrl && (
                       <img
                         src={npc.imgUrl}
@@ -182,7 +166,7 @@ export function NpcAdvisorView({ dataset, ctx, activeHero }: Props) {
                         </span>
                         {canSpawnThisRound && (
                           <span className="inline-flex items-center gap-1 rounded-md bg-[#2dd4bf]/15 px-1.5 py-0.5 font-mono-num text-[11px] text-[#5eead4]">
-                            <Sparkles className="h-3 w-3" /> R{ctx.round} ACTIVE
+                            <Sparkles className="h-3 w-3" /> Can appear R{ctx.round}
                           </span>
                         )}
                         {!unlockedAtDifficulty && (
@@ -195,10 +179,11 @@ export function NpcAdvisorView({ dataset, ctx, activeHero }: Props) {
                     </div>
                   </div>
 
-                  <div className="text-right font-mono-num text-[11px] text-[#b3a8bf]">
+                  <div className="text-left font-mono-num text-[11px] text-[#b3a8bf] sm:text-right">
                     <div>Rounds: {npc.spawnRounds.join(', ')}</div>
                     <div>
-                      Chance: {npc.spawnChancePct}%{npc.returnVisitDelay ? ` · Returns +${npc.returnVisitDelay}R` : ''}
+                      {spawnLabel(npc)}
+                      {npc.returnVisitDelay ? ` · Returns +${npc.returnVisitDelay}R` : ''}
                     </div>
                   </div>
                 </div>
@@ -212,7 +197,7 @@ export function NpcAdvisorView({ dataset, ctx, activeHero }: Props) {
                   {offers.map((offer) => (
                     <div
                       key={offer.id}
-                      className="flex flex-wrap items-start justify-between gap-2 rounded-lg border border-white/5 bg-white/[0.025] px-2.5 py-2 text-xs"
+                      className="flex flex-col items-stretch gap-2 rounded-lg border border-white/5 bg-white/[0.025] px-2.5 py-2 text-xs"
                     >
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
@@ -224,8 +209,13 @@ export function NpcAdvisorView({ dataset, ctx, activeHero }: Props) {
                           <span className="font-medium text-[#f3ece1]">{offer.label}</span>
                         </div>
                         {offer.description && <p className="mt-1 text-[11px] text-[#b3a8bf]">{offer.description}</p>}
+                        {offer.items.map((item) => (
+                          <div key={item.id} className="mt-2 border-t border-white/10 pt-2">
+                            <ItemSummary dataset={dataset} item={item} />
+                          </div>
+                        ))}
                       </div>
-                      <div className="max-w-[220px] text-right font-mono-num text-[11px] text-[#e2b154]">
+                      <div className="text-[11px] text-[#e2b154]">
                         {offer.evNote}
                       </div>
                     </div>
