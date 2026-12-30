@@ -64,6 +64,13 @@ describe('Valve Game State Integration (GSI) Parser', () => {
     expect(hasVambrace).toBe(true);
   });
 
+  it('counts separate inventory slots toward recipes that require two copies', () => {
+    const parsed = parseValveGsiPayload(dataset, {
+      items: { slot0: { name: 'item_hyperstone' }, slot1: { name: 'item_hyperstone' } },
+    });
+    expect(parsed.ownedItemIds).toEqual(['item_hyperstone', 'item_hyperstone']);
+  });
+
   it('generates valid Valve GSI config targeting localhost', () => {
     const cfg = generateValveGsiConfig(41905);
     expect(cfg).toContain('"uri"');
@@ -74,6 +81,13 @@ describe('Valve Game State Integration (GSI) Parser', () => {
 
 describe('Midway Screen OCR Fuzzy Matcher', () => {
   const lc = dataset.heroes.find((h) => h.slug === 'legion_commander')!;
+
+  it.each([['Dagon', 'item_dagon'], ['Dagon 5', 'item_dagon_5'], ['Dagon (Level 3)', 'item_dagon_3']])(
+    'matches only the displayed upgrade for %s', (name, id) => {
+      const scan = analyzeOcrScreenText(dataset, makeCtx(), lc, `Shop  ${name}  Gold 8000`);
+      expect(scan.matchedItems.filter((item) => item.name === 'Dagon').map((item) => item.id)).toEqual([id]);
+    }
+  );
 
   it('detects an Event NPC even with OCR typos and returns the exact verdict', () => {
     const ocr = 'Stage 2-2   F0rtuna   Thanks for saving me   Reach for the Chest   Safe Option 300g';

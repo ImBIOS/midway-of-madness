@@ -76,17 +76,17 @@ export function HelpModal({ open, dataset, onClose }: Props) {
             <ol className="mt-2.5 list-decimal space-y-1.5 pl-5 text-xs leading-relaxed text-[#c7bdd0]">
               <li>
                 In <strong>Pick Hero</strong> (<kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono-num">1</kbd>
-                ), click the 1 to 3 heroes your teammates locked, then click <strong>Pick &amp; Open Play Guide</strong>.
+                ), click the 1 to 3 heroes your teammates locked, then click <strong>Play as your hero</strong>.
               </li>
               <li>
-                Stay on <strong>Play Guide</strong> (<kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono-num">2</kbd>
+                Stay on <strong>Play Match</strong> (<kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono-num">2</kbd>
                 ) during your match. Tap <strong>Next Round</strong> after each room to see your round-by-round actions,
-                best Antique bait trick, core items, Souvenirs, Augments, and active Event NPCs.
+                suggested Antique components, core items, Souvenirs, Augments, and active Event NPCs.
               </li>
               <li>
-                Need exact reroll or pin math on a tricky shop? Press{' '}
-                <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono-num">3</kbd> for <strong>Shop Calc</strong>{' '}
-                or <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono-num">4</kbd> for all 16{' '}
+                Need reroll costs and estimated shop odds? Press{' '}
+                <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono-num">3</kbd> for <strong>Shop Odds Calc</strong>{' '}
+                or <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono-num">4</kbd> for all {dataset.eventNpcs.length}{' '}
                 <strong>NPC Offers</strong>.
               </li>
             </ol>
@@ -95,8 +95,12 @@ export function HelpModal({ open, dataset, onClose }: Props) {
           <section className="rounded-xl border border-white/10 bg-[#110d17] p-4">
             <h3 className="flex items-center gap-2 text-base font-bold text-[#f3ece1]">
               <Scale className="h-4 w-4 text-[#2dd4bf]" />
-              Exact Valve shop mechanics used in calculations
+              Valve shop values and estimated odds
             </h3>
+            <p className="mt-2 text-xs leading-relaxed text-[#c7bdd0]">
+              Valve lists the weights and costs. We estimate the odds by drawing items by weight without repeats.
+              Buy, pin and skip advice reflects our judgment about your budget and goals.
+            </p>
             <ul className="mt-2.5 space-y-2 text-xs leading-relaxed text-[#c7bdd0]">
               <li>
                 <strong className="text-[#f3ece1]">Component bait ({cfg.upgradeWeightMultiplier}x):</strong> Owning one
@@ -107,22 +111,21 @@ export function HelpModal({ open, dataset, onClose }: Props) {
               </li>
               <li>
                 <strong className="text-[#fda4af]">Skip-affordable trap ({cfg.skippedAffordableWeightMultiplier}x):</strong>{' '}
-                Leaving an item you can afford unbought and unpinned drops its future weight by 95%. Source key:{' '}
+                Leaving an item you can afford unbought and unpinned reduces its weight by {Number(((1 - cfg.skippedAffordableWeightMultiplier) * 100).toFixed(2))}%. Source key:{' '}
                 <code className="text-[#e2b154]">m_flSkippedAffordableItemsWeightMultiplier</code>.
               </li>
               <li>
                 <strong className="text-[#e2b154]">
                   Unaffordable shift ({cfg.notAffordableWeightMultiplier}x vs {cfg.notAffordableRerollWeightMultiplier}x):
                 </strong>{' '}
-                Initial shop rolls suppress items above your gold to {cfg.notAffordableWeightMultiplier}x; rerolls raise
-                that 5x to {cfg.notAffordableRerollWeightMultiplier}x so you can spot and pin big upgrades.
+                Initial shop rolls suppress items above your gold to {cfg.notAffordableWeightMultiplier}x. Rerolls use {cfg.notAffordableRerollWeightMultiplier}x.
               </li>
               <li>
                 <strong className="text-[#5eead4]">
                   Shop-recipe Antiques ({cfg.excludedCraftableRecipeWeightMultiplier}x):
                 </strong>{' '}
                 Antiques flagged <code className="text-[#e2b154]">ExcludeInCraftables</code> cannot auto-craft from
-                inventory; holding all components boosts their shop recipe by {cfg.excludedCraftableRecipeWeightMultiplier}x.
+                inventory. Holding all components boosts their shop recipe by {cfg.excludedCraftableRecipeWeightMultiplier}x.
               </li>
               <li>
                 <strong className="text-[#f3ece1]">Reroll escalation:</strong> Each reroll in a stage adds{' '}
@@ -166,9 +169,8 @@ export function HelpModal({ open, dataset, onClose }: Props) {
                 Hero win rates, duo synergy lifts, and 4-hero squads update daily from{' '}
                 <strong>OpenDota Explorer</strong> ({dataset.meta.totalRuns.toLocaleString()} public runs). Shop
                 weights, item pools, antiques, souvenirs, augments, and NPC offers parse directly from{' '}
-                <strong>Valve Dark Carnival game files</strong> (<code className="text-[#e2b154]">SteamDatabase/GameTracking-Dota2</code>). Event NPC
-                take/skip verdicts pair Valve offer values with community meta heuristics because OpenDota does not
-                record per-NPC choices.
+                <strong>Valve Dark Carnival game files</strong> (<code className="text-[#e2b154]">SteamDatabase/GameTracking-Dota2</code>). We show wins and run counts for measured results. Hero scores, build priorities
+                and NPC choices use our judgment. The public match sample has no per-offer outcomes.
               </p>
             </div>
           </section>

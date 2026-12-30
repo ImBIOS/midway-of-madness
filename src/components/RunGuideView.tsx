@@ -19,7 +19,9 @@ import {
 } from 'lucide-react';
 import type { HeroEntry, MidwayDataset, RunContext } from '../types/midway';
 import type { OcrScanResult } from '../engine/ocrMatcher';
-import type { EvaluatedNpc } from '../engine/npcAdvisor';
+import { NpcDecision, ScanAdvice } from './GuideEvidence';
+import { getItemDisplayName } from '../engine/itemRecipes';
+import { ItemRecipeTree } from './ItemRecipeTree';
 import { buildHeroGameplan, type StepPriority } from '../engine/runGuide';
 
 interface Props {
@@ -53,14 +55,6 @@ const PHASE_BADGE: Record<'Early' | 'Mid' | 'Late', string> = {
   Mid: 'border-[#e2b154]/45 bg-[#e2b154]/12 text-[#ffe29a]',
   Late: 'border-[#c084fc]/45 bg-[#c084fc]/12 text-[#e9d5ff]',
 };
-
-function getNpcDirectAction(e: EvaluatedNpc): string {
-  if (e.verdict === 'SKIP' || e.recommendedOfferId === 'skip') {
-    return 'SKIP ALL OFFERS';
-  }
-  const best = e.offers.find((o) => o.id === e.recommendedOfferId);
-  return best ? `Click "${best.label}"` : e.headline;
-}
 
 export function RunGuideView({
   dataset,
@@ -159,7 +153,7 @@ export function RunGuideView({
             <span>
               <strong>Instant Shop / NPC Reader:</strong>{' '}
               {isDesktop
-                ? 'Press Alt+F9 anywhere in Dota 2 or click Scan to get the exact move.'
+                ? 'Press Alt+F9 anywhere in Dota 2 or click Scan for advice.'
                 : 'Paste any Dota 2 screenshot (Ctrl+V) or upload one for instant local advice.'}
             </span>
           </div>
@@ -226,33 +220,7 @@ export function RunGuideView({
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <p className="mt-1 text-sm font-medium text-[#fff6e5]">{ocrResult.recommendation}</p>
-            {ocrResult.matchedItems.length > 0 && (
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {ocrResult.matchedItems.map((item) => (
-                  <span
-                    key={item.id}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-white/15 bg-white/5 px-2 py-0.5 text-xs text-[#f3ece1]"
-                  >
-                    {item.imgUrl && <img src={item.imgUrl} alt="" className="h-4 w-6 rounded-sm object-cover" />}
-                    <span>{item.name}</span>
-                  </span>
-                ))}
-              </div>
-            )}
-            {ocrResult.matchedSouvenirs.length > 0 && (
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {ocrResult.matchedSouvenirs.map((s) => (
-                  <span
-                    key={s.souvenir.id}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-[#2dd4bf]/40 bg-[#2dd4bf]/10 px-2 py-0.5 text-xs text-[#e6fffb]"
-                  >
-                    {s.souvenir.imgUrl && <img src={s.souvenir.imgUrl} alt="" className="h-5 w-5 rounded object-cover" />}
-                    <span>#{s.rank} {s.souvenir.name}</span>
-                  </span>
-                ))}
-              </div>
-            )}
+            <ScanAdvice dataset={dataset} scan={ocrResult} />
           </div>
         )}
       </section>
@@ -262,7 +230,7 @@ export function RunGuideView({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="flex items-center gap-2 text-base font-bold text-[#fff6e5]">
               <Flame className="h-5 w-5 text-[#e2b154]" />
-              1. Do This Right Now (Round {ctx.round})
+              1. Our plan for round {ctx.round}
             </h3>
             <button
               type="button"
@@ -274,7 +242,7 @@ export function RunGuideView({
           </div>
 
           <ol className="mt-3 space-y-2.5">
-            {plan.stepsNow.slice(0, 3).map((step, idx) => {
+            {plan.stepsNow.map((step, idx) => {
               const badge = PRIORITY_BADGE[step.priority];
               return (
                 <li
@@ -302,6 +270,9 @@ export function RunGuideView({
                       <h4 className="text-sm font-bold text-[#fff6e5]">{step.title}</h4>
                     </div>
                     <p className="mt-1 text-xs leading-relaxed text-[#cfc6da]">{step.detail}</p>
+                    {step.item && (
+                      <div className="mt-2"><ItemRecipeTree dataset={dataset} item={step.item} compact /></div>
+                    )}
                   </div>
                 </li>
               );
@@ -324,7 +295,7 @@ export function RunGuideView({
             </button>
           </div>
           <p className="mt-1 text-xs text-[#b3a8bf]">
-            Click the NPC on your screen for the exact button to press:
+            Choose an NPC to see the offer and why we favor it.
           </p>
 
           {allActiveNpcs.length === 0 ? (
@@ -396,10 +367,7 @@ export function RunGuideView({
                     <div className="font-mono-num text-[11px] font-bold uppercase tracking-wider opacity-85">
                       {selectedNpc.npc.name} · {selectedNpc.verdict.replace('_', ' ')}
                     </div>
-                    <div className="mt-1 text-base font-bold text-[#fff6e5]">
-                      {getNpcDirectAction(selectedNpc)}
-                    </div>
-                    <p className="mt-1 text-xs leading-relaxed text-[#e6dff0]">{selectedNpc.headline}</p>
+                    <NpcDecision dataset={dataset} entry={selectedNpc} />
                   </div>
                 </div>
               )}
@@ -413,7 +381,7 @@ export function RunGuideView({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="flex items-center gap-2 text-base font-bold text-[#e2b154]">
               <Hammer className="h-4 w-4" />
-              3. Your #1 Antique &amp; Shop Bait Trick
+              3. Suggested Antique
             </h3>
             <button
               type="button"
@@ -463,6 +431,15 @@ export function RunGuideView({
                 </button>
               </div>
 
+              <p className="mt-3 text-xs leading-relaxed text-[#e6dff0]">
+                <strong className="text-[#7cf3e2]">Our pick</strong> · {plan.primaryAntique.why}
+              </p>
+              <div className="mt-3 border-t border-white/10 pt-2.5">
+                <h5 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[#e2b154]">
+                  Components · Valve recipes
+                </h5>
+                <ItemRecipeTree dataset={dataset} item={plan.primaryAntique.item} />
+              </div>
               {plan.primaryAntique.baitComponent && (
                 <div className="mt-3 rounded-xl border border-[#2dd4bf]/35 bg-[#2dd4bf]/[0.08] p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -477,14 +454,14 @@ export function RunGuideView({
                         <Sparkles className="h-4 w-4 shrink-0 text-[#2dd4bf]" />
                       )}
                       <span>
-                        Buy {plan.primaryAntique.baitComponent.name} ({plan.primaryAntique.baitComponent.cost}g) first
+                        Hold {plan.primaryAntique.baitComponent.name} ({plan.primaryAntique.baitComponent.cost}g)
                       </span>
                     </div>
                     <span className="font-mono-num text-xs font-bold text-[#2dd4bf]">
-                      {plan.primaryAntique.normalChancePct}% → {plan.primaryAntique.baitChancePct}% chance
+                      {plan.primaryAntique.normalChancePct}% → {plan.primaryAntique.baitChancePct}% estimated
                     </span>
                   </div>
-                  <p className="mt-1 text-xs leading-relaxed text-[#d6cde0]">{plan.primaryAntique.why}</p>
+                  <p className="mt-1 text-xs leading-relaxed text-[#d6cde0]">{plan.primaryAntique.oddsNote}</p>
                 </div>
               )}
             </div>
@@ -494,13 +471,16 @@ export function RunGuideView({
         <div className="carnival-panel rounded-2xl p-4 sm:p-5 lg:col-span-5">
           <h3 className="flex items-center gap-2 text-base font-bold text-[#2dd4bf]">
             <Compass className="h-4 w-4" />
-            4. Core Items to Buy
+            4. Core item plan
           </h3>
           <div className="mt-3 space-y-2">
-            {plan.coreItems.map(({ phase, item, unlockRound }) => (
+            <p className="mb-3 text-xs leading-relaxed text-[#b3a8bf]">
+              Our order uses {activeHero.name}&apos;s shop pool, item prices and round caps. OpenDota has no item win rates for this guide.
+            </p>
+            {plan.coreItems.map(({ phase, item, unlockRound, reason }) => (
               <div
                 key={item.id}
-                className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#120e18] p-2.5"
+                className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#120e18] p-3"
               >
                 <div className="flex min-w-0 items-center gap-2.5">
                   {item.imgUrl && (
@@ -517,7 +497,7 @@ export function RunGuideView({
                       >
                         {phase}
                       </span>
-                      <span className="truncate text-xs font-bold text-[#f3ece1]">{item.name}</span>
+                      <span className="truncate text-xs font-bold text-[#f3ece1]">{getItemDisplayName(item)}</span>
                     </div>
                     <div className="mt-0.5 font-mono-num text-[11px] text-[#b3a8bf]">
                       {item.cost.toLocaleString()}g · Rd {unlockRound}+
@@ -532,6 +512,10 @@ export function RunGuideView({
                 >
                   Track
                 </button>
+                <p className="w-full text-xs leading-relaxed text-[#cfc6da]">{reason}</p>
+                <div className="w-full min-w-0 border-t border-white/10 pt-2">
+                  <ItemRecipeTree dataset={dataset} item={item} compact />
+                </div>
               </div>
             ))}
           </div>
@@ -543,7 +527,7 @@ export function RunGuideView({
           <div className="flex items-center justify-between gap-2">
             <h3 className="flex items-center gap-2 text-base font-bold text-[#e2b154]">
               <Sparkles className="h-4 w-4" />
-              5. Best Souvenirs to Pick
+              5. Suggested souvenirs
             </h3>
             <button
               type="button"
@@ -554,6 +538,9 @@ export function RunGuideView({
             </button>
           </div>
           <div className="mt-3 space-y-2">
+            <p className="mb-3 text-xs leading-relaxed text-[#cfc6da]">
+              We favor core souvenirs with more linked augments because they offer more ways to upgrade. Lower cost breaks ties.
+            </p>
             {plan.topSouvenirs.map(({ souvenir, summary, linkedCount }) => (
               <div key={souvenir.id} className="flex items-start gap-3 rounded-xl border border-white/10 bg-[#120e18] p-3">
                 {souvenir.imgUrl && (
@@ -567,7 +554,7 @@ export function RunGuideView({
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-bold text-[#f3ece1]">{souvenir.name}</span>
-                    <span className="font-mono-num text-[11px] text-[#2dd4bf]">{linkedCount} augments</span>
+                    <span className="font-mono-num text-[11px] text-[#2dd4bf]">{linkedCount} linked · {souvenir.cost.toLocaleString()}g</span>
                   </div>
                   <p className="mt-1 text-xs leading-relaxed text-[#b3a8bf]">{summary}</p>
                 </div>
@@ -580,7 +567,7 @@ export function RunGuideView({
           <div className="flex items-center justify-between gap-2">
             <h3 className="flex items-center gap-2 text-base font-bold text-[#2dd4bf]">
               <Sparkles className="h-4 w-4" />
-              6. Best Ability Augments
+              6. Suggested ability augments
             </h3>
             <button
               type="button"
@@ -591,6 +578,9 @@ export function RunGuideView({
             </button>
           </div>
           <div className="mt-3 space-y-2">
+            <p className="mb-3 text-xs leading-relaxed text-[#cfc6da]">
+              We prioritize levels, then faster casts and damage. We favor Eldritch options within a group and limit each ability to two picks.
+            </p>
             {plan.topAugments.map((aug) => (
               <div key={aug.id} className="flex items-start gap-3 rounded-xl border border-white/10 bg-[#120e18] p-3">
                 {aug.imgUrl && (
@@ -609,6 +599,7 @@ export function RunGuideView({
                     </span>
                   </div>
                   <p className="mt-1 text-xs leading-relaxed text-[#b3a8bf]">{aug.detail}</p>
+                  <p className="mt-1 text-xs leading-relaxed text-[#7cf3e2]">{aug.reason}</p>
                 </div>
               </div>
             ))}

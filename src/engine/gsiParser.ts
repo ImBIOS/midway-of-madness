@@ -153,7 +153,7 @@ export function parseValveGsiPayload(
   }
 
   const knownItemIds = new Set(dataset.items.map((i) => i.id));
-  const ownedSet = new Set<string>();
+  const ownedItemIds: string[] = [];
   const hasItemsSection = Boolean(
     payload.items && typeof payload.items === 'object' && !Array.isArray(payload.items)
   );
@@ -163,13 +163,13 @@ export function parseValveGsiPayload(
       const itemName = typeof slot?.name === 'string' ? slot.name.trim() : '';
       if (!itemName || itemName === 'empty') continue;
       if (knownItemIds.has(itemName)) {
-        ownedSet.add(itemName);
+        ownedItemIds.push(itemName);
       } else if (itemName.startsWith('item_dc_')) {
         const baseFallback = itemName.replace(/^item_dc_/, 'item_');
-        if (knownItemIds.has(baseFallback)) ownedSet.add(baseFallback);
+        if (knownItemIds.has(baseFallback)) ownedItemIds.push(baseFallback);
       } else if (itemName.startsWith('item_')) {
         const dcFallback = itemName.replace(/^item_/, 'item_dc_');
-        if (knownItemIds.has(dcFallback)) ownedSet.add(dcFallback);
+        if (knownItemIds.has(dcFallback)) ownedItemIds.push(dcFallback);
       }
     }
   }
@@ -191,7 +191,7 @@ export function parseValveGsiPayload(
     heroDisplayName,
     gold,
     hasItemsSection,
-    ownedItemIds: [...ownedSet],
+    ownedItemIds,
     gameState: typeof payload.map?.game_state === 'string' ? payload.map.game_state : null,
     clockTimeSec: asFiniteNumber(payload.map?.clock_time),
     alive: typeof payload.hero?.alive === 'boolean' ? payload.hero.alive : null,

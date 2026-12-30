@@ -25,7 +25,8 @@ import type { HeroEntry, MidwayDataset, RunContext } from '../types/midway';
 import type { ParsedGsiState } from '../engine/gsiParser';
 import type { OcrScanResult } from '../engine/ocrMatcher';
 import type { DesktopGsiStatus } from '../bridge/desktopBridge';
-import type { EvaluatedNpc } from '../engine/npcAdvisor';
+import { NpcDecision, ScanAdvice } from './GuideEvidence';
+import { ItemRecipeTree } from './ItemRecipeTree';
 import { buildHeroGameplan } from '../engine/runGuide';
 
 interface Props {
@@ -56,14 +57,6 @@ interface Props {
   onMinimizeWindow: () => void;
   onCloseWindow: () => void;
   onUpdateContext: (patch: Partial<RunContext> | ((prev: RunContext) => RunContext)) => void;
-}
-
-function getNpcShortAction(e: EvaluatedNpc): string {
-  if (e.verdict === 'SKIP' || e.recommendedOfferId === 'skip') {
-    return 'SKIP ALL OFFERS';
-  }
-  const best = e.offers.find((o) => o.id === e.recommendedOfferId);
-  return best ? `Click "${best.label}"` : e.headline;
 }
 
 export function OverlayHudView({
@@ -408,73 +401,7 @@ export function OverlayHudView({
                   <X className="h-3.5 w-3.5" />
                 </button>
               </div>
-              <p className="mt-1.5 text-xs font-medium leading-relaxed text-[#fff6e5]">
-                {ocrResult.recommendation}
-              </p>
-
-              {ocrResult.matchedItems.length > 0 && (
-                <div className="mt-2 flex flex-wrap gap-1">
-                  {ocrResult.matchedItems.map((item) => (
-                    <span
-                      key={item.id}
-                      className={`inline-flex items-center gap-1.5 rounded-md border px-1.5 py-0.5 font-mono-num text-[11px] ${
-                        item.isAntique
-                          ? 'border-[#e2b154]/60 bg-[#e2b154]/20 font-semibold text-[#ffe29a]'
-                          : 'border-white/15 bg-white/5 text-[#e6dff0]'
-                      }`}
-                    >
-                      {item.imgUrl && (
-                        <img src={item.imgUrl} alt="" className="h-4 w-6 rounded-sm object-cover" />
-                      )}
-                      <span>{item.name}</span>
-                      <span className="text-[#b3a8bf]">{item.cost}g</span>
-                    </span>
-                  ))}
-                </div>
-              )}
-
-              {ocrResult.matchedSouvenirs.length > 0 && (
-                <ul className="mt-2 space-y-1 text-[11px]">
-                  {ocrResult.matchedSouvenirs.map((s) => (
-                    <li
-                      key={s.souvenir.id}
-                      className={`flex items-center justify-between gap-2 rounded-md px-2 py-1 ${
-                        s.rank === 1 ? 'bg-[#2dd4bf]/20 font-semibold text-[#fff6e5]' : 'bg-white/5 text-[#b3a8bf]'
-                      }`}
-                    >
-                      <span className="flex min-w-0 items-center gap-1.5">
-                        {s.souvenir.imgUrl && (
-                          <img src={s.souvenir.imgUrl} alt="" className="h-5 w-5 shrink-0 rounded object-cover" />
-                        )}
-                        <span className="truncate">
-                          #{s.rank} {s.souvenir.name}
-                        </span>
-                      </span>
-                      <span className="shrink-0 font-mono-num text-[#7cf3e2]">{s.poolTag}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-
-              {ocrResult.matchedAugments.length > 0 && (
-                <ul className="mt-2 space-y-1 text-[11px]">
-                  {ocrResult.matchedAugments.map((a) => (
-                    <li
-                      key={a.augment.id}
-                      className={`flex items-center gap-1.5 rounded-md px-2 py-1 ${
-                        a.rank === 1 ? 'bg-[#e2b154]/20 font-semibold text-[#fff6e5]' : 'bg-white/5 text-[#b3a8bf]'
-                      }`}
-                    >
-                      {a.augment.imgUrl && (
-                        <img src={a.augment.imgUrl} alt="" className="h-5 w-5 shrink-0 rounded object-cover" />
-                      )}
-                      <span className="truncate">
-                        #{a.rank} {a.title}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
+              <ScanAdvice dataset={dataset} scan={ocrResult} />
             </div>
           )}
 
@@ -482,7 +409,7 @@ export function OverlayHudView({
             <div className="rounded-xl border border-[#e2b154]/35 bg-[#140f1d] p-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-mono-num text-[11px] font-bold uppercase tracking-wider text-[#e2b154]">
-                  Round {ctx.round}: Do This Now
+                  Our plan · Round {ctx.round}
                 </span>
                 {plan.stepsNow.length > 1 && (
                   <button
@@ -490,7 +417,7 @@ export function OverlayHudView({
                     onClick={() => setShowMoreSteps((v) => !v)}
                     className="inline-flex items-center gap-0.5 text-[11px] font-medium text-[#b3a8bf] hover:text-[#fff6e5]"
                   >
-                    <span>{showMoreSteps ? 'Less' : `+${Math.min(2, plan.stepsNow.length - 1)} tips`}</span>
+                    <span>{showMoreSteps ? 'Less' : `+${plan.stepsNow.length - 1} tips`}</span>
                     {showMoreSteps ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
                   </button>
                 )}
@@ -506,17 +433,19 @@ export function OverlayHudView({
                 <div className="min-w-0 flex-1">
                   <div className="text-xs font-bold text-[#fff6e5]">{plan.stepsNow[0].title}</div>
                   <p className="mt-0.5 text-[11px] leading-snug text-[#cfc6da]">{plan.stepsNow[0].detail}</p>
+                  {plan.stepsNow[0].item && <ItemRecipeTree dataset={dataset} item={plan.stepsNow[0].item} compact />}
                 </div>
               </div>
 
               {showMoreSteps && (
                 <div className="mt-2 space-y-1.5 border-t border-white/10 pt-2">
-                  {plan.stepsNow.slice(1, 3).map((step, i) => (
+                  {plan.stepsNow.slice(1).map((step, i) => (
                     <div key={step.id} className="text-[11px]">
                       <div className="font-semibold text-[#f3ece1]">
                         {i + 2}. {step.title}
                       </div>
                       <p className="text-[#b3a8bf]">{step.detail}</p>
+                      {step.item && <ItemRecipeTree dataset={dataset} item={step.item} compact />}
                     </div>
                   ))}
                 </div>
@@ -535,12 +464,14 @@ export function OverlayHudView({
                       className="h-6 w-8 shrink-0 rounded object-cover ring-1 ring-[#e2b154]/50"
                     />
                   )}
-                  <span className="truncate">Chase: {plan.primaryAntique.item.name}</span>
+                  <span className="truncate">{plan.primaryAntique.item.name} · {plan.primaryAntique.item.cost.toLocaleString()}g</span>
                 </span>
                 <span className="shrink-0 font-mono-num text-[11px] font-bold text-[#2dd4bf]">
-                  {plan.primaryAntique.normalChancePct}% → {plan.primaryAntique.baitChancePct}%
+                  Est. {plan.primaryAntique.normalChancePct}% → {plan.primaryAntique.baitChancePct}%
                 </span>
               </div>
+              <p className="my-1.5 text-[11px] text-[#cfc6da]">{plan.primaryAntique.why}</p>
+              <ItemRecipeTree dataset={dataset} item={plan.primaryAntique.item} compact />
               {plan.primaryAntique.baitComponent && (
                 <div className="mt-1.5 flex items-center gap-1.5 text-[11px] text-[#d6cde0]">
                   {plan.primaryAntique.baitComponent.imgUrl && (
@@ -551,11 +482,12 @@ export function OverlayHudView({
                     />
                   )}
                   <span>
-                    Buy bait: <strong>{plan.primaryAntique.baitComponent.name}</strong> (
+                    Hold <strong>{plan.primaryAntique.baitComponent.name}</strong> (
                     {plan.primaryAntique.baitComponent.cost}g) · Rd {plan.primaryAntique.unlockRound}+
                   </span>
                 </div>
               )}
+              <p className="mt-1 text-[11px] text-[#b3a8bf]">{plan.primaryAntique.oddsNote}</p>
             </div>
           )}
 
@@ -630,9 +562,9 @@ export function OverlayHudView({
                     )}
                     <div className="min-w-0 flex-1">
                       <div className="font-bold">
-                        {selectedNpc.npc.name}: {getNpcShortAction(selectedNpc)}
+                        {selectedNpc.npc.name} · {selectedNpc.verdict.replace("_", " ")}
                       </div>
-                      <p className="mt-0.5 text-[11px] opacity-90">{selectedNpc.headline}</p>
+                      <NpcDecision dataset={dataset} entry={selectedNpc} />
                     </div>
                   </div>
                 )}
