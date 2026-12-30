@@ -51,14 +51,46 @@ async function main() {
     `augments missing values/descriptions: ${populatedAugments}/${data.augments.length}`
   );
 
-  const itemIds = new Set(data.items.map((i) => i.id));
-  assert(!itemIds.has('item_') && !itemIds.has(''), 'corrupt blank item_ entry found');
-  for (const item of data.items) {
+  const itemsById = new Map(data.items.map((item) => [item.id, item]));
+  assert(itemsById.size === data.items.length, 'duplicate item id');
+  const checked = new Set();
+  const visiting = new Set();
+  function verifyItem(item) {
+    if (checked.has(item.id)) return;
+    assert(!visiting.has(item.id), `circular recipe at ${item.id}`);
+    assert(item.id && item.id !== 'item_', 'corrupt blank item id');
     assert(typeof item.name === 'string' && item.name.trim().length > 0, `item ${item.id} has empty name`);
-    for (const cid of item.components) {
-      assert(cid && cid !== 'item_', `item ${item.id} has bogus component "${cid}"`);
-      assert(itemIds.has(cid), `item ${item.id} references missing component "${cid}"`);
+    assert(Number.isFinite(item.cost) && item.cost >= 0, `invalid item cost for ${item.id}`);
+    visiting.add(item.id);
+    for (const recipe of item.recipes) {
+      assert(Number.isFinite(recipe.recipeCost) && recipe.recipeCost >= 0, `invalid fee for ${recipe.recipeId}`);
+      assert(recipe.components.length > 0, `empty recipe for ${item.id}`);
     }
+    for (const cid of [...item.components, ...item.recipes.flatMap((recipe) => recipe.components)]) {
+      const component = itemsById.get(cid);
+      assert(component, `item ${item.id} references missing component "${cid}"`);
+      verifyItem(component);
+    }
+    visiting.delete(item.id);
+    checked.add(item.id);
+  }
+  for (const item of data.items) verifyItem(item);
+  for (const npc of data.eventNpcs) {
+    for (const offer of npc.offers) {
+      for (const id of offer.itemIds ?? []) {
+        assert(itemsById.has(id), `${npc.name} offer ${offer.id} references missing item ${id}`);
+      }
+    }
+  }
+  const reward = (npcId, offerId) => {
+    const offer = data.eventNpcs.find((npc) => npc.id === npcId)?.offers.find((entry) => entry.id === offerId);
+    return itemsById.get(offer?.itemIds?.[0]);
+  };
+  const egg = reward('eggmund', 'take_egg');
+  if (!egg?.values.heal_suppression_pct) console.warn('Missing Fragile Egg healing penalty');
+  const condition = reward('asmodeal', 'unwavering_condition');
+  for (const stat of ['max_health', 'magic_resist', 'status_resist', 'bonus_all_stats']) {
+    if (!condition?.values[stat]) console.warn(`Missing Unwavering Condition ${stat}`);
   }
 
   for (const b of data.blessings) {

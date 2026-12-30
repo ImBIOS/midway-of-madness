@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { cleanTooltipCopy } from '../src/utils/formatters.ts';
 import { enrichDatasetImages, resolveItemImageUrl, resolveNpcImageUrl } from './resolve-images.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -312,7 +313,7 @@ function flattenAbilityValues(rawValues) {
 
 function formatTooltipText(raw, values = {}) {
   if (!raw) return '';
-  let text = raw
+  const text = raw
     .replace(/<br\s*\/?>/gi, ' · ')
     .replace(/<h1>(.*?)<\/h1>/gi, '$1: ')
     .replace(/<img[^>]*primary_strength[^>]*>/gi, 'Strength')
@@ -323,14 +324,8 @@ function formatTooltipText(raw, values = {}) {
     .replace(/\{s:([a-zA-Z0-9_]+)\}/g, (_, key) => values[key] ?? values[key.toLowerCase()] ?? '')
     .replace(/%([a-zA-Z0-9_]+)%%/g, (_, key) => `${values[key] ?? values[key.toLowerCase()] ?? key}%`)
     .replace(/%([a-zA-Z0-9_]+)%/g, (_, key) => values[key] ?? values[key.toLowerCase()] ?? key)
-    .replace(/%%/g, '%')
-    .replace(/(\d+)\.0{3,}(?!\d)/g, '$1')
-    .replace(/(\d+\.\d*?[1-9])0{2,}(?!\d)/g, '$1')
-    .replace(/([.!?])\s*·\s*/g, '$1 ')
-    .replace(/\s*·\s*·\s*/g, ' · ')
-    .replace(/\s+/g, ' ')
-    .trim();
-  return text;
+    .replace(/%%/g, '%');
+  return cleanTooltipCopy(text);
 }
 
 const ITEM_STAT_LABELS = {
@@ -418,6 +413,7 @@ async function main() {
     herolistRaw,
     gameModeVdataRaw,
     itemPoolVdataRaw,
+    baseItemsRaw,
     customItemsRaw,
     relicsRaw,
     affixesRaw,
@@ -437,6 +433,7 @@ async function main() {
     fetchWithRetry(`${VALVE_RAW}game/dota_addons/dark_carnival/scripts/npc/herolist.txt`),
     fetchWithRetry(`${VALVE_RAW}game/dota/pak01_dir/scripts/dark_carnival_game_mode.vdata`),
     fetchWithRetry(`${VALVE_RAW}game/dota/pak01_dir/scripts/dark_carnival_game_mode_item_pool.vdata`),
+    fetchWithRetry(`${VALVE_RAW}game/dota/pak01_dir/scripts/npc/items.txt`),
     fetchWithRetry(`${VALVE_RAW}game/dota_addons/dark_carnival/scripts/npc/npc_items_custom.txt`),
     fetchWithRetry(`${VALVE_RAW}game/dota_addons/dark_carnival/scripts/npc/npc_items_relics.txt`),
     fetchWithRetry(`${VALVE_RAW}game/dota_addons/dark_carnival/scripts/npc/npc_items_affixes.txt`),
@@ -463,7 +460,9 @@ async function main() {
   const act2 = gameModeRoot.dark_carnival_act2 ?? {};
   const itemPoolRoot = parseKV3(itemPoolVdataRaw);
 
-  const customItemsKV = parseKV1(customItemsRaw).DOTAAbilities ?? {};
+  const baseItemsKV = parseKV1(baseItemsRaw).DOTAAbilities;
+  const customItemsKV = parseKV1(customItemsRaw).DOTAAbilities;
+  if (!baseItemsKV || !customItemsKV) throw new Error('Missing Valve item definitions');
   const relicsKV = parseKV1(relicsRaw).DOTAAbilities ?? {};
   const affixesKV = parseKV1(affixesRaw).DOTAAbilities ?? {};
   const souvenirAffixesKV = parseKV1(souvenirAffixesRaw).DOTAAbilities ?? {};
@@ -916,9 +915,15 @@ async function main() {
   }
 
   const recipesByResult = new Map();
-  for (const [id, data] of Object.entries(customItemsKV)) {
+  const disabledRecipes = new Set();
+  for (const [id, data] of Object.entries({ ...baseItemsKV, ...customItemsKV })) {
     if (!data || typeof data !== 'object') continue;
-    if (String(data.ItemRecipe) === '1' && typeof data.ItemResult === 'string') {
+    if (data.ItemRecipe === '1' && data.IsObsolete === '1') {
+      const result = data.ItemResult ?? baseItemsKV[id]?.ItemResult;
+      if (result) disabledRecipes.add(result);
+      continue;
+    }
+    if (data.ItemRecipe === '1' && typeof data.ItemResult === 'string') {
       const resultId = data.ItemResult;
       const reqs = data.ItemRequirements ?? {};
       const list = recipesByResult.get(resultId) ?? [];
@@ -926,12 +931,12 @@ async function main() {
         if (typeof reqLine !== 'string') continue;
         const comps = reqLine
           .split(';')
-          .map((s) => s.replace(/\*$/, '').trim())
+          .map((s) => s.trim().replace(/\*$/, ''))
           .filter(Boolean);
         if (comps.length > 0) {
           list.push({
             recipeId: id,
-            recipeCost: Number(data.ItemCost ?? 0),
+            recipeCost: Number(data.ItemCost),
             components: comps,
           });
         }
@@ -949,63 +954,34 @@ async function main() {
   }
   const ltoItemSet = new Set(Array.isArray(act2.m_LimitedTimeOfferItems?.m_vecItemNames) ? act2.m_LimitedTimeOfferItems.m_vecItemNames : []);
 
-  const allItemIds = new Set([...eligibleHeroesByItem.keys(), ...ltoItemSet]);
+  const offerItems = {
+    take_egg: ['item_dark_carnival_fragile_egg'],
+    unwavering_condition: ['item_dark_carnival_unwavering_condition'],
+    upgrade_tool: ['item_dark_carnival_socket_tool_upgrade'],
+    cleanse_tool: ['item_dark_carnival_socket_tool_cleanse'],
+    offer_aghanim: ['item_ultimate_scepter', 'item_dark_carnival_tome_of_aghanim'],
+  };
+  const allItemIds = new Set([...eligibleHeroesByItem.keys(), ...ltoItemSet, ...Object.values(offerItems).flat()]);
   for (const [id, data] of Object.entries(customItemsKV)) {
     if (!data || typeof data !== 'object') continue;
     if (id.startsWith('item_dark_carnival_socket_tool_')) {
       allItemIds.add(id);
     }
   }
-  const queue = [...allItemIds];
-  while (queue.length > 0) {
-    const id = queue.shift();
-    if (!id) continue;
-    const customRecs = recipesByResult.get(id) ?? [];
-    for (const r of customRecs) {
-      for (const c of r.components) {
-        if (c && !allItemIds.has(c)) {
-          allItemIds.add(c);
-          queue.push(c);
-        }
-      }
-    }
-    const od = odItemByFullKey.get(id);
-    if (Array.isArray(od?.components)) {
-      for (const rawComp of od.components) {
-        const clean = typeof rawComp === 'string' ? rawComp.trim() : '';
-        if (!clean) continue;
-        const cid = clean.startsWith('item_') ? clean : `item_${clean}`;
-        if (!allItemIds.has(cid)) {
-          allItemIds.add(cid);
-          queue.push(cid);
-        }
-      }
-    }
-  }
-
   const itemMap = new Map();
   for (const id of allItemIds) {
     if (!id || id === 'item_') continue;
     const custom = customItemsKV[id];
     const od = odItemByFullKey.get(id);
     const values = flattenAbilityValues(custom?.AbilityValues);
-    const rawName =
-      addonLoc.get(`DOTA_Tooltip_Ability_${id}`) ??
-      od?.dname ??
-      humanizeKey(id);
+    const rawName = addonLoc.get(`DOTA_Tooltip_Ability_${id}`) ?? od?.dname ?? humanizeKey(id);
     const rawDesc =
       addonLoc.get(`DOTA_Tooltip_ability_${id}_Description`) ??
-      (Array.isArray(od?.hint) ? od.hint.join(' · ') : '') ??
-      '';
-    const customRecipes = recipesByResult.get(id) ?? [];
-    let components = [];
-    if (customRecipes.length > 0) {
-      components = customRecipes[0].components.filter((c) => Boolean(c) && c !== 'item_');
-    } else if (Array.isArray(od?.components) && od.components.length > 0) {
-      components = od.components
-        .map((c) => (typeof c === 'string' ? c.trim() : ''))
-        .filter(Boolean)
-        .map((c) => (c.startsWith('item_') ? c : `item_${c}`));
+      (Array.isArray(od?.hint) ? od.hint.join(' · ') : '');
+    const recipes = recipesByResult.get(id) ?? [];
+    const components = recipes[0]?.components ?? [];
+    for (const recipe of recipes) {
+      for (const part of recipe.components) allItemIds.add(part);
     }
 
     let cost = Number(custom?.ItemCost ?? od?.cost ?? 0);
@@ -1015,7 +991,7 @@ async function main() {
         const cOd = odItemByFullKey.get(cid);
         return sum + Number(cCustom?.ItemCost ?? cOd?.cost ?? 0);
       }, 0);
-      const recCost = customRecipes[0]?.recipeCost ?? 0;
+      const recCost = recipes[0]?.recipeCost ?? 0;
       cost = compSum + recCost;
     }
 
@@ -1028,8 +1004,10 @@ async function main() {
       cost,
       imgUrl: resolveItemImageUrl(id, od?.img ?? null, custom?.AbilityTextureName ?? null),
       isAntique,
+      ...(custom?.ItemPurchasable === '0' && cost === 0 ? { eventOnly: true } : {}),
       excludeInCraftables: String(custom?.ExcludeInCraftables) === '1',
-      recipes: customRecipes,
+      recipes,
+      ...(disabledRecipes.has(id) && !recipes.length ? { recipeDisabled: true } : {}),
       components,
       buildsInto: [],
       eligibleHeroes: [...(eligibleHeroesByItem.get(id) ?? [])],
@@ -1293,7 +1271,7 @@ async function main() {
       internalId: 'npc_dota_dark_carnival_funhouse_event_npc_rubick',
       spawnType: 'secret',
       offers: [
-        { id: 'offer_aghanim', labelKey: 'give_item', descKey: '', fallbackDesc: 'Trade a Tome of Aghanim or Aghanim\'s Scepter on Insanity to gain a high-rarity augment and unlock secret boss Aghanim, The Apex Mage after Cogliacci.' },
+        { id: 'offer_aghanim', labelKey: 'give_item', descKey: '', fallbackDesc: 'Trade a Tome of Aghanim or Aghanim\'s Scepter on Insanity to gain an augment and unlock secret boss Aghanim, The Apex Mage after Cogliacci.' },
       ],
     },
     {
@@ -1348,7 +1326,10 @@ async function main() {
         return {
           id: o.id,
           label,
-          description: formatTooltipText(rawDesc.replace(/\{d:gold_reward\}/g, '250-750')),
+          description: formatTooltipText(o.id === 'double_or_nothing'
+            ? rawDesc.replace('{d:gold_reward} gold', 'a larger payout (amount not listed)')
+            : rawDesc.replace(/\{d:gold_reward\}/g, '250-750')),
+          ...(offerItems[o.id] ? { itemIds: offerItems[o.id] } : {}),
           ...(o.affixId ? { affixId: o.affixId } : {}),
           ...(affix?.values ? { values: affix.values } : {}),
         };
@@ -1416,7 +1397,7 @@ async function main() {
       dataRangeStart: Number(summary.min_ts || 0),
       dataRangeEnd: Number(summary.max_ts || 0),
       sources: [
-        'SteamDatabase/GameTracking-Dota2 (Valve dark_carnival vdata & scripts)',
+        'SteamDatabase/GameTracking-Dota2 (Valve items.txt, dark_carnival vdata & scripts)',
         'OpenDota Public Explorer SQL (game_mode=19, lobby_type=12)',
       ],
     },

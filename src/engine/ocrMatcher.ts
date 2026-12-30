@@ -6,6 +6,7 @@ import type {
   ShopItemEntry,
   SouvenirEntry,
 } from '../types/midway';
+import { getItemDisplayName, getUpgradeLevel } from './itemRecipes';
 import type { ShopSituationInput } from './shopAdvisor';
 import { evaluateNpcForContext, type EvaluatedNpc } from './npcAdvisor';
 import { formatAugmentDescription, formatAugmentTitle } from '../utils/formatters';
@@ -25,6 +26,7 @@ export interface RankedOcrAugment {
   detail: string;
   rank: number;
   tag: string;
+  reason: string;
 }
 
 export interface OcrScanResult {
@@ -264,9 +266,15 @@ export function analyzeOcrScreenText(
 
   const itemHits: Array<{ score: number; item: ShopItemEntry; normName: string }> = [];
   for (const item of dataset.items) {
-    const score = matchesPhrase(norm, fuzzy, words, item.name);
+    const level = getUpgradeLevel(item);
+    const name = level ? `${item.name} ${level}` : item.name;
+    const score = level
+      ? containsWholePhrase(norm, normalizeOcrText(name)) || containsWholePhrase(norm, normalizeOcrText(getItemDisplayName(item)))
+        ? 100 + name.length
+        : 0
+      : matchesPhrase(norm, fuzzy, words, name);
     if (score >= 82) {
-      itemHits.push({ score, item, normName: normalizeOcrText(item.name) });
+      itemHits.push({ score, item, normName: normalizeOcrText(name) });
     }
   }
   const matchedItems = deduplicateSubstringItems(itemHits);
@@ -342,6 +350,15 @@ export function analyzeOcrScreenText(
     title: entry.title,
     detail: entry.detail,
     rank: idx + 1,
+    reason: /\bLevel\b/i.test(entry.title)
+      ? 'An extra level can improve several effects of one ability.'
+      : /Cooldown|Mana Cost/i.test(entry.title)
+        ? 'This helps you cast more often in long fights.'
+        : /Damage|Attack Speed|Radius|Duration/i.test(entry.title)
+          ? 'We favor damage, reach or uptime when clearing waves.'
+          : entry.aug.heroInternalName === activeHero.internalName
+            ? `It upgrades one of ${activeHero.name}’s own abilities.`
+            : 'A general stat upgrade is a fallback when no hero upgrade fits.',
     tag: entry.aug.heroInternalName === activeHero.internalName ? `${activeHero.name} Ability` : 'General Stat',
   }));
 
@@ -384,16 +401,18 @@ export function analyzeOcrScreenText(
     }
   } else if (matchedItems.length > 0 || detectedLtoType !== null) {
     sceneType = 'shop';
-    const names = matchedItems.slice(0, 4).map((i) => i.name).join(', ');
+    const names = matchedItems.slice(0, dataset.shopConfig.maxRegularItems).map(getItemDisplayName).join(', ');
     headline =
       matchedItems.length > 0
         ? `Shop Detected: ${names}`
         : `Limited-Time Shop Offer Detected (${detectedLtoType})`;
     if (detectedLtoType === 'souvenir') {
-      recommendation = 'BUY the -20% Limited-Time Souvenir first (unpinnable), then check flagged slots below.';
+      recommendation = `Consider the ${dataset.shopConfig.limitedTimeDiscountPct}% discount if the souvenir fits your build. You cannot pin a limited-time offer.`;
     } else if (matchedItems.some((i) => i.isAntique)) {
       const ant = matchedItems.find((i) => i.isAntique)!;
-      recommendation = `${ant.name} (${ant.cost.toLocaleString()}g) spotted in shop. Buy it or PIN it immediately so you do not eat the -95% skip penalty.`;
+      recommendation = `${ant.name} costs ${ant.cost.toLocaleString()}g. ${evalCtx.gold >= ant.cost
+        ? `Buy or pin it if you want it. Skipping an affordable item reduces its shop weight to ${dataset.shopConfig.skippedAffordableWeightMultiplier}×.`
+        : `Pin it if you want it. You are ${(ant.cost - evalCtx.gold).toLocaleString()}g short.`}`;
     } else {
       recommendation = `Loaded ${matchedItems.length} shop item(s) into Shop Calc. Review BUY / PIN actions right now.`;
     }

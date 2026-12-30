@@ -1,5 +1,5 @@
 import type { AugmentEntry, HeroEntry, MidwayDataset, ShopItemEntry, SouvenirEntry } from '../types/midway';
-import { getEarliestShopRound } from './shopAdvisor';
+import { getEarliestShopRound, getRecipeComponentIds } from './shopAdvisor';
 
 export interface HeroSouvenirGroups {
   corePool: SouvenirEntry[];
@@ -9,7 +9,6 @@ export interface HeroSouvenirGroups {
 export interface HeroAntiquePlan {
   item: ShopItemEntry;
   components: ShopItemEntry[];
-  recipeCost: number;
   earliestRound: number;
   cheapestBait: ShopItemEntry | null;
   requiresShopRecipe: boolean;
@@ -40,14 +39,13 @@ export function getHeroAntiques(dataset: MidwayDataset, hero: HeroEntry): HeroAn
     .map((id) => itemById.get(id))
     .filter((i): i is ShopItemEntry => Boolean(i))
     .map((item) => {
-      const components = item.components
+      const components = [...new Set(getRecipeComponentIds(item).flat())]
         .map((cid) => itemById.get(cid))
         .filter((c): c is ShopItemEntry => Boolean(c));
       const cheapestBait = [...components].sort((a, b) => a.cost - b.cost)[0] ?? null;
       return {
         item,
         components,
-        recipeCost: item.recipes[0]?.recipeCost ?? 0,
         earliestRound: getEarliestShopRound(dataset, item.cost),
         cheapestBait,
         requiresShopRecipe: item.excludeInCraftables,
@@ -92,27 +90,27 @@ export const STRANGE_EXCHANGE_ROADMAP: StrangeExchangeStep[] = [
     targetPoints: 6,
     cumulativeCogs: cogsForPerkPoints(6),
     priorityPerks: ['Resources line -> Extra Life (4th node)'],
-    why: 'Starting every run with +1 Life saves 500-800g per run and prevents 30% permanent max HP death penalties.',
+    why: 'An extra life gives you room for a mistake before you need to spend shop gold on a refill.',
   },
   {
-    phase: '2. Unlock Best Meta Hero + Early Power',
+    phase: '2. Early power and shop options',
     targetPoints: 15,
     cumulativeCogs: cogsForPerkPoints(15),
     priorityPerks: ['Power -> Starting Augment', 'Resources -> Extra Life', 'Shop -> Extra Shop Slot'],
-    why: 'Starting Augment snowballs Act 1 clearing speed; Extra Shop Slot raises your odds of hitting target bait components and Antiques by +33% every single roll.',
+    why: 'A starting augment helps in the first room. One more shop slot gives you another chance to find a needed part without paying for a reroll.',
   },
   {
     phase: '3. Jester & Harlequin Progression',
     targetPoints: 30,
     cumulativeCogs: cogsForPerkPoints(30),
     priorityPerks: ['Shop -> Extra Limited Offer & Free Reroll', 'Fortune -> Legendary Augments (2x chance)', 'Survival -> Magic Resistance & Armor'],
-    why: 'Doubling Legendary Augment odds + adding a second Limited-Time Offer gives vastly more Souvenir/Shard/Upgrader rolls and counters Harlequin boss magic damage.',
+    why: 'Extra offers and a free reroll give you more choices. Add resistance or armor if you lose lives before reaching the boss.',
   },
   {
     phase: '4. Puppet King & Insanity Endgame',
     targetPoints: 55,
     cumulativeCogs: cogsForPerkPoints(55),
     priorityPerks: ['Discounts -> Bigger Discounts & Cheaper Lives', 'Fortune -> Lucky Charm & Extra Augments', 'Role Capstone (Attack or Magic tree)'],
-    why: 'You can reset Strange Exchange perks for free anytime. Respec between Attack (physical carries) and Magic (CDR/Spell Amp/AoE casters) depending on your hero pick.',
+    why: 'Discounts leave more gold for later rounds. Choose Attack for a basic attack build or Magic if most of your damage comes from spells.',
   },
 ];

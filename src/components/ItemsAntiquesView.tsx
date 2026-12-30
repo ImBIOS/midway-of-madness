@@ -2,7 +2,10 @@ import { useMemo, useState } from 'react';
 import { ArrowUpRight, CheckCircle2, Hammer, Plus, Search, Sparkles } from 'lucide-react';
 import type { HeroEntry, MidwayDataset, ShopItemEntry } from '../types/midway';
 import { getHeroAntiques } from '../engine/buildAdvisor';
+import { getBaitMultiplier } from '../engine/shopAdvisor';
+import { getItemDisplayName, itemMatchesSearch } from '../engine/itemRecipes';
 import { cleanTooltipCopy, formatItemStatSummary } from '../utils/formatters';
+import { ItemRecipeTree } from './ItemRecipeTree';
 
 interface Props {
   dataset: MidwayDataset;
@@ -12,7 +15,7 @@ interface Props {
 }
 
 export function ItemsAntiquesView({ dataset, activeHero, trackedTargets, onTrackAndOpenShop }: Props) {
-  const [scope, setScope] = useState<'hero' | 'all_antiques'>('hero');
+  const [scope, setScope] = useState<'hero' | 'all_antiques' | 'all_items'>('hero');
   const [search, setSearch] = useState('');
 
   const itemById = useMemo(() => new Map(dataset.items.map((i) => [i.id, i])), [dataset.items]);
@@ -27,29 +30,24 @@ export function ItemsAntiquesView({ dataset, activeHero, trackedTargets, onTrack
     [activeHero.itemPool, itemById]
   );
 
-  const q = search.trim().toLowerCase();
-
   const filteredHeroAntiques = useMemo(
-    () =>
-      heroAntiques.filter(
-        (a) => !q || a.item.name.toLowerCase().includes(q) || a.item.description.toLowerCase().includes(q)
-      ),
-    [heroAntiques, q]
+    () => heroAntiques.filter((a) => itemMatchesSearch(dataset, a.item, search)),
+    [dataset, heroAntiques, search]
   );
 
   const filteredHeroItems = useMemo(
-    () => heroItems.filter((i) => !q || i.name.toLowerCase().includes(q)),
-    [heroItems, q]
+    () => heroItems.filter((i) => itemMatchesSearch(dataset, i, search)),
+    [dataset, heroItems, search]
   );
 
-  const allAntiques = useMemo(
-    () =>
-      dataset.items
-        .filter((i) => i.isAntique)
-        .filter((i) => !q || i.name.toLowerCase().includes(q) || i.description.toLowerCase().includes(q))
-        .sort((a, b) => b.eligibleHeroes.length - a.eligibleHeroes.length || a.cost - b.cost),
-    [dataset.items, q]
-  );
+  const catalogueItems = useMemo(() => {
+    const matches = dataset.items.filter((i) => itemMatchesSearch(dataset, i, search));
+    return scope === 'all_antiques'
+      ? matches
+          .filter((i) => i.isAntique)
+          .sort((a, b) => b.eligibleHeroes.length - a.eligibleHeroes.length || a.cost - b.cost)
+      : matches.sort((a, b) => a.name.localeCompare(b.name) || a.cost - b.cost);
+  }, [dataset, scope, search]);
 
   return (
     <div className="space-y-6">
@@ -63,12 +61,13 @@ export function ItemsAntiquesView({ dataset, activeHero, trackedTargets, onTrack
           </h2>
           <p className="mt-1 max-w-2xl text-sm text-[#b3a8bf]">
             Every hero has a fixed Antique pool ({activeHero.name} can build {heroAntiques.length} Antiques and{' '}
-            {heroItems.length} core shop items). Click <strong>Track in Shop</strong> to calculate live bait odds.
+            {heroItems.length} core shop items). Every recipe is shown down to its base items. Click{' '}
+            <strong>Track in Shop</strong> to estimate shop odds.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-lg border border-white/15 bg-[#15101c] p-0.5 text-xs">
+          <div className="inline-flex flex-wrap rounded-lg border border-white/15 bg-[#15101c] p-0.5 text-xs">
             <button
               type="button"
               aria-pressed={scope === 'hero'}
@@ -89,17 +88,27 @@ export function ItemsAntiquesView({ dataset, activeHero, trackedTargets, onTrack
             >
               All Antiques ({dataset.items.filter((i) => i.isAntique).length})
             </button>
+            <button
+              type="button"
+              aria-pressed={scope === 'all_items'}
+              onClick={() => setScope('all_items')}
+              className={`min-h-[34px] rounded-md px-3 py-1 font-medium transition ${
+                scope === 'all_items' ? 'bg-[#2dd4bf]/20 text-[#99f6e4]' : 'text-[#b3a8bf] hover:text-[#f3ece1]'
+              }`}
+            >
+              All Items ({dataset.items.length})
+            </button>
           </div>
 
           <div className="relative">
             <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#b3a8bf]" />
             <input
               type="text"
-              aria-label="Search antiques, items, or recipes"
+              aria-label="Search items or their components"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search items or recipes..."
-              className="min-h-[38px] w-52 rounded-lg border border-white/15 bg-[#15101c] py-1.5 pl-8 pr-3 text-xs text-[#f3ece1] placeholder-[#9f93ab]"
+              placeholder="Search items or components..."
+              className="min-h-[38px] w-60 max-w-full rounded-lg border border-white/15 bg-[#15101c] py-1.5 pl-8 pr-3 text-xs text-[#f3ece1] placeholder-[#9f93ab]"
             />
           </div>
         </div>
@@ -125,7 +134,7 @@ export function ItemsAntiquesView({ dataset, activeHero, trackedTargets, onTrack
                   <Sparkles className="h-5 w-5" />
                   {activeHero.name}&apos;s Craftable Antiques ({filteredHeroAntiques.length})
                 </h3>
-                <div className="grid gap-4 md:grid-cols-2">
+                <div className="grid items-start gap-4 md:grid-cols-2">
                   {filteredHeroAntiques.map((plan) => {
                     const isTracked = trackedTargets.includes(plan.item.id);
                     return (
@@ -153,7 +162,8 @@ export function ItemsAntiquesView({ dataset, activeHero, trackedTargets, onTrack
                               <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]">
                                 {plan.requiresShopRecipe ? (
                                   <span className="rounded border border-[#f43f5e]/40 bg-[#f43f5e]/10 px-1.5 py-0.5 font-mono-num text-[#fda4af]">
-                                    Shop Recipe Req (8x boost when parts owned)
+                                    Shop Recipe Req ({dataset.shopConfig.excludedCraftableRecipeWeightMultiplier}x boost when parts
+                                    owned)
                                   </span>
                                 ) : (
                                   <span className="rounded border border-[#2dd4bf]/40 bg-[#2dd4bf]/10 px-1.5 py-0.5 font-mono-num text-[#5eead4]">
@@ -187,33 +197,25 @@ export function ItemsAntiquesView({ dataset, activeHero, trackedTargets, onTrack
                         })()}
 
                         <div className="mt-3 rounded-xl border border-white/10 bg-[#100c15] p-2.5">
-                          <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1 text-[11px] uppercase tracking-wider text-[#b3a8bf]">
-                            <span className="flex items-center gap-1">
-                              <Hammer className="h-3 w-3 text-[#e2b154]" /> Recipe Components
-                            </span>
-                            {plan.cheapestBait && (
-                              <span className="font-mono-num text-[#2dd4bf]">
-                                Best Bait: {plan.cheapestBait.name} ({plan.cheapestBait.cost}g)
-                              </span>
-                            )}
+                          <div className="mb-1.5 flex items-center gap-1 text-[11px] uppercase tracking-wider text-[#b3a8bf]">
+                            <Hammer className="h-3 w-3 text-[#e2b154]" /> Full Recipe
                           </div>
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            {plan.components.map((c, idx) => (
-                              <span
-                                key={`${c.id}-${idx}`}
-                                className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/[0.04] px-2 py-1 text-[11px] text-[#f3ece1]"
-                              >
-                                {c.imgUrl && <img src={c.imgUrl} alt="" className="h-3.5 w-5 rounded-sm object-cover" />}
-                                <span>{c.name}</span>
-                                <span className="font-mono-num text-[11px] text-[#b3a8bf]">{c.cost}g</span>
-                              </span>
-                            ))}
-                            {plan.recipeCost > 0 && (
-                              <span className="rounded-md border border-[#e2b154]/30 bg-[#e2b154]/10 px-2 py-1 font-mono-num text-[11px] text-[#e2b154]">
-                                + Recipe ({plan.recipeCost}g)
-                              </span>
-                            )}
-                          </div>
+                          <ItemRecipeTree dataset={dataset} item={plan.item} />
+                          {plan.cheapestBait && (
+                            <p className="mt-2 border-t border-white/10 pt-2 text-[11px] leading-relaxed text-[#cfc6da]">
+                              <strong className="text-[#2dd4bf]">
+                                Best bait: {getItemDisplayName(plan.cheapestBait)} (
+                                {plan.cheapestBait.cost.toLocaleString()}g).
+                              </strong>{' '}
+                              Owning a direct component multiplies this Antique&apos;s shop weight{' '}
+                              {getBaitMultiplier(plan.item, dataset.shopConfig).toFixed(2)}x.{' '}
+                              {plan.components.length > 1
+                                ? 'Every direct component gives the same boost, so the cheapest one costs you least.'
+                                : 'This is its only direct component.'}{' '}
+                              It improves the odds but does not guarantee the offer, which can appear from Round{' '}
+                              {plan.earliestRound}.
+                            </p>
+                          )}
                         </div>
                       </article>
                     );
@@ -227,29 +229,31 @@ export function ItemsAntiquesView({ dataset, activeHero, trackedTargets, onTrack
                 <h3 className="text-lg font-bold text-[#2dd4bf]">
                   {activeHero.name}&apos;s Standard Shop Pool ({filteredHeroItems.length})
                 </h3>
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {filteredHeroItems.map((it) => (
-                    <div
-                      key={it.id}
-                      className="carnival-panel flex items-center justify-between gap-2 rounded-xl p-3"
-                    >
-                      <div className="flex min-w-0 items-center gap-2.5">
-                        {it.imgUrl && (
-                          <img src={it.imgUrl} alt="" className="h-8 w-11 shrink-0 rounded object-cover ring-1 ring-white/15" />
-                        )}
-                        <div className="min-w-0">
-                          <div className="truncate text-xs font-semibold text-[#f3ece1]">{it.name}</div>
-                          <div className="font-mono-num text-[11px] text-[#e2b154]">{it.cost.toLocaleString()}g</div>
+                    <div key={it.id} className="carnival-panel min-w-0 rounded-xl p-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          {it.imgUrl && (
+                            <img src={it.imgUrl} alt="" className="h-8 w-11 shrink-0 rounded object-cover ring-1 ring-white/15" />
+                          )}
+                          <div className="min-w-0">
+                            <div className="text-xs font-semibold text-[#f3ece1]">{getItemDisplayName(it)}</div>
+                            <div className="font-mono-num text-[11px] text-[#e2b154]">{it.cost.toLocaleString()}g</div>
+                          </div>
                         </div>
+                        <button
+                          type="button"
+                          onClick={() => onTrackAndOpenShop(it.id)}
+                          className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-md border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] text-[#d6cde0] hover:border-[#2dd4bf]/50 hover:text-[#5eead4]"
+                        >
+                          <span>Shop</span>
+                          <ArrowUpRight className="h-3 w-3" />
+                        </button>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => onTrackAndOpenShop(it.id)}
-                        className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-md border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] text-[#d6cde0] hover:border-[#2dd4bf]/50 hover:text-[#5eead4]"
-                      >
-                        <span>Shop</span>
-                        <ArrowUpRight className="h-3 w-3" />
-                      </button>
+                      <div className="mt-2.5 border-t border-white/10 pt-2.5">
+                        <ItemRecipeTree dataset={dataset} item={it} compact />
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -257,9 +261,9 @@ export function ItemsAntiquesView({ dataset, activeHero, trackedTargets, onTrack
             )}
           </div>
         )
-      ) : allAntiques.length === 0 ? (
+      ) : catalogueItems.length === 0 ? (
         <div className="carnival-panel flex flex-wrap items-center justify-between gap-3 rounded-2xl p-5 text-sm text-[#b3a8bf]">
-          <span>No Antiques match &quot;{search}&quot;.</span>
+          <span>No {scope === 'all_antiques' ? 'Antiques' : 'items'} match &quot;{search}&quot;.</span>
           <button
             type="button"
             onClick={() => setSearch('')}
@@ -269,16 +273,17 @@ export function ItemsAntiquesView({ dataset, activeHero, trackedTargets, onTrack
           </button>
         </div>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
-          {allAntiques.map((item) => {
-            const heroCanBuild = activeHero.antiquePool.includes(item.id);
+        <div className="grid items-start gap-4 md:grid-cols-2">
+          {catalogueItems.map((item) => {
+            const heroCanBuild = item.eligibleHeroes.includes(activeHero.internalName);
+            const isTracked = trackedTargets.includes(item.id);
             return (
               <article
                 key={item.id}
-                className={`rounded-2xl p-4 ${heroCanBuild ? 'carnival-panel-gold' : 'carnival-panel opacity-85'}`}
+                className={`rounded-2xl p-4 ${heroCanBuild ? 'carnival-panel-gold' : 'carnival-panel'}`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div className="flex min-w-0 flex-1 items-center gap-3">
+                  <div className="flex min-w-0 flex-auto basis-52 items-center gap-3">
                     {item.imgUrl && (
                       <img
                         src={item.imgUrl}
@@ -288,20 +293,41 @@ export function ItemsAntiquesView({ dataset, activeHero, trackedTargets, onTrack
                       />
                     )}
                     <div className="flex flex-wrap items-center gap-2">
-                      <h4 className="text-base font-bold text-[#f3ece1]">{item.name}</h4>
-                      <span className="font-mono-num text-xs text-[#e2b154]">{item.cost.toLocaleString()}g</span>
+                      <h4 className="text-base font-bold text-[#f3ece1]">{getItemDisplayName(item)}</h4>
+                      <span className="font-mono-num text-xs text-[#e2b154]">{item.eventOnly ? 'Event item' : `${item.cost.toLocaleString()}g`}</span>
                       <span className="rounded bg-white/10 px-1.5 py-0.5 font-mono-num text-[11px] text-[#b3a8bf]">
-                        {item.eligibleHeroes.length}/31 heroes
+                        {item.eligibleHeroes.length > 0
+                          ? `${item.eligibleHeroes.length}/${dataset.heroes.length} heroes`
+                          : 'No hero shop pool'}
                       </span>
+                      {item.isLimitedTimePool && (
+                        <span className="rounded bg-white/10 px-1.5 py-0.5 text-[11px] text-[#d6cde0]">
+                          Limited-time offer pool
+                        </span>
+                      )}
                     </div>
                   </div>
                   {heroCanBuild ? (
-                    <span className="rounded-md bg-[#2dd4bf]/15 px-2 py-0.5 font-mono-num text-[11px] font-semibold text-[#5eead4]">
-                      Eligible on {activeHero.name}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded-md bg-[#2dd4bf]/15 px-2 py-0.5 font-mono-num text-[11px] font-semibold text-[#5eead4]">
+                        Eligible on {activeHero.name}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => onTrackAndOpenShop(item.id)}
+                        className={`inline-flex min-h-[34px] items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium transition ${
+                          isTracked
+                            ? 'border-[#2dd4bf] bg-[#2dd4bf]/15 text-[#99f6e4]'
+                            : 'border-[#e2b154]/40 bg-[#e2b154]/10 text-[#f5ce7a] hover:bg-[#e2b154]/20'
+                        }`}
+                      >
+                        {isTracked ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
+                        <span>{isTracked ? 'Tracked' : 'Track in Shop'}</span>
+                      </button>
+                    </div>
                   ) : (
                     <span className="rounded-md bg-[#f43f5e]/10 px-2 py-0.5 font-mono-num text-[11px] text-[#fda4af]">
-                      Not on {activeHero.name}
+                      Outside {activeHero.name}&apos;s shop pool
                     </span>
                   )}
                 </div>
@@ -309,6 +335,9 @@ export function ItemsAntiquesView({ dataset, activeHero, trackedTargets, onTrack
                   const desc = cleanTooltipCopy(item.description) || formatItemStatSummary(item.values);
                   return desc ? <p className="mt-2 text-xs leading-relaxed text-[#cfc6da]">{desc}</p> : null;
                 })()}
+                <div className="mt-3 rounded-xl border border-white/10 bg-[#100c15] p-2.5">
+                  <ItemRecipeTree dataset={dataset} item={item} />
+                </div>
               </article>
             );
           })}

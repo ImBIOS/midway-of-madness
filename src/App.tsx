@@ -234,7 +234,7 @@ function loadSavedSession(): PersistedSessionState {
 
     const shopState: ShopSessionState = {
       ownedComponents: asStringArray(rawShop.ownedComponents),
-      offeredSlots: asStringArray(rawShop.offeredSlots).slice(0, 4),
+      offeredSlots: asStringArray(rawShop.offeredSlots),
       discountedId: typeof rawShop.discountedId === 'string' && rawShop.discountedId ? rawShop.discountedId : null,
       ltoType,
       ltoItemId:
@@ -361,6 +361,7 @@ export default function App() {
   const setTab = useCallback((nextTab: TabKey) => {
     setHudModeState(false);
     setTabState(nextTab);
+    window.scrollTo({ top: 0, behavior: 'instant' });
     if (window.location.hash !== `#${nextTab}`) {
       window.history.pushState(null, '', `#${nextTab}`);
     }
@@ -410,8 +411,8 @@ export default function App() {
   useEffect(() => {
     let cancelled = false;
     setError(null);
-    const dataUrl = `${import.meta.env.BASE_URL}data/midway-data.json`;
-    fetch(dataUrl)
+    const dataUrl = `${import.meta.env.BASE_URL}data/midway-data.json?schema=2`;
+    fetch(dataUrl, { cache: 'no-cache' })
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json() as Promise<MidwayDataset>;
@@ -511,7 +512,7 @@ export default function App() {
         }));
       }
 
-      if (result.matchedItems.length > 0 || result.detectedLtoType !== null) {
+      if (result.sceneType === 'shop') {
         const ltoMatchedItem =
           result.detectedLtoType === 'item' ? result.matchedItems[0] ?? null : null;
         setSession((prev) => ({
@@ -519,13 +520,13 @@ export default function App() {
           shopState: {
             ...prev.shopState,
             ...(result.matchedItems.length > 0
-              ? { offeredSlots: result.matchedItems.slice(0, 4).map((i) => i.id) }
+              ? { offeredSlots: result.matchedItems.filter((item) => item !== ltoMatchedItem && !item.eventOnly).slice(0, ds.shopConfig.maxRegularItems).map((i) => i.id) }
               : {}),
             ...(result.detectedLtoType ? { ltoType: result.detectedLtoType } : {}),
             ...(ltoMatchedItem
               ? {
                   ltoItemId: ltoMatchedItem.id,
-                  ltoCost: Math.max(0, Math.round(ltoMatchedItem.cost * 0.8)),
+                  ltoCost: Math.max(0, Math.round(ltoMatchedItem.cost * (1 - ds.shopConfig.limitedTimeDiscountPct / 100))),
                 }
               : {}),
           },
@@ -803,14 +804,12 @@ export default function App() {
     const heroName = dataset?.heroes.find((h) => h.internalName === internalName)?.name ?? 'Hero';
     updateContext({ heroInternalName: internalName });
     setTab('guide');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
     showToast(`Locked ${heroName} — follow your Round ${ctx.round} Play Guide`);
   };
 
   const openCodexAt = (section: CodexSection = 'items') => {
     setCodexSection(section);
     setTab('codex');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleInstallDesktopGsi = async () => {
@@ -1289,10 +1288,9 @@ export default function App() {
       <footer className="mx-auto mt-14 max-w-6xl border-t border-white/10 px-4 pt-6 text-xs text-[#a99eb5] sm:px-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <strong className="text-[#e6dff0]">Midway Oracle</strong> is free, ad-free, and open source. Updated daily
-            via GitHub Actions from{' '}
+            <strong className="text-[#e6dff0]">Midway Oracle</strong> is free, ad-free, and open source. Daily sync scheduled via GitHub Actions using{' '}
             <a
-              href="https://github.com/SteamDatabase/GameTracking-Dota2"
+              href={`https://github.com/SteamDatabase/GameTracking-Dota2/tree/${dataset.meta.valveCommitSha}`}
               target="_blank"
               rel="noreferrer"
               className="text-[#e2b154] underline decoration-[#e2b154]/40"
@@ -1301,7 +1299,7 @@ export default function App() {
             </a>{' '}
             and{' '}
             <a
-              href="https://www.opendota.com/"
+              href="https://www.opendota.com/explorer"
               target="_blank"
               rel="noreferrer"
               className="text-[#2dd4bf] underline decoration-[#2dd4bf]/40"

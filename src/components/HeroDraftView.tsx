@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
-  CheckCircle2,
   ChevronDown,
   ChevronUp,
   Crown,
@@ -19,11 +18,14 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import type { HeroEntry, HeroTier, MidwayDataset } from '../types/midway';
+import type { DatasetMeta, HeroEntry, HeroTier, MidwayDataset } from '../types/midway';
 import {
   evaluateSquad,
+  formatRecord,
+  formatSamplePeriod,
   isHeroInComfortPool,
   rankHeroesForDraft,
+  signed,
   type ComfortTier,
   type DraftCandidate,
 } from '../engine/heroDraft';
@@ -100,6 +102,165 @@ function formatComfortLabel(c: DraftCandidate): string {
     return '★ Comfort Hero';
   }
   return 'New to you · 0 games';
+}
+
+interface EvidenceRow {
+  label: string;
+  winRate: number;
+  wins: number;
+  games: number;
+  note?: string;
+}
+
+function buildEvidenceRows(c: DraftCandidate, mode: 'all' | 'highRank', teammateCount: number): EvidenceRow[] {
+  const allRanks: EvidenceRow = {
+    label: `${c.hero.name}, all ranks`,
+    winRate: c.hero.winRate,
+    wins: c.hero.wins,
+    games: c.hero.games,
+  };
+  const divine: EvidenceRow = {
+    label: `${c.hero.name}, Divine+`,
+    winRate: c.hero.highRankWinRate,
+    wins: c.hero.highRankWins,
+    games: c.hero.highRankGames,
+  };
+  const rows = mode === 'highRank' ? [divine, allRanks] : [allRanks, divine];
+
+  if (c.exactLiveStat) {
+    rows.push({
+      label: teammateCount === 3 ? 'This full team, live, all ranks' : 'Teams with these heroes, live, all ranks',
+      winRate: c.exactLiveStat.winRate,
+      wins: c.exactLiveStat.wins,
+      games: c.exactLiveStat.games,
+    });
+  }
+  for (const p of c.pairBreakdowns) {
+    rows.push({
+      label: `Duo with ${p.teammateName}, all ranks`,
+      winRate: p.winRate,
+      wins: p.wins,
+      games: p.games,
+      note: `${signed(p.synergyLift, 1)} pts lift (calculated)`,
+    });
+  }
+  for (const [team, kind] of [
+    [c.matchingTopTeams[0], 'high-win'],
+    [c.matchingAvoidTeams[0], 'low-win'],
+  ] as const) {
+    if (!team) continue;
+    rows.push({
+      label: teammateCount === 3 ? `This full team, all ranks` : `A listed ${kind} team with these heroes, all ranks`,
+      winRate: team.winRate,
+      wins: team.wins,
+      games: team.games,
+    });
+  }
+  return rows;
+}
+
+function buildPersonalRows(c: DraftCandidate): EvidenceRow[] {
+  const stat = c.personalStat;
+  if (!stat) return [];
+  const rows: EvidenceRow[] = [];
+  if (stat.midwayGames > 0) {
+    rows.push({
+      label: 'You, Midway',
+      winRate: stat.midwayWinRate ?? (stat.midwayWins / stat.midwayGames) * 100,
+      wins: stat.midwayWins,
+      games: stat.midwayGames,
+    });
+  }
+  if (stat.allGames > 0) {
+    rows.push({ label: 'You, Dota 2 games', winRate: stat.allWinRate, wins: stat.allWins, games: stat.allGames });
+  }
+  return rows;
+}
+
+function CandidateEvidence({
+  candidate: c,
+  meta,
+  mode,
+  teammateCount,
+  liveQueriedAt,
+  profileSyncedAt,
+  personalScored,
+}: {
+  candidate: DraftCandidate;
+  meta: DatasetMeta;
+  mode: 'all' | 'highRank';
+  teammateCount: number;
+  liveQueriedAt: string | null;
+  profileSyncedAt: number | null;
+  personalScored: boolean;
+}) {
+  const personalRows = buildPersonalRows(c);
+  const rows = [...buildEvidenceRows(c, mode, teammateCount), ...personalRows];
+  return (
+    <>
+      <section aria-label={`Recorded results for ${c.hero.name}`} className="mt-3">
+        <h5 className="text-[11px] font-semibold text-[#99f6e4]">Measured results</h5>
+        <dl className="mt-1 divide-y divide-white/[0.06] text-[11px]">
+          {rows.map((row) => (
+            <div key={row.label} className="flex items-start justify-between gap-3 py-1.5">
+              <dt className="min-w-0 text-[#d6cde0]">
+                {row.label}
+                {row.note && <span className="block text-[#b3a8bf]">{row.note}</span>}
+              </dt>
+              <dd className="shrink-0 text-right font-mono-num">
+                <strong className="text-[#f3ece1]">{row.winRate.toFixed(1)}%</strong>
+                <span className="block text-[#b3a8bf]">
+                  {row.wins.toLocaleString('en-US')} / {row.games.toLocaleString('en-US')} won
+                </span>
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <p className="mt-1 text-[11px] leading-relaxed text-[#b3a8bf]">
+          Source: OpenDota public matches, {formatSamplePeriod(meta)}.
+          {c.exactLiveStat && liveQueriedAt
+            ? ` Live results queried on ${new Date(liveQueriedAt).toLocaleString()}.`
+            : ''}
+          {personalRows.length > 0 && profileSyncedAt
+            ? ` Your rows: OpenDota profile history, synced ${new Date(profileSyncedAt).toLocaleDateString()}${personalScored ? '' : ', not used in this score'}.`
+            : ''}
+        </p>
+      </section>
+
+      <section aria-label={`Score factors for ${c.hero.name}`} className="mt-3 border-t border-white/10 pt-2.5">
+        <h5 className="text-[11px] font-semibold text-[#ffe29a]">Why this score</h5>
+        <ul className="mt-1 space-y-1.5 text-[11px]">
+          {c.scoreFactors.map((f) => (
+            <li key={f.label}>
+              <div className="flex items-start justify-between gap-3">
+                <span className="text-[#d6cde0]">
+                  {f.label}{' '}
+                  <span className={f.basis === 'judgment' ? 'text-[#fde68a]' : 'text-[#7cf3e2]'}>
+                    ({f.basis === 'judgment' ? 'our judgment' : 'calculated'})
+                  </span>
+                </span>
+                <strong className="shrink-0 font-mono-num text-[#f3ece1]">{signed(f.value)}</strong>
+              </div>
+              {f.basis === 'judgment' && <p className="mt-0.5 leading-relaxed text-[#b3a8bf]">{f.detail}</p>}
+            </li>
+          ))}
+        </ul>
+        <details className="mt-1.5 text-[11px] text-[#b3a8bf]">
+          <summary className="cursor-pointer py-1 text-[#d6cde0] hover:text-[#fff6e5]">How it is calculated</summary>
+          <ul className="mt-1 space-y-1 leading-relaxed">
+            {c.scoreFactors
+              .filter((f) => f.basis === 'calculated')
+              .map((f) => (
+                <li key={f.label}>
+                  <strong className="text-[#d6cde0]">{f.label}:</strong> {f.detail}
+                </li>
+              ))}
+            <li>We chose the weights. The score ranks heroes and does not predict your win rate.</li>
+          </ul>
+        </details>
+      </section>
+    </>
+  );
 }
 
 export function HeroDraftView({
@@ -319,7 +480,7 @@ export function HeroDraftView({
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="font-mono-num text-xs uppercase tracking-[0.2em] text-[#e2b154]">
-            Step 1 of 2 · {dataset.meta.totalRuns.toLocaleString()} Daily Runs
+            Step 1 of 2 · {dataset.meta.totalRuns.toLocaleString()} recorded runs
           </p>
           <h2 className="mt-1 text-2xl font-bold text-[#f3ece1] sm:text-3xl">
             Pick Your Best Hero
@@ -327,6 +488,10 @@ export function HeroDraftView({
           <p className="mt-1 max-w-xl text-sm text-[#b3a8bf]">
             Sync your Dota 2 hero history or pick teammates, then click <strong>Play as</strong> on your hero for your
             round-by-round guide.
+          </p>
+          <p className="mt-1 max-w-xl text-xs text-[#b3a8bf]">
+            OpenDota public matches, {formatSamplePeriod(dataset.meta)}. Divine+ means the match’s average rank is
+            Divine or higher ({dataset.meta.highRankRuns.toLocaleString()} runs).
           </p>
         </div>
 
@@ -364,7 +529,7 @@ export function HeroDraftView({
                 : 'border-white/15 bg-[#15101c] text-[#b3a8bf] hover:text-[#f3ece1]'
             }`}
           >
-            Free Heroes Only (8)
+            Free Heroes Only ({dataset.heroes.filter((h) => h.isFree).length})
           </button>
         </div>
       </div>
@@ -412,7 +577,9 @@ export function HeroDraftView({
                   </p>
                 ) : (
                   <p className="mt-0.5 text-xs text-[#b3a8bf]">
-                    Recommendations now boost heroes you know well and flag 0-game heroes.
+                    {personalWeight === 'meta'
+                      ? 'Meta Only is on, so your history does not change the scores.'
+                      : 'Your games and win rate on each hero change its score.'}
                   </p>
                 )}
               </div>
@@ -757,7 +924,7 @@ export function HeroDraftView({
             <p className="mt-0.5 text-xs text-[#b3a8bf]">
               {squadFull
                 ? '3/3 teammates locked. Remove one above to swap a teammate.'
-                : 'Select up to 3 teammates below, or leave empty to view the strongest solo picks.'}
+                : 'Select up to 3 teammates below, or leave empty to rank heroes on their own.'}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -773,8 +940,8 @@ export function HeroDraftView({
                   {liveLoading
                     ? 'Querying OpenDota...'
                     : activeLiveStats
-                      ? 'Refresh Live Exact WR'
-                      : 'Query Exact Team WR Live (OpenDota)'}
+                      ? 'Refresh Live Team Win Rates'
+                      : 'Get Live Team Win Rates (OpenDota)'}
                 </span>
               </button>
             )}
@@ -819,7 +986,7 @@ export function HeroDraftView({
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-xs font-semibold text-[#f3ece1]">{hero.name}</div>
                   <div className="font-mono-num text-[11px] text-[#2dd4bf]">
-                    {hero.winRate.toFixed(1)}% · {hero.tier}
+                    {hero.winRate.toFixed(1)}% all ranks · {hero.tier}
                   </div>
                 </div>
                 <button
@@ -959,13 +1126,11 @@ export function HeroDraftView({
             <div className="flex items-center gap-2">
               <Database className="h-4 w-4 shrink-0 text-[#2dd4bf]" />
               <span>
-                Live OpenDota exact-lineup query returned{' '}
-                <strong>{Object.keys(activeLiveStats).length} candidate heroes</strong> across{' '}
-                <strong>{liveResult.totalMatchedRuns.toLocaleString()} exact matches</strong> with your selected
-                teammates.
+                Live OpenDota results for <strong>{Object.keys(activeLiveStats).length} candidate heroes</strong> on
+                teams that include your selected teammates. All ranks, so Divine+ does not filter these.
               </span>
             </div>
-            <span className="font-mono-num text-[11px] text-[#5eead4]">LIVE OPENDOTA SQL</span>
+            <span className="font-mono-num text-[11px] text-[#5eead4]">Queried {new Date(liveResult.queriedAt).toLocaleString()}</span>
           </div>
         )}
       </div>
@@ -982,10 +1147,8 @@ export function HeroDraftView({
             )}
           </h3>
           <span className="font-mono-num text-[11px] text-[#b3a8bf]">
-            {personalizationActive ? 'Your Hero History + ' : ''}
-            {activeLiveStats
-              ? 'Live Exact OpenDota WR + Duo Synergy + Roles'
-              : 'OpenDota Strength + 465-Duo Synergy + Roles'}
+            Ranked by {personalizationActive ? 'your history + ' : ''}hero rating
+            {teammateIds.length > 0 ? ` + ${activeLiveStats ? 'live team results + ' : ''}duo lift + role judgment` : ''}
           </span>
         </div>
 
@@ -1057,65 +1220,40 @@ export function HeroDraftView({
                   </div>
                 )}
 
-                <div className="mt-3 grid grid-cols-2 gap-2 font-mono-num text-xs">
+                <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
                   <div className="rounded-lg bg-[#110d17] p-2">
-                    <div className="text-[11px] text-[#b3a8bf]">
-                      {c.exactLiveStat ? 'LIVE EXACT WR' : teammateIds.length > 0 ? 'Est. Team WR' : 'Hero Win Rate'}
-                    </div>
-                    <div className="mt-0.5 text-sm font-bold text-[#2dd4bf]">
-                      {c.estimatedSquadWinRate.toFixed(1)}%
-                      {c.exactLiveStat && (
-                        <span className="ml-1 text-[11px] font-normal text-[#b3a8bf]">
-                          ({c.exactLiveStat.games.toLocaleString()})
-                        </span>
-                      )}
-                    </div>
+                    <div className="text-[11px] text-[#b3a8bf]">Draft score</div>
+                    <div className="mt-0.5 font-mono-num text-sm font-bold text-[#e2b154]">{signed(c.draftScore)}</div>
+                    <div className="text-[11px] text-[#b3a8bf]">Calculated ranking</div>
                   </div>
                   <div className="rounded-lg bg-[#110d17] p-2">
                     <div className="text-[11px] text-[#b3a8bf]">
-                      {teammateIds.length > 0 ? 'Avg Synergy Lift' : 'Divine+ WR'}
+                      {c.exactLiveStat
+                        ? 'Live team win rate'
+                        : teammateIds.length > 0
+                          ? 'Team win rate estimate'
+                          : `Win rate, ${mode === 'highRank' ? 'Divine+' : 'all ranks'}`}
                     </div>
-                    <div className="mt-0.5 text-sm font-bold text-[#e2b154]">
-                      {teammateIds.length > 0 ? (
-                        <span className={c.avgSynergyLift >= 0 ? 'text-[#2dd4bf]' : 'text-[#fda4af]'}>
-                          {c.avgSynergyLift >= 0 ? '+' : ''}
-                          {c.avgSynergyLift.toFixed(2)}%
-                        </span>
-                      ) : (
-                        `${c.hero.highRankWinRate.toFixed(1)}%`
-                      )}
+                    <div className="mt-0.5 font-mono-num text-sm font-bold text-[#2dd4bf]">
+                      {c.estimatedSquadWinRate.toFixed(1)}%
+                    </div>
+                    <div className="text-[11px] text-[#b3a8bf]">
+                      {c.exactLiveStat || teammateIds.length === 0
+                        ? 'Measured'
+                        : 'Calculated: average hero win rate + duo lift'}
                     </div>
                   </div>
                 </div>
 
-                {c.pairBreakdowns.length > 0 && (
-                  <div className="mt-2.5 space-y-1">
-                    {c.pairBreakdowns.map((p) => (
-                      <div
-                        key={p.teammateId}
-                        className="flex items-center justify-between rounded-md bg-white/[0.03] px-2 py-1 font-mono-num text-[11px]"
-                      >
-                        <span className="text-[#d6cde0]">w/ {p.teammateName}</span>
-                        <span>
-                          <strong className="text-[#f3ece1]">{p.winRate.toFixed(1)}%</strong>{' '}
-                          <span className={p.synergyLift >= 0 ? 'text-[#2dd4bf]' : 'text-[#fda4af]'}>
-                            ({p.synergyLift >= 0 ? '+' : ''}
-                            {p.synergyLift.toFixed(1)}%)
-                          </span>
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                <ul className="mt-2.5 space-y-1 text-[11px] text-[#cfc6da]">
-                  {c.reasons.slice(0, 3).map((r) => (
-                    <li key={r} className="flex items-start gap-1.5">
-                      <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-[#2dd4bf]" />
-                      <span>{r}</span>
-                    </li>
-                  ))}
-                </ul>
+                <CandidateEvidence
+                  candidate={c}
+                  meta={dataset.meta}
+                  mode={mode}
+                  teammateCount={teammateIds.length}
+                  liveQueriedAt={liveResult?.queriedAt ?? null}
+                  profileSyncedAt={playerProfile?.syncedAt ?? null}
+                  personalScored={personalWeight !== 'meta'}
+                />
               </div>
 
               <button
@@ -1157,7 +1295,7 @@ export function HeroDraftView({
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h3 className="flex items-center gap-2 text-base font-bold text-[#f3ece1]">
               <Sparkles className="h-4 w-4 text-[#2dd4bf]" />
-              All {tableRows.length} Candidate Heroes Ranked
+              {tableRows.length} Candidate Heroes by Draft Score
             </h3>
             <div className="relative">
               <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#b3a8bf]" />
@@ -1189,19 +1327,24 @@ export function HeroDraftView({
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[820px] text-left text-xs">
+              <p className="mb-2 text-[11px] text-[#b3a8bf]">
+                Win rates are measured: OpenDota public matches, {formatSamplePeriod(dataset.meta)}. Score, rating and
+                duo lift are calculated from them. Role, listed-team and new-hero adjustments are our judgment.
+              </p>
+              <table className="w-full min-w-[980px] text-left text-xs">
                 <thead>
                   <tr className="border-b border-white/10 font-mono-num text-[11px] uppercase tracking-wider text-[#b3a8bf]">
                     <th className="py-2 pr-3">Hero</th>
                     <th className="px-2 py-2">Tier</th>
                     {hasPersonalizationData && <th className="px-2 py-2">Your History</th>}
-                    <th className="px-2 py-2 text-right">Strength</th>
+                    <th className="px-2 py-2 text-right">Score</th>
+                    <th className="px-2 py-2 text-right">Hero Rating</th>
                     <th className="px-2 py-2 text-right">
-                      {activeLiveStats ? 'Live Exact WR' : 'All WR'}
+                      {activeLiveStats ? 'Live Team WR (or All Ranks)' : 'All Ranks WR'}
                     </th>
                     <th className="px-2 py-2 text-right">Divine+ WR</th>
                     <th className="px-2 py-2 text-right">
-                      {teammateIds.length > 0 ? 'Synergy Lift' : 'Unlock'}
+                      {teammateIds.length > 0 ? 'Avg Duo Lift' : 'Unlock'}
                     </th>
                     <th className="px-2 py-2">Why Pick</th>
                     <th className="py-2 pl-2 text-right">Actions</th>
@@ -1243,7 +1386,7 @@ export function HeroDraftView({
                                 className={`inline-block rounded border px-1.5 py-0.5 text-[11px] font-semibold ${COMFORT_STYLES[c.comfortTier]}`}
                               >
                                 {c.personalStat && c.personalStat.allGames > 0
-                                  ? `${c.personalStat.allGames}g · ${c.personalStat.allWinRate.toFixed(0)}%`
+                                  ? `${c.personalStat.allWins}/${c.personalStat.allGames} won · ${c.personalStat.allWinRate.toFixed(0)}%`
                                   : c.isFavorite
                                     ? '★ Comfort'
                                     : '0g · New'}
@@ -1253,6 +1396,9 @@ export function HeroDraftView({
                             )}
                           </td>
                         )}
+                        <td className="px-2 py-2.5 text-right font-mono-num font-bold text-[#e2b154]">
+                          {signed(c.draftScore)}
+                        </td>
                         <td className="px-2 py-2.5 text-right font-mono-num font-semibold">
                           <span className={c.hero.strengthDelta >= 0 ? 'text-[#2dd4bf]' : 'text-[#fda4af]'}>
                             {c.hero.strengthDelta >= 0 ? '+' : ''}
@@ -1262,23 +1408,37 @@ export function HeroDraftView({
                         <td className="px-2 py-2.5 text-right font-mono-num text-[#f3ece1]">
                           {c.exactLiveStat ? (
                             <span className="font-bold text-[#2dd4bf]">
-                              {c.exactLiveStat.winRate.toFixed(1)}%{' '}
-                              <span className="text-[11px] font-normal text-[#b3a8bf]">
-                                ({c.exactLiveStat.games})
-                              </span>
+                              {c.exactLiveStat.winRate.toFixed(1)}%
                             </span>
                           ) : (
-                            `${c.hero.winRate.toFixed(1)}%`
+                            <span>
+                              {c.hero.winRate.toFixed(1)}%{activeLiveStats ? ' (all ranks)' : ''}
+                            </span>
                           )}
+                          <span className="block whitespace-nowrap text-[11px] text-[#b3a8bf]">
+                            {c.exactLiveStat
+                              ? formatRecord(c.exactLiveStat.wins, c.exactLiveStat.games)
+                              : formatRecord(c.hero.wins, c.hero.games)}
+                          </span>
                         </td>
                         <td className="px-2 py-2.5 text-right font-mono-num text-[#5eead4]">
                           {c.hero.highRankWinRate.toFixed(1)}%
+                          <span className="block whitespace-nowrap text-[11px] text-[#b3a8bf]">
+                            {formatRecord(c.hero.highRankWins, c.hero.highRankGames)}
+                          </span>
                         </td>
                         <td className="px-2 py-2.5 text-right font-mono-num">
                           {teammateIds.length > 0 ? (
                             <span className={c.avgSynergyLift >= 0 ? 'text-[#2dd4bf]' : 'text-[#fda4af]'}>
-                              {c.avgSynergyLift >= 0 ? '+' : ''}
-                              {c.avgSynergyLift.toFixed(2)}%
+                              {signed(c.avgSynergyLift)} pts
+                              {c.pairBreakdowns.map((p) => (
+                                <span
+                                  key={p.teammateId}
+                                  className="block whitespace-nowrap text-[11px] text-[#b3a8bf]"
+                                >
+                                  {p.teammateName}: {formatRecord(p.wins, p.games)}
+                                </span>
+                              ))}
                             </span>
                           ) : c.hero.isFree ? (
                             <span className="text-[#5eead4]">Free</span>
@@ -1288,6 +1448,11 @@ export function HeroDraftView({
                         </td>
                         <td className="max-w-[260px] px-2 py-2.5 text-[11px] text-[#cfc6da]">
                           {c.reasons.slice(0, 2).join(' · ')}
+                          <span className="mt-0.5 block font-mono-num text-[#b3a8bf]">
+                            {c.scoreFactors
+                              .map((f) => `${f.label} ${signed(f.value)}${f.basis === 'judgment' ? ' (judgment)' : ''}`)
+                              .join(' · ')}
+                          </span>
                         </td>
                         <td className="py-2.5 pl-2 text-right">
                           <div className="inline-flex items-center gap-1.5">
@@ -1342,10 +1507,11 @@ export function HeroDraftView({
           <div className="carnival-panel rounded-2xl p-4 sm:p-5">
             <h3 className="flex items-center gap-2 text-base font-bold text-[#5eead4]">
               <Crown className="h-4 w-4 text-[#e2b154]" />
-              Top Proven 4-Hero Teams (OpenDota Live)
+              Highest Win Rate 4-Hero Teams
             </h3>
             <p className="mt-0.5 text-[11px] text-[#b3a8bf]">
-              Click any squad to load its first 3 heroes as your teammates and see the 4th pick breakdown.
+              Measured across all ranks, {formatSamplePeriod(dataset.meta)}. Only teams with 250+ runs are listed. Click any
+              squad to load its first 3 heroes as your teammates and see the 4th pick breakdown.
             </p>
             <div className="mt-3 space-y-2">
               {dataset.topTeams.slice(0, 8).map((team, idx) => {
@@ -1381,7 +1547,7 @@ export function HeroDraftView({
                     <div className="text-right font-mono-num text-xs">
                       <div className="font-bold text-[#2dd4bf]">{team.winRate.toFixed(1)}% WR</div>
                       <div className="text-[11px] text-[#b3a8bf]">
-                        {team.games.toLocaleString()} runs · {formatDuration(team.avgWinDurationSec)}
+                        {formatRecord(team.wins, team.games)} · {formatDuration(team.avgWinDurationSec)}
                       </div>
                     </div>
                   </button>
@@ -1393,8 +1559,11 @@ export function HeroDraftView({
           <div className="carnival-panel rounded-2xl p-4 sm:p-5">
             <h3 className="flex items-center gap-2 text-base font-bold text-[#fda4af]">
               <ShieldCheck className="h-4 w-4 text-[#f43f5e]" />
-              Lowest Winrate 4-Hero Teams To Avoid
+              Lowest Win Rate 4-Hero Teams
             </h3>
+            <p className="mt-0.5 text-[11px] text-[#b3a8bf]">
+              Same OpenDota sample and 250-run minimum. A low record does not prove the heroes caused the losses.
+            </p>
             <div className="mt-3 space-y-2">
               {dataset.avoidTeams.slice(0, 8).map((team) => (
                 <div
@@ -1419,7 +1588,7 @@ export function HeroDraftView({
                   </div>
                   <div className="text-right font-mono-num text-xs">
                     <div className="font-bold text-[#fda4af]">{team.winRate.toFixed(1)}% WR</div>
-                    <div className="text-[11px] text-[#b3a8bf]">{team.games.toLocaleString()} runs</div>
+                    <div className="text-[11px] text-[#b3a8bf]">{formatRecord(team.wins, team.games)}</div>
                   </div>
                 </div>
               ))}

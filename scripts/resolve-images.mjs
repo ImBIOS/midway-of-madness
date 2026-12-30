@@ -11,6 +11,7 @@ const CUSTOM_LOCAL_ITEM_ICONS = new Set([
 ]);
 
 const ITEM_CDN_ALIASES = {
+  item_dark_carnival_tome_of_aghanim: 'tome_of_aghanim',
   item_necronomicon_4: 'demonicon',
   item_dc_arcanists_armor: 'force_field',
   item_dc_khanda: 'angels_demise',

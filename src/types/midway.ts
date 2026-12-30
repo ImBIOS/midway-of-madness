@@ -112,6 +112,8 @@ export interface ShopItemEntry {
   isAntique: boolean;
   excludeInCraftables: boolean;
   recipes: ItemRecipe[];
+  recipeDisabled?: boolean;
+  eventOnly?: boolean;
   components: string[];
   buildsInto: string[];
   eligibleHeroes: string[];
@@ -187,6 +189,7 @@ export interface EventNpcOffer {
   label: string;
   description: string;
   affixId?: string;
+  itemIds?: string[];
   values?: Record<string, string>;
 }
 
