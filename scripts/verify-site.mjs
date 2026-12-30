@@ -55,7 +55,10 @@ for (const page of pages) {
       if (target.origin === root.origin) targets.push(target);
     } })
     .on('img, script[src], link[href]', { element(e) {
-      if (e.tagName === 'img') check(e.hasAttribute('alt'), 'Image missing alt');
+      if (e.tagName === 'img') {
+        check(e.hasAttribute('alt'), 'Image missing alt');
+        check(Number(e.getAttribute('width')) > 0 && Number(e.getAttribute('height')) > 0, 'Image missing dimensions');
+      }
       if (e.getAttribute('rel') === 'canonical') return;
       const asset = new URL(e.getAttribute('href') ?? e.getAttribute('src'), url);
       if (asset.origin === root.origin) {
@@ -82,6 +85,7 @@ for (const page of pages) {
     check(graph[1]?.itemListElement.at(-1).item === url, 'Breadcrumb does not end at the current page');
   } else {
     check(body.includes(data.meta.totalRuns.toLocaleString('en-US')), 'Draft missing from initial HTML');
+    check(html.includes(`data-snapshot="${data.meta.generatedAt}"`), 'Draft snapshot differs from the published data');
   }
   if (page.hero) {
     const { wins, games, highRankWins, highRankGames } = page.hero;

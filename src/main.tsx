@@ -1,11 +1,11 @@
 import { StrictMode } from 'react';
-import { createRoot } from 'react-dom/client';
+import { createRoot, hydrateRoot, type Root } from 'react-dom/client';
 import { Database, RefreshCw } from 'lucide-react';
 import type { MidwayDataset } from './types/midway';
 import { GuideLinks } from './components/GuideLinks';
 import { isTauriDesktop } from './bridge/desktopBridge';
 import './index.css';
-import App from './App';
+import App, { SESSION_KEY, STORAGE_KEY } from './App';
 
 if (isTauriDesktop()) {
   document.documentElement.classList.add('desktop-hud-transparent');
@@ -13,12 +13,28 @@ if (isTauriDesktop()) {
 }
 
 const container = document.getElementById('root')!;
-const root = createRoot(container);
+let root: Root | undefined;
+
+function clientRoot() {
+  return root ??= createRoot(container);
+}
+
+// The published HTML represents a fresh draft. A saved session or a newer daily
+// snapshot can change the rankings, so render those directly on the client.
+function matchesPublishedDraft(dataset: MidwayDataset) {
+  if (container.dataset.snapshot !== dataset.meta.generatedAt) return false;
+  if (location.hash && location.hash !== '#draft') return false;
+  try {
+    return !localStorage.getItem(STORAGE_KEY) && !localStorage.getItem(SESSION_KEY);
+  } catch {
+    return false;
+  }
+}
 
 async function start(keepDraft: boolean) {
   // Keep the published draft visible until the live, possibly personalized view is ready.
   if (!keepDraft) {
-    root.render(
+    clientRoot().render(
       <div role="status" className="flex min-h-screen items-center justify-center gap-3 p-6 text-sm text-[#e2b154]">
         <Database className="h-5 w-5 animate-pulse" /> Loading Midway of Madness data…
       </div>
@@ -30,9 +46,11 @@ async function start(keepDraft: boolean) {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const dataset: MidwayDataset = await res.json();
     if (!dataset?.heroes?.length) throw new Error('The daily dataset has no heroes.');
-    root.render(<StrictMode><App dataset={dataset} /></StrictMode>);
+    const app = <StrictMode><App dataset={dataset} /></StrictMode>;
+    if (keepDraft && matchesPublishedDraft(dataset)) root = hydrateRoot(container, app);
+    else clientRoot().render(app);
   } catch (error) {
-    root.render(
+    clientRoot().render(
       <main className="flex min-h-screen items-center justify-center p-6">
         <div className="carnival-panel-gold max-w-md rounded-2xl p-6 text-center">
           <h1 className="text-xl font-bold text-[#fda4af]">Could not load daily Midway dataset</h1>

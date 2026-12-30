@@ -1173,6 +1173,10 @@ export function HeroDraftView({
                       <img
                         src={c.hero.portraitUrl}
                         alt={c.hero.name}
+                        width="80"
+                        height="44"
+                        loading="lazy"
+                        fetchPriority="low"
                         className="h-11 w-20 rounded-lg object-cover ring-1 ring-[#e2b154]/40"
                       />
                       <span className="absolute -left-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-[#e2b154] font-mono-num text-[11px] font-bold text-[#120d17]">

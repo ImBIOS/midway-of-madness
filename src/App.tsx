@@ -83,8 +83,8 @@ interface PersistedSessionState {
   shopState: ShopSessionState;
 }
 
-const STORAGE_KEY = 'midway-oracle-context-v1';
-const SESSION_KEY = 'midway-oracle-session-v1';
+export const STORAGE_KEY = 'midway-oracle-context-v1';
+export const SESSION_KEY = 'midway-oracle-session-v1';
 const REPO_URL = 'https://github.com/ImBIOS/midway-of-madness';
 const FEEDBACK_URL = 'https://github.com/ImBIOS/midway-of-madness/issues/new';
 
@@ -915,6 +915,7 @@ export default function App({ dataset }: { dataset: MidwayDataset }) {
     day: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
+    timeZone: isDesktop ? undefined : 'UTC',
     timeZoneName: 'short',
   });
 

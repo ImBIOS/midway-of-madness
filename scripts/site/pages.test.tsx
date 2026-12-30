@@ -24,6 +24,13 @@ describe('Static Midway guides', () => {
     expect(home).not.toContain('midway-oracle-session');
   });
 
+  it('keeps Search Console verification on the public homepage only', () => {
+    for (const page of pages) {
+      const head = renderToStaticMarkup(<SearchHead page={page} />);
+      expect(head.includes('name="google-site-verification"')).toBe(page.path === '');
+    }
+  });
+
   it('keeps canonical hero URLs stable across ranking changes and separates game IDs from names', () => {
     const paths = pages.map((page) => page.path).sort();
     const reversed = pagesFor({ ...data, heroes: [...data.heroes].reverse() });

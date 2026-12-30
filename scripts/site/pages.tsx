@@ -102,6 +102,7 @@ export function SearchHead({ page }: { page: Page }) {
       <meta name="description" content={page.description} />
       <link rel="canonical" href={url} />
       <meta name="robots" content="max-image-preview:large" />
+      {!page.path && <meta name="google-site-verification" content="s_dEAg1zqHCvLU1Uln88pDEQe8cKrOjV1euu7x259ho" />}
       <meta property="og:type" content="website" />
       <meta property="og:site_name" content="Midway Oracle" />
       <meta property="og:url" content={url} />

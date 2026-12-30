@@ -47,7 +47,7 @@ function PartLabel({ part }: { part: RecipePart }) {
   return (
     <span className="inline-flex min-w-0 max-w-full items-center gap-1 rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 text-[#f3ece1]">
       {item?.imgUrl && (
-        <img src={item.imgUrl} alt="" loading="lazy" className="h-3.5 w-5 shrink-0 rounded-sm object-cover" />
+        <img src={item.imgUrl} alt="" width="20" height="14" loading="lazy" className="h-3.5 w-5 shrink-0 rounded-sm object-cover" />
       )}
       <span className="min-w-0 [overflow-wrap:anywhere]">
         {part.quantity > 1 && <span className="font-mono-num font-semibold text-[#e2b154]">{part.quantity}× </span>}
@@ -137,7 +137,7 @@ export function ItemSummary({
   return (
     <span className="block w-full min-w-0 text-left">
       <span className="flex min-w-0 items-center gap-1.5 text-xs">
-        {item.imgUrl && <img src={item.imgUrl} alt="" className="h-4 w-6 shrink-0 rounded-sm object-cover" />}
+        {item.imgUrl && <img src={item.imgUrl} alt="" width="24" height="16" loading="lazy" className="h-4 w-6 shrink-0 rounded-sm object-cover" />}
         <span className="min-w-0 font-medium [overflow-wrap:anywhere]">{getItemDisplayName(item)}</span>
         <span className="ml-auto flex shrink-0 items-center gap-1 font-mono-num text-[11px] text-[#b3a8bf]">
           {item.eventOnly ? 'Event item' : `${item.cost.toLocaleString()}g`}{children}

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { renderToStaticMarkup } from 'react-dom/server';
+import { renderToStaticMarkup, renderToString } from 'react-dom/server';
 import { defineConfig } from 'vite';
 import App from '../../src/App';
 import type { MidwayDataset } from '../../src/types/midway';
@@ -23,7 +23,9 @@ export default defineConfig({
         const [home, ...guides] = pages;
         index.source = index.source
           .replace('<title>Midway Oracle</title>', () => renderToStaticMarkup(<SearchHead page={home} />))
-          .replace('<div id="root"></div>', () => `<div id="root">${renderToStaticMarkup(<App dataset={data} />)}</div>`);
+          .replace('<div id="root"></div>', () => renderToString(
+            <div id="root" data-snapshot={data.meta.generatedAt}><App dataset={data} /></div>
+          ));
         if (!index.source.includes('rel="canonical"') || !index.source.includes('<h1')) {
           this.error('The homepage is missing its canonical URL or pre-rendered draft.');
         }
