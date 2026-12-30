@@ -21,8 +21,10 @@ export default defineConfig({
         const data: MidwayDataset = JSON.parse(readFileSync('public/data/midway-data.json', 'utf8'));
         const pages = pagesFor(data);
         const [home, ...guides] = pages;
+        const bodyFont = Object.keys(bundle).find((file) => file.includes('plus-jakarta-sans-') && file.endsWith('.woff2'));
+        const preload = bodyFont ? <link rel="preload" href={'./' + bodyFont} as="font" type="font/woff2" crossOrigin="anonymous" /> : null;
         index.source = index.source
-          .replace('<title>Midway Oracle</title>', () => renderToStaticMarkup(<SearchHead page={home} />))
+          .replace('<title>Midway Oracle</title>', () => renderToStaticMarkup(<>{preload}<SearchHead page={home} /></>))
           .replace('<div id="root"></div>', () => renderToString(
             <div id="root" data-snapshot={data.meta.generatedAt}><App dataset={data} /></div>
           ));

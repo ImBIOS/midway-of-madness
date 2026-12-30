@@ -501,7 +501,7 @@ export function HeroDraftView({
           </p>
         </div>
 
-        <div className="live-only flex flex-wrap items-center gap-2">
+        <div className="live-only flex flex-col items-start gap-2 sm:flex-row sm:flex-wrap sm:items-center">
           <div className="inline-flex rounded-lg border border-white/15 bg-[#15101c] p-0.5 text-xs">
             <button
               type="button"

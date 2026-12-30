@@ -4,7 +4,8 @@
 @font-face {
   font-family: 'Plus Jakarta Sans';
   font-weight: 200 800;
-  font-display: swap;
+  /* Keep first-paint line breaks on slow connections. */
+  font-display: optional;
   src: url('@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2') format('woff2');
 }
 
