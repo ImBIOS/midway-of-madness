@@ -3,7 +3,6 @@ import {
   BookOpen,
   CheckCircle2,
   Compass,
-  Database,
   ExternalLink,
   Github,
   GripHorizontal,
@@ -13,9 +12,7 @@ import {
   Minus,
   Monitor,
   Radio,
-  RefreshCw,
   ShoppingBag,
-  Sparkles,
   Store,
   Users,
   X,
@@ -51,6 +48,7 @@ import {
   setDesktopOverlayCompact,
   type DesktopGsiStatus,
 } from './bridge/desktopBridge';
+import { GuideLinks } from './components/GuideLinks';
 import { RunContextBar } from './components/RunContextBar';
 import { RunGuideView } from './components/RunGuideView';
 import { ShopAdvisorView } from './components/ShopAdvisorView';
@@ -144,7 +142,8 @@ function readLocationState(desktopDefaultHud: boolean): {
   codexSection: CodexSection;
   hudMode: boolean;
 } {
-  const raw = window.location.hash.replace(/^#/, '');
+  const raw = typeof window === 'undefined' ? '' : window.location.hash.slice(1);
+  if (raw.startsWith('guide/')) return { tab: 'guide', codexSection: 'items', hudMode: false };
   if (raw === 'hud') return { tab: 'guide', codexSection: 'items', hudMode: true };
   if (raw === 'items') return { tab: 'codex', codexSection: 'items', hudMode: false };
   if (raw === 'souvenirs') return { tab: 'codex', codexSection: 'souvenirs', hudMode: false };
@@ -176,7 +175,14 @@ const VALID_LTO_TYPES = new Set<ShopSituationInput['ltoType']>([
   'none',
 ]);
 
+function linkedHero(dataset: MidwayDataset) {
+  if (typeof window === 'undefined') return;
+  const slug = /^#guide\/([a-z0-9_]+)$/.exec(window.location.hash)?.[1];
+  return dataset.heroes.find((hero) => hero.slug === slug);
+}
+
 function loadSavedContext(): RunContext {
+  if (typeof window === 'undefined') return DEFAULT_CTX;
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_CTX;
@@ -203,6 +209,7 @@ function loadSavedContext(): RunContext {
 }
 
 function loadSavedSession(): PersistedSessionState {
+  if (typeof window === 'undefined') return DEFAULT_SESSION;
   try {
     const raw = localStorage.getItem(SESSION_KEY);
     if (!raw) return DEFAULT_SESSION;
@@ -290,16 +297,17 @@ function getDefaultTargetsForHero(dataset: MidwayDataset, hero: HeroEntry): stri
   return firstCraftableCore ? [firstCraftableCore.id] : [];
 }
 
-export default function App() {
+export default function App({ dataset }: { dataset: MidwayDataset }) {
   const isDesktop = useMemo(() => isTauriDesktop(), []);
   const initialRoute = readLocationState(isDesktop);
-  const [dataset, setDataset] = useState<MidwayDataset | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [loadAttempt, setLoadAttempt] = useState(0);
   const [tab, setTabState] = useState<TabKey>(initialRoute.tab);
   const [codexSection, setCodexSection] = useState<CodexSection>(initialRoute.codexSection);
   const [hudMode, setHudModeState] = useState<boolean>(initialRoute.hudMode);
-  const [ctx, setCtx] = useState<RunContext>(loadSavedContext);
+  const [ctx, setCtx] = useState<RunContext>(() => {
+    const saved = loadSavedContext();
+    const hero = linkedHero(dataset);
+    return hero ? { ...saved, heroInternalName: hero.internalName } : saved;
+  });
   const [session, setSession] = useState<PersistedSessionState>(loadSavedSession);
   const [liveDraftResult, setLiveDraftResult] = useState<LiveLineupQueryResult | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -316,7 +324,6 @@ export default function App() {
   const [toast, setToast] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const datasetRef = useRef<MidwayDataset | null>(null);
   const ctxRef = useRef<RunContext>(ctx);
   const scanningRef = useRef(false);
   const gsiLiveRef = useRef(false);
@@ -338,10 +345,6 @@ export default function App() {
     const id = window.setInterval(() => setGsiNowMs(Date.now()), 10_000);
     return () => window.clearInterval(id);
   }, [gsiState?.connected, gsiIsDemo]);
-
-  useEffect(() => {
-    datasetRef.current = dataset;
-  }, [dataset]);
 
   useEffect(() => {
     ctxRef.current = ctx;
@@ -399,36 +402,17 @@ export default function App() {
 
   useEffect(() => {
     function onHashChange() {
+      if (window.location.hash === '#main-content') return;
       const next = readLocationState(false);
+      const hero = linkedHero(dataset);
+      if (hero) setCtx((prev) => ({ ...prev, heroInternalName: hero.internalName }));
       setHudModeState(next.hudMode);
       setTabState(next.tab);
       if (next.tab === 'codex') setCodexSection(next.codexSection);
     }
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
-  }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-    setError(null);
-    const dataUrl = `${import.meta.env.BASE_URL}data/midway-data.json?schema=2`;
-    fetch(dataUrl, { cache: 'no-cache' })
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json() as Promise<MidwayDataset>;
-      })
-      .then((json) => {
-        if (!cancelled) setDataset(json);
-      })
-      .catch((err: unknown) => {
-        if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Failed to load daily dataset');
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [loadAttempt]);
+  }, [dataset]);
 
   useEffect(() => {
     try {
@@ -448,10 +432,8 @@ export default function App() {
 
   const applyGsiPayload = useCallback(
     (rawPayload: unknown, announce = false, isDemo = false) => {
-      const ds = datasetRef.current;
-      if (!ds) return;
       const now = Date.now();
-      const parsed = parseValveGsiPayload(ds, rawPayload, now);
+      const parsed = parseValveGsiPayload(dataset, rawPayload, now);
       if (!parsed.connected) return;
       setGsiState(parsed);
       setGsiIsDemo(isDemo);
@@ -476,17 +458,15 @@ export default function App() {
         );
       }
     },
-    [showToast]
+    [dataset, showToast]
   );
 
   const applyOcrTextResult = useCallback(
     (rawText: string) => {
-      const ds = datasetRef.current;
-      if (!ds) return;
       const currentCtx = ctxRef.current;
       const hero =
-        ds.heroes.find((h) => h.internalName === currentCtx.heroInternalName) ?? ds.heroes[0];
-      const result = analyzeOcrScreenText(ds, currentCtx, hero, rawText);
+        dataset.heroes.find((h) => h.internalName === currentCtx.heroInternalName) ?? dataset.heroes[0];
+      const result = analyzeOcrScreenText(dataset, currentCtx, hero, rawText);
       setOcrResult(result);
 
       const isGsiActive = gsiLiveRef.current;
@@ -520,13 +500,13 @@ export default function App() {
           shopState: {
             ...prev.shopState,
             ...(result.matchedItems.length > 0
-              ? { offeredSlots: result.matchedItems.filter((item) => item !== ltoMatchedItem && !item.eventOnly).slice(0, ds.shopConfig.maxRegularItems).map((i) => i.id) }
+              ? { offeredSlots: result.matchedItems.filter((item) => item !== ltoMatchedItem && !item.eventOnly).slice(0, dataset.shopConfig.maxRegularItems).map((i) => i.id) }
               : {}),
             ...(result.detectedLtoType ? { ltoType: result.detectedLtoType } : {}),
             ...(ltoMatchedItem
               ? {
                   ltoItemId: ltoMatchedItem.id,
-                  ltoCost: Math.max(0, Math.round(ltoMatchedItem.cost * (1 - ds.shopConfig.limitedTimeDiscountPct / 100))),
+                  ltoCost: Math.max(0, Math.round(ltoMatchedItem.cost * (1 - dataset.shopConfig.limitedTimeDiscountPct / 100))),
                 }
               : {}),
           },
@@ -534,7 +514,7 @@ export default function App() {
       }
       showToast(result.headline);
     },
-    [showToast]
+    [dataset, showToast]
   );
 
   const handleScanImageSource = useCallback(
@@ -634,7 +614,7 @@ export default function App() {
 
   useEffect(() => {
     const detectedId = gsiState?.connected && !gsiIsDemo ? gsiState.accountId : null;
-    if (!detectedId || !dataset || session.playerProfile) return;
+    if (!detectedId || session.playerProfile) return;
     if (autoSyncedGsiAccountRef.current === detectedId) return;
     autoSyncedGsiAccountRef.current = detectedId;
     const controller = new AbortController();
@@ -700,12 +680,16 @@ export default function App() {
   }, [setTab, helpOpen, desktopModalOpen]);
 
   const activeHero = useMemo(() => {
-    if (!dataset) return null;
     return dataset.heroes.find((h) => h.internalName === ctx.heroInternalName) ?? dataset.heroes[0];
   }, [dataset, ctx.heroInternalName]);
 
+  useEffect(() => {
+    if (window.location.hash.startsWith('#guide/') && linkedHero(dataset) !== activeHero) {
+      window.history.replaceState(null, '', `#guide/${activeHero.slug}`);
+    }
+  }, [dataset, activeHero]);
+
   const activeTrackedTargets = useMemo(() => {
-    if (!dataset || !activeHero) return [];
     const saved = session.trackedTargetsByHero[activeHero.internalName];
     if (saved !== undefined) {
       return saved.filter(
@@ -733,7 +717,6 @@ export default function App() {
   };
 
   const toggleTarget = (itemId: string) => {
-    if (!dataset || !activeHero) return;
     const heroKey = activeHero.internalName;
     setSession((prev) => {
       const current = prev.trackedTargetsByHero[heroKey] ?? getDefaultTargetsForHero(dataset, activeHero);
@@ -749,7 +732,6 @@ export default function App() {
   };
 
   const restoreDefaultTargets = () => {
-    if (!dataset || !activeHero) return;
     const heroKey = activeHero.internalName;
     const defaults = getDefaultTargetsForHero(dataset, activeHero);
     setSession((prev) => ({
@@ -763,7 +745,6 @@ export default function App() {
   };
 
   const trackAndOpenShop = (itemId: string) => {
-    if (!dataset || !activeHero) return;
     const itemName = dataset.items.find((i) => i.id === itemId)?.name ?? 'Item';
     const heroKey = activeHero.internalName;
     setSession((prev) => {
@@ -801,7 +782,7 @@ export default function App() {
   };
 
   const lockHeroAndStartGuide = (internalName: string) => {
-    const heroName = dataset?.heroes.find((h) => h.internalName === internalName)?.name ?? 'Hero';
+    const heroName = dataset.heroes.find((h) => h.internalName === internalName)?.name ?? 'Hero';
     updateContext({ heroInternalName: internalName });
     setTab('guide');
     showToast(`Locked ${heroName} — follow your Round ${ctx.round} Play Guide`);
@@ -865,36 +846,6 @@ export default function App() {
       tabRefs.current[nextIdx]?.focus();
     }
   };
-
-  if (error) {
-    return (
-      <div className="flex min-h-screen items-center justify-center p-6">
-        <div className="carnival-panel-gold max-w-md rounded-2xl p-6 text-center">
-          <h1 className="text-xl font-bold text-[#fda4af]">Could not load daily Midway dataset</h1>
-          <p className="mt-2 text-xs text-[#b3a8bf]">{error}</p>
-          <button
-            type="button"
-            onClick={() => setLoadAttempt((n) => n + 1)}
-            className="mt-4 inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-[#e2b154] px-4 py-2 text-xs font-bold text-[#120d17] hover:bg-[#efc36b]"
-          >
-            <RefreshCw className="h-3.5 w-3.5" />
-            <span>Retry download</span>
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  if (!dataset || !activeHero) {
-    return (
-      <div className="flex min-h-screen items-center justify-center p-6" role="status" aria-live="polite">
-        <div className="flex items-center gap-3 font-mono-num text-sm text-[#e2b154]">
-          <Database className="h-5 w-5 animate-pulse" />
-          <span>Loading live daily OpenDota and Valve Dark Carnival dataset...</span>
-        </div>
-      </div>
-    );
-  }
 
   if (hudMode) {
     return (
@@ -1006,13 +957,11 @@ export default function App() {
       <header className="border-b border-white/10 bg-[#0d0a11]/85">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#e2b154]/50 bg-gradient-to-br from-[#2a1f36] to-[#120d17] text-[#e2b154] shadow-lg">
-              <Sparkles className="h-4 w-4" />
-            </div>
+            <img src="./icon.png" width="38" height="38" alt="" className="shrink-0" />
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-lg font-bold tracking-tight text-[#fff6e5] sm:text-xl">
-                  Midway Oracle
+                <h1 className="text-base font-bold tracking-tight text-[#fff6e5] min-[420px]:text-lg sm:text-xl">
+                  Midway Oracle <span className="inline-block text-[#e2b154]">· Midway of Madness</span>
                 </h1>
                 {gsiLive && (
                   <span className="inline-flex items-center gap-1 rounded-full border border-[#2dd4bf]/50 bg-[#2dd4bf]/15 px-2 py-0.5 font-mono-num text-[11px] font-semibold text-[#7cf3e2]">
@@ -1021,12 +970,12 @@ export default function App() {
                 )}
               </div>
               <p className="font-mono-num text-[11px] text-[#b3a8bf]">
-                Daily Dota 2 Midway of Madness Helper · Synced {updatedDate}
+                Dota 2 guide · Synced {updatedDate}
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 text-xs">
+          <div className="live-only flex flex-wrap items-center gap-2 text-xs">
             <button
               type="button"
               onClick={() => setHudMode(true)}
@@ -1056,7 +1005,7 @@ export default function App() {
         </div>
       </header>
 
-      <nav aria-label="Main steps" className="border-b border-white/10 bg-[#100c15]/90">
+      <nav aria-label="Main steps" className="live-only border-b border-white/10 bg-[#100c15]/90">
         <div className="mx-auto max-w-6xl px-4 py-2 sm:px-6">
           <div className="grid grid-cols-3 gap-2" role="tablist" aria-label="Midway Oracle steps">
             {[
@@ -1164,7 +1113,7 @@ export default function App() {
           id={`panel-${tab}`}
           role="tabpanel"
           aria-labelledby={`tab-${tab}`}
-          className="animate-panel-enter"
+          className={tab === 'draft' ? undefined : 'animate-panel-enter'}
           key={tab}
         >
           {tab === 'draft' && (
@@ -1283,6 +1232,12 @@ export default function App() {
             />
           )}
         </div>
+        {!isDesktop && (
+          <section className="mt-10 border-t border-white/10 pt-5">
+            <h2 className="mb-2 text-lg font-bold text-[#ffe29a]">Midway of Madness guides</h2>
+            <GuideLinks />
+          </section>
+        )}
       </main>
 
       <footer className="mx-auto mt-14 max-w-6xl border-t border-white/10 px-4 pt-6 text-xs text-[#a99eb5] sm:px-6">

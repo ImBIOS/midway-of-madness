@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "site:verify": "bun scripts/verify-site.mjs",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -24,6 +25,9 @@
     "tesseract.js": "^7.0.0"
   },
   "devDependencies": {
+    "@fontsource-variable/fraunces": "^6.0.2",
+    "@fontsource-variable/jetbrains-mono": "^6.0.1",
+    "@fontsource-variable/plus-jakarta-sans": "^6.0.1",
     "@tailwindcss/vite": "^4.0.0",
     "@tauri-apps/cli": "^2.13.1",
     "@types/node": "^26.6.12",

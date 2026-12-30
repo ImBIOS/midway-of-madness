@@ -1,5 +1,27 @@
 @import "tailwindcss";
 
+/*! Local fonts distributed under the SIL Open Font License. See font-licenses.txt. */
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Fraunces';
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('@fontsource-variable/fraunces/files/fraunces-latin-wght-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-weight: 100 800;
+  font-display: swap;
+  src: url('@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2') format('woff2');
+}
+
 :root {
   --bg-obsidian: #0a080c;
   --bg-velvet: #130f18;
@@ -133,4 +155,80 @@
 }
 ::-webkit-scrollbar-thumb:hover {
   background: #4e3f5e;
+}
+
+@layer components {
+  .reference {
+    font-size: 0.9375rem;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+  }
+
+  .reference h1 {
+    margin: 0.5rem 0 0.75rem;
+    font-size: clamp(1.85rem, 5vw, 2.75rem);
+    font-weight: 700;
+    line-height: 1.15;
+    color: #fff6e5;
+  }
+
+  .reference h2 {
+    margin: 2rem 0 0.75rem;
+    font-weight: 700;
+    font-size: 1.5rem;
+    line-height: 1.3;
+  }
+
+  .reference h3, .reference .item-title {
+    font-size: 1.1rem;
+    font-weight: 700;
+  }
+
+  .reference .item-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.65rem;
+    margin: 0;
+  }
+
+  .reference p { color: #d4c9df; }
+  .reference a { color: #ffe29a; text-decoration: underline #e2b15488; text-underline-offset: 0.22em; }
+  .reference a:hover { text-decoration-color: currentColor; }
+  .reference .pair-link { text-decoration: none; }
+  .reference .pair-link strong { text-decoration: underline; text-underline-offset: 0.22em; }
+  .reference .pair-link:hover { border-color: #e2b154; }
+  .reference .guide-action, .reference .guide-jump {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    padding: 0.65rem 1rem;
+    background: #e2b154;
+    border-radius: 0.6rem;
+    color: #120d17;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .reference .guide-jump {
+    background: #e2b1540d;
+    color: #ffe29a;
+    border: 1px solid #e2b15455;
+    font-size: 0.875rem;
+    min-width: 2.5rem;
+    padding: 0.45rem 0.75rem;
+  }
+
+  .reference .guide-action:hover, .reference .guide-jump:hover { background: #ffe29a; color: #120d17; }
+  .reference article { scroll-margin-top: 1rem; }
+  .reference article:target { border-color: #e2b154; }
+  .reference th, .reference td { padding: 0.8rem clamp(0.35rem, 2vw, 1.25rem); }
+  .reference thead { color: #ffe29a; background: #e2b1540d; }
+  .reference tbody tr { border-top: 1px solid #ffffff1a; }
+  .reference td { font-variant-numeric: tabular-nums; }
+}
+
+@media (scripting: none) {
+  #root button, .live-only, .reference .guide-action { display: none; }
 }

@@ -1,10 +1,15 @@
 # Midway Oracle
 
-Data-driven tactical companion and open-source Desktop Overlay for Dota 2 Midway of Madness (Dark Carnival Act II).
+[Midway Oracle](https://imbios.github.io/midway-of-madness/) is a free Dota 2 Midway of Madness guide and desktop overlay. Compare heroes, plan your build and check prices while you play Dark Carnival Act II.
 
-- Live Web App: [https://imbios.github.io/midway-of-madness/](https://imbios.github.io/midway-of-madness/)
-- Compact Steam / Web Overlay HUD: [https://imbios.github.io/midway-of-madness/#hud](https://imbios.github.io/midway-of-madness/#hud)
-- Desktop Overlay Releases (Windows, Linux, macOS): [GitHub Releases](https://github.com/ImBIOS/midway-of-madness/releases/latest)
+[Open the draft tool](https://imbios.github.io/midway-of-madness/) · [Compact HUD](https://imbios.github.io/midway-of-madness/#hud) · [Download the desktop overlay](https://github.com/ImBIOS/midway-of-madness/releases/latest)
+
+## Midway of Madness guides
+
+- [Hero builds and win rates](https://imbios.github.io/midway-of-madness/heroes/) include public match records, teammate results and individual hero guides.
+- [Item recipes](https://imbios.github.io/midway-of-madness/items/) and [Antiques](https://imbios.github.io/midway-of-madness/antiques/) show components, upgrades and fees.
+- [Event NPC offers](https://imbios.github.io/midway-of-madness/npcs/) explain the rewards and tradeoffs for each choice.
+- [Shop odds and reroll costs](https://imbios.github.io/midway-of-madness/shop/) include round limits and an explanation of how the calculator estimates offer chances.
 
 ## Features
 
@@ -24,11 +29,12 @@ Midway Oracle is 100% read-only and open source:
 
 ## Daily data pipeline
 
-GitHub Actions runs `.github/workflows/daily-update-and-deploy.yml` every day at `04:00 UTC` using Bun:
+The [GitHub Actions workflow](.github/workflows/daily-update-and-deploy.yml) schedules a daily refresh at `04:00 UTC` using Bun.
 
 1. Fetches Valve's base item recipes, Dark Carnival overrides, scripts and localization from `SteamDatabase/GameTracking-Dota2`.
 2. Queries OpenDota Explorer SQL (`game_mode = 19` and `lobby_type = 12`) for the latest 5,000,000 match IDs.
-3. Validates `public/data/midway-data.json` with `scripts/verify-data.mjs` and runs the Vitest suite before building and deploying to GitHub Pages.
+3. Validates `public/data/midway-data.json` and runs the Vitest suite.
+4. Renders the draft, reference guides and [sitemap](https://imbios.github.io/midway-of-madness/sitemap.xml) from the same snapshot. Checks the generated HTML, canonical URLs, structured data, page links and assets before publishing to GitHub Pages.
 
 ## Local development
 
@@ -40,7 +46,11 @@ bun run test
 bun run dev
 ```
 
-Build the production web bundle with `bun run build`, or build the native desktop overlay with:
+Build the production web bundle with `bun run build`, then run `bun run site:verify` and `bun run preview`. The build uses the public dataset only. The browser loads saved preferences when it starts the interactive app.
+
+The site URL in [pages.tsx](scripts/site/pages.tsx) sets the base for canonical links, sharing metadata and the sitemap. Change it if you publish a fork at another address.
+
+To build the native desktop overlay, run
 
 ```bash
 bun run desktop:build

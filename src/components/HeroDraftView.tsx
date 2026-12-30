@@ -18,6 +18,8 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import { isTauriDesktop } from '../bridge/desktopBridge';
+import { heroPath } from './GuideLinks';
 import type { DatasetMeta, HeroEntry, HeroTier, MidwayDataset } from '../types/midway';
 import {
   evaluateSquad,
@@ -480,22 +482,26 @@ export function HeroDraftView({
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="font-mono-num text-xs uppercase tracking-[0.2em] text-[#e2b154]">
-            Step 1 of 2 · {dataset.meta.totalRuns.toLocaleString()} recorded runs
+            <span className="live-only">Step 1 of 2 · </span>{dataset.meta.totalRuns.toLocaleString('en-US')} recorded runs
           </p>
           <h2 className="mt-1 text-2xl font-bold text-[#f3ece1] sm:text-3xl">
             Pick Your Best Hero
           </h2>
-          <p className="mt-1 max-w-xl text-sm text-[#b3a8bf]">
-            Sync your Dota 2 hero history or pick teammates, then click <strong>Play as</strong> on your hero for your
-            round-by-round guide.
+          <p className="live-only mt-1 max-w-xl text-sm text-[#b3a8bf]">
+            Pick teammates or sync your Dota 2 history. Choose <strong>Play as</strong> for a round-by-round guide.
           </p>
+          {!isTauriDesktop() && (
+            <a href="./heroes/" className="mt-1 inline-block py-1 text-sm font-semibold text-[#ffe29a] underline underline-offset-4">
+              Compare all {dataset.heroes.length} hero builds and win rates
+            </a>
+          )}
           <p className="mt-1 max-w-xl text-xs text-[#b3a8bf]">
             OpenDota public matches, {formatSamplePeriod(dataset.meta)}. Divine+ means the match’s average rank is
-            Divine or higher ({dataset.meta.highRankRuns.toLocaleString()} runs).
+            Divine or higher ({dataset.meta.highRankRuns.toLocaleString('en-US')} runs).
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="live-only flex flex-wrap items-center gap-2">
           <div className="inline-flex rounded-lg border border-white/15 bg-[#15101c] p-0.5 text-xs">
             <button
               type="button"
@@ -537,7 +543,7 @@ export function HeroDraftView({
       {/* Personal Hero History Panel */}
       <section
         aria-label="Personal hero history"
-        className="carnival-panel rounded-2xl border-[#2dd4bf]/25 p-4"
+        className="live-only carnival-panel rounded-2xl border-[#2dd4bf]/25 p-4"
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
           {playerProfile ? (
@@ -914,7 +920,7 @@ export function HeroDraftView({
         )}
       </section>
 
-      <div className="carnival-panel-gold rounded-2xl p-4 sm:p-5">
+      <div className="live-only carnival-panel-gold rounded-2xl p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="flex items-center gap-2 text-base font-bold text-[#f3ece1]">
@@ -1139,7 +1145,7 @@ export function HeroDraftView({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="flex items-center gap-2 text-lg font-bold text-[#fff6e5]">
             <Crown className="h-5 w-5 text-[#e2b154]" />
-            Step 2: Top 3 Recommended Heroes For You
+            <span><span className="live-only">Step 2: </span>Top 3 Recommended Heroes</span>
             {teammateIds.length > 0 && (
               <span className="font-sans text-xs font-normal text-[#b3a8bf]">
                 (paired with {squadEval.heroes.map((h) => h.name).join(' + ')})
@@ -1175,7 +1181,13 @@ export function HeroDraftView({
                     </div>
                     <div>
                       <div className="flex items-center gap-1.5">
-                        <h4 className="text-base font-bold text-[#f3ece1]">{c.hero.name}</h4>
+                        <h4 className="text-base font-bold text-[#f3ece1]">
+                          {isTauriDesktop() ? c.hero.name : (
+                            <a href={`./${heroPath(c.hero)}`} className="underline decoration-[#e2b154]/50 underline-offset-4 hover:text-[#ffe29a]">
+                              {c.hero.name}
+                            </a>
+                          )}
+                        </h4>
                         <span
                           className={`rounded border px-1.5 py-0.5 font-mono-num text-[11px] font-bold ${TIER_COLORS[c.hero.tier]}`}
                         >

@@ -44,6 +44,9 @@ jobs:
       - name: Build production bundle
         run: bun run build
 
+      - name: Verify published pages and sitemap
+        run: bun run site:verify
+
       - name: Commit updated daily snapshot
         if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
         run: |
