@@ -1,3 +1,4 @@
+import { formatInterval, rateGap } from '../../src/engine/draftStats';
 import type { ReactNode } from 'react';
 import { heroPath } from '../../src/components/GuideLinks';
 import { ItemRecipeTree } from '../../src/components/ItemRecipeTree';
@@ -43,6 +44,7 @@ function Record({ label, wins, games }: { label: string; wins: number; games: nu
         {games ? `${(100 * wins / games).toFixed(2)}%` : 'No sample'}
       </strong>
       <span className="block text-xs text-[#c7bcd2]">{formatRecord(wins, games)}</span>
+      {games > 0 && <span className="block text-xs text-[#c7bcd2]">{formatInterval(wins, games)}</span>}
     </div>
   );
 }
@@ -61,6 +63,7 @@ function Sample({ data }: Pick<GuideProps, 'data'>) {
     <p className="mb-4 max-w-3xl text-sm">
       OpenDota public matches from {formatSamplePeriod(data.meta)}. Divine+ means the match’s average rank was Divine or higher.
       {' '}Across all heroes, teams recorded {formatRecord(data.meta.totalWins, data.meta.totalRuns)} ({data.meta.overallWinRate}%).
+      {' '}Wider 95% Wilson confidence intervals (CI) mean more sampling uncertainty. Small differences may be noise.
     </p>
   );
 }
@@ -159,6 +162,7 @@ export function HeroGuide({ data, hero, base }: GuideProps & { hero: HeroEntry }
                 <a className="pair-link carnival-panel flex flex-wrap items-center justify-between gap-2 rounded-xl p-4" key={ally.id} href={base + heroPath(ally)}>
                   <strong>{ally.name}</strong>
                   <Record label="Together" wins={pair.wins} games={pair.games} />
+                  {hero.games > 0 && <span className="text-xs">{rateGap(pair.winRate, hero.winRate)} vs {hero.name} across all teammates (percentage points)</span>}
                 </a>
               );
             })}

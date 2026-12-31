@@ -304,7 +304,8 @@ export function rankHeroesForDraft(
       const compBonus = matchingTopTeams.length > 0 ? 1.5 : 0;
       const compPenalty = matchingAvoidTeams.length > 0 ? -2.5 : 0;
 
-      const exactLiveStat = options.exactLiveStats?.[hero.id] ?? null;
+      const live = options.exactLiveStats?.[hero.id];
+      const exactLiveStat = live?.games ? live : null;
       const teamWrSum = lockedHeroes.reduce(
         (sum, mate) => sum + (options.mode === 'highRank' ? mate.highRankWinRate : mate.winRate),
         options.mode === 'highRank' ? hero.highRankWinRate : hero.winRate
@@ -313,7 +314,9 @@ export function rankHeroesForDraft(
       const estimatedRaw = meanHeroWr + (lockedHeroes.length > 0 ? avgSynergyLift : 0);
       const estimatedSquadWinRate = exactLiveStat
         ? exactLiveStat.winRate
-        : Number(Math.max(5, Math.min(95, estimatedRaw)).toFixed(1));
+        : lockedHeroes.length === 0
+          ? meanHeroWr
+          : Number(Math.max(5, Math.min(95, estimatedRaw)).toFixed(1));
 
       let liveAdjustment = 0;
       if (exactLiveStat) {

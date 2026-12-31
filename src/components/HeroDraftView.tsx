@@ -1,3 +1,4 @@
+import { comparePicks, formatInterval, rateGap } from '../engine/draftStats';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -210,8 +211,9 @@ function CandidateEvidence({
                 {row.note && <span className="block text-[#b3a8bf]">{row.note}</span>}
               </dt>
               <dd className="shrink-0 text-right font-mono-num">
-                <strong className="text-[#f3ece1]">{row.winRate.toFixed(1)}%</strong>
+                <strong className="text-[#f3ece1]">{row.games ? `${row.winRate.toFixed(1)}%` : '—'}</strong>
                 <span className="block text-[#b3a8bf]">
+                  {formatInterval(row.wins, row.games)}<br />
                   {row.wins.toLocaleString('en-US')} / {row.games.toLocaleString('en-US')} won
                 </span>
               </dd>
@@ -379,6 +381,8 @@ export function HeroDraftView({
     ]
   );
 
+  const freePick = allRanked.find(p => p.hero.isFree);
+  const unlockPick = allRanked.find(p => !p.hero.isFree);
   const topThree = useMemo(() => allRanked.slice(0, 3), [allRanked]);
 
   const tableRows = useMemo(() => {
@@ -1158,6 +1162,24 @@ export function HeroDraftView({
           </span>
         </div>
 
+        <p className="mb-3 text-xs text-[#c7bcd2]">
+          Draft points rank picks. Observed gaps use percentage points (pp). Wider 95% Wilson confidence
+          intervals (CI) mean more sampling uncertainty. Groups can share matches, so small gaps may be noise.
+        </p>
+        {freePick && unlockPick && (
+          <details className="rounded-xl border border-white/10 px-3 py-2 text-xs leading-relaxed text-[#c7bcd2]">
+            <summary className="cursor-pointer text-[#ffe29a]">
+              Unlock comparison · {unlockPick.hero.name} for {unlockPick.hero.unlockCostCogs} Cogs or {freePick.hero.name} for free
+            </summary>
+            <p className="mt-2">Highest ranked in each group under your filters. {comparePicks(unlockPick, freePick, mode, dataset.meta)}.</p>
+            {[freePick, unlockPick].map(p => {
+              const record = freePick.exactLiveStat && unlockPick.exactLiveStat ? p.exactLiveStat! :
+                mode === 'highRank' ? { wins: p.hero.highRankWins, games: p.hero.highRankGames } : p.hero;
+              return <p key={p.hero.id}>{p.hero.name} · {formatRecord(record.wins, record.games)} · {formatInterval(record.wins, record.games)}</p>;
+            })}
+            <p>Our advice is to save the Cogs when the intervals overlap unless you prefer the paid hero’s playstyle.</p>
+          </details>
+        )}
         <div className="grid gap-4 md:grid-cols-3">
           {topThree.map((c, idx) => (
             <article
@@ -1245,13 +1267,15 @@ export function HeroDraftView({
                   <div className="rounded-lg bg-[#110d17] p-2">
                     <div className="text-[11px] text-[#b3a8bf]">
                       {c.exactLiveStat
-                        ? 'Live team win rate'
+                        ? teammateIds.length === 3 ? 'Live team, all ranks' : 'Live group, all ranks'
                         : teammateIds.length > 0
                           ? 'Team win rate estimate'
                           : `Win rate, ${mode === 'highRank' ? 'Divine+' : 'all ranks'}`}
                     </div>
                     <div className="mt-0.5 font-mono-num text-sm font-bold text-[#2dd4bf]">
-                      {c.estimatedSquadWinRate.toFixed(1)}%
+                      {!c.exactLiveStat && !teammateIds.length && !(mode === 'highRank' ? c.hero.highRankGames : c.hero.games)
+                        ? 'No sample'
+                        : `${c.estimatedSquadWinRate.toFixed(1)}%`}
                     </div>
                     <div className="text-[11px] text-[#b3a8bf]">
                       {c.exactLiveStat || teammateIds.length === 0
@@ -1261,6 +1285,11 @@ export function HeroDraftView({
                   </div>
                 </div>
 
+                {topThree.length > 1 && (
+                  <p className="mt-2 text-xs text-[#c7bcd2]">
+                    {comparePicks(c, topThree[idx === 0 ? 1 : 0], mode, dataset.meta)}
+                  </p>
+                )}
                 <CandidateEvidence
                   candidate={c}
                   meta={dataset.meta}
@@ -1428,19 +1457,20 @@ export function HeroDraftView({
                             </span>
                           ) : (
                             <span>
-                              {c.hero.winRate.toFixed(1)}%{activeLiveStats ? ' (all ranks)' : ''}
+                              {c.hero.games ? `${c.hero.winRate.toFixed(1)}%` : '—'}{activeLiveStats ? ' (all ranks)' : ''}
                             </span>
                           )}
                           <span className="block whitespace-nowrap text-[11px] text-[#b3a8bf]">
                             {c.exactLiveStat
                               ? formatRecord(c.exactLiveStat.wins, c.exactLiveStat.games)
                               : formatRecord(c.hero.wins, c.hero.games)}
+                            <br />{formatInterval((c.exactLiveStat ?? c.hero).wins, (c.exactLiveStat ?? c.hero).games)}
                           </span>
                         </td>
                         <td className="px-2 py-2.5 text-right font-mono-num text-[#5eead4]">
-                          {c.hero.highRankWinRate.toFixed(1)}%
+                          {c.hero.highRankGames ? `${c.hero.highRankWinRate.toFixed(1)}%` : '—'}
                           <span className="block whitespace-nowrap text-[11px] text-[#b3a8bf]">
-                            {formatRecord(c.hero.highRankWins, c.hero.highRankGames)}
+                            {formatRecord(c.hero.highRankWins, c.hero.highRankGames)}<br />{formatInterval(c.hero.highRankWins, c.hero.highRankGames)}
                           </span>
                         </td>
                         <td className="px-2 py-2.5 text-right font-mono-num">
@@ -1531,6 +1561,8 @@ export function HeroDraftView({
             </p>
             <div className="mt-3 space-y-2">
               {dataset.topTeams.slice(0, 8).map((team, idx) => {
+                const alternativeIndex = idx === 0 ? 1 : 0;
+                const alternative = dataset.topTeams[alternativeIndex];
                 const names = team.heroIds
                   .map((hid) => heroById.get(hid)?.name)
                   .filter(Boolean)
@@ -1563,6 +1595,10 @@ export function HeroDraftView({
                     <div className="text-right font-mono-num text-xs">
                       <div className="font-bold text-[#2dd4bf]">{team.winRate.toFixed(1)}% WR</div>
                       <div className="text-[11px] text-[#b3a8bf]">
+                        {formatInterval(team.wins, team.games)} · {rateGap(team.winRate, dataset.meta.overallWinRate)} vs all ranks<br />
+                        {alternative && (
+                          <span className="block">{rateGap(team.winRate, alternative.winRate)} vs squad #{alternativeIndex + 1}</span>
+                        )}
                         {formatRecord(team.wins, team.games)} · {formatDuration(team.avgWinDurationSec)}
                       </div>
                     </div>
@@ -1604,7 +1640,10 @@ export function HeroDraftView({
                   </div>
                   <div className="text-right font-mono-num text-xs">
                     <div className="font-bold text-[#fda4af]">{team.winRate.toFixed(1)}% WR</div>
-                    <div className="text-[11px] text-[#b3a8bf]">{formatRecord(team.wins, team.games)}</div>
+                    <div className="text-[11px] text-[#b3a8bf]">
+                      {formatInterval(team.wins, team.games)} · {rateGap(team.winRate, dataset.meta.overallWinRate)} vs all ranks<br />
+                      {formatRecord(team.wins, team.games)}
+                    </div>
                   </div>
                 </div>
               ))}
