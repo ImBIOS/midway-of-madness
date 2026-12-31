@@ -654,8 +654,8 @@ export function ShopAdvisorView({
             </div>
 
             <p className="mt-1 text-xs text-[#b3a8bf]">
-              Actions are ranked by our judgment. Each one is checked against your full gold, so you may not afford them
-              all. Valve game data ·{' '}
+              Compare one choice at a time. Each starts with your current gold. We rank choices by judgment.
+              Prices and weights come from game data. The estimates predict appearances only, not combat value. Valve game data ·{' '}
               <a className="text-[#e2b154] underline" href={`https://github.com/SteamDatabase/GameTracking-Dota2/blob/${dataset.meta.valveCommitSha}/game/dota/pak01_dir/scripts/dark_carnival_game_mode.vdata`}
                 target="_blank" rel="noreferrer">{dataset.meta.patchLabel} · {dataset.meta.valveCommitSha.slice(0, 7)}</a>.
             </p>
@@ -680,6 +680,9 @@ export function ShopAdvisorView({
                       <span className="font-mono-num text-[11px] text-[#e2b154]">{act.metricBadge}</span>
                     </div>
                     <p className="mt-1.5 text-xs leading-relaxed text-[#cfc6da]">{act.detail}</p>
+                    {act.tradeoff && (
+                      <p className="mt-1.5 text-xs font-medium text-[#f5ce7a]">{act.tradeoff}</p>
+                    )}
                     {act.items.length > 0 && (
                       <div className="mt-2 grid items-start gap-1.5">
                         {act.items.map((it) => (
@@ -757,7 +760,7 @@ export function ShopAdvisorView({
                       </div>
 
                       <div className="text-right font-mono-num">
-                        <div className="text-xs text-[#b3a8bf]">Estimated {cfg.maxRegularItems}-Slot Chance</div>
+                        <div className="text-xs text-[#b3a8bf]">Estimated {cfg.maxRegularItems}-Slot Chance · Same Gold</div>
                         <div className="flex items-center justify-end gap-1.5 text-sm font-bold">
                           <span className="text-[#b3a8bf]">{t.chanceNormalShopPct}%</span>
                           {t.totalComponents > 0 && (
@@ -796,6 +799,12 @@ export function ShopAdvisorView({
                       </div>
                     </div>
 
+                    {t.chanceOnRerollPct !== null && (t.verdict === 'BUY_BAIT' || t.verdict === 'ROLL_READY') && (
+                      <p className="mt-2.5 text-xs text-[#f5ce7a]">
+                        Estimated chance if you reroll now with your inventory: {t.chanceOnRerollPct}%.
+                        {' '}Pay {report.nextRerollCost}g, keep {ctx.gold - report.nextRerollCost}g.
+                      </p>
+                    )}
                     <p className="mt-2.5 text-xs text-[#d6cde0]">{t.advice}</p>
                     <EvidenceList lines={t.evidence} />
                   </div>

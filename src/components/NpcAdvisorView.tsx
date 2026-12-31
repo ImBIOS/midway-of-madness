@@ -189,7 +189,7 @@ export function NpcAdvisorView({ dataset, ctx, activeHero }: Props) {
                 </div>
 
                 <div className="mt-3 rounded-xl border border-white/10 bg-[#100c15] px-3 py-2.5">
-                  <div className="text-xs font-semibold text-[#fff6e5]">{headline}</div>
+                  <div className="text-xs font-semibold text-[#fff6e5]"><span className="text-[#7cf3e2]">Our judgment · </span>{headline}</div>
                   <p className="mt-1 text-xs leading-relaxed text-[#cfc6da]">{reasoning}</p>
                 </div>
 
@@ -208,7 +208,7 @@ export function NpcAdvisorView({ dataset, ctx, activeHero }: Props) {
                           </span>
                           <span className="font-medium text-[#f3ece1]">{offer.label}</span>
                         </div>
-                        {offer.description && <p className="mt-1 text-[11px] text-[#b3a8bf]">{offer.description}</p>}
+                        {offer.description && <p className="mt-1 text-[11px] text-[#b3a8bf]">Listed offer · {offer.description}</p>}
                         {offer.items.map((item) => (
                           <div key={item.id} className="mt-2 border-t border-white/10 pt-2">
                             <ItemSummary dataset={dataset} item={item} />
@@ -216,7 +216,7 @@ export function NpcAdvisorView({ dataset, ctx, activeHero }: Props) {
                         ))}
                       </div>
                       <div className="text-[11px] text-[#e2b154]">
-                        {offer.evNote}
+                        Our assessment · {offer.evNote}
                       </div>
                     </div>
                   ))}

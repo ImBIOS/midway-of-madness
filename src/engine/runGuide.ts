@@ -8,7 +8,7 @@ import type {
 } from '../types/midway';
 import { getHeroAntiques, getHeroAugments, getHeroSouvenirs, type HeroAntiquePlan } from './buildAdvisor';
 import { evaluateAllNpcs, type EvaluatedNpc } from './npcAdvisor';
-import { analyzeTargetItemOdds, getEarliestShopRound, getLifePrice, getNextRerollCost, getRoundConfig, shouldPrioritizeLife } from './shopAdvisor';
+import { analyzeTargetItemOdds, getEarliestShopRound, getLifePrice, getNextRerollCost, getRecipeProgress, getRoundConfig, shouldPrioritizeLife } from './shopAdvisor';
 import { cleanTooltipCopy, formatAugmentDescription, formatAugmentTitle, formatItemStatSummary } from '../utils/formatters';
 
 export type StepPriority = 'DO_NOW' | 'BUY' | 'SAVE' | 'AVOID';
@@ -58,6 +58,8 @@ export interface HeroRunGameplan {
   lifePrice: number;
   nextRerollCost: number;
   stepsNow: RoundActionStep[];
+  lifeReserve: number;
+  nextCoreChoices: Array<{ item: ShopItemEntry; shopRound: number; balance: number; cost: number; parts: string }>;
   primaryAntique: HeroAntiqueFocus | null;
   backupAntique: HeroAntiqueFocus | null;
   coreItems: CoreItemPick[];
@@ -125,15 +127,17 @@ function buildAntiqueFocus(
   { plan, why }: ReturnType<typeof scoreAntiqueForHero>
 ): HeroAntiqueFocus {
   const simRound = dataset.rounds.find((r) =>
-    r.hasShopkeeper && r.round >= ctx.round && r.round >= plan.earliestRound
-  )?.round ?? plan.earliestRound;
-  const simCtx = { ...ctx, round: simRound, gold: Math.max(ctx.gold, plan.item.cost) };
+    r.hasShopkeeper && r.round >= ctx.round && r.shopMinItemCost <= plan.item.cost && plan.item.cost <= r.shopMaxItemCost
+  )?.round;
+  const simCtx = { ...ctx, round: simRound ?? ctx.round, gold: Math.max(ctx.gold, plan.item.cost) };
   const odds = analyzeTargetItemOdds(dataset, hero, simCtx, plan.item.id, []);
   const bait = plan.cheapestBait;
   const desc = cleanTooltipCopy(plan.item.description) || formatItemStatSummary(plan.item.values);
-  const oddsNote = odds && bait
-    ? `Estimated for round ${simRound} with ${simCtx.gold.toLocaleString()}g and ${dataset.shopConfig.maxRegularItems} slots. Holding ${bait.name}, the cheapest direct part, raises the Valve shop weight from ${odds.weightWithoutBait} to ${odds.weightWithBait}. Assumes the same gold in both cases, weighted draws without repeats and no other parts.`
-    : 'No direct component bonus is available.';
+  const oddsNote = simRound === undefined
+    ? 'No remaining regular shop can offer this Antique.'
+    : odds && bait
+      ? `Estimated for round ${simRound} with ${simCtx.gold.toLocaleString()}g and ${dataset.shopConfig.maxRegularItems} slots. Holding ${bait.name}, the cheapest direct part, raises the Valve shop weight from ${odds.weightWithoutBait} to ${odds.weightWithBait}. Assumes the same gold in both cases, weighted draws without repeats and no other parts.`
+      : 'No direct component bonus is available.';
 
   return {
     item: plan.item,
@@ -148,15 +152,15 @@ function buildAntiqueFocus(
   };
 }
 
-function pickCoreItems(dataset: MidwayDataset, hero: HeroEntry): CoreItemPick[] {
+function corePool(dataset: MidwayDataset, hero: HeroEntry) {
   const itemById = new Map(dataset.items.map((i) => [i.id, i]));
-  const pool = hero.itemPool
+  return hero.itemPool
     .map((id) => itemById.get(id))
     .filter((i): i is ShopItemEntry => i !== undefined && i.id !== 'item_aghanims_shard')
     .sort((a, b) => a.cost - b.cost);
+}
 
-  if (pool.length === 0) return [];
-
+function pickCoreItems(dataset: MidwayDataset, pool: ShopItemEntry[]): CoreItemPick[] {
   const picks: CoreItemPick[] = [];
   const used = new Set<string>();
 
@@ -227,7 +231,8 @@ function pickTopAugments(hero: HeroEntry, heroAugments: AugmentEntry[]): Recomme
 export function buildHeroGameplan(
   dataset: MidwayDataset,
   ctx: RunContext,
-  hero: HeroEntry
+  hero: HeroEntry,
+  shopState?: { ownedComponents: string[]; discountedId: string | null }
 ): HeroRunGameplan {
   const roundCfg = getRoundConfig(dataset, ctx.round);
   const lifePrice = getLifePrice(dataset.shopConfig, ctx.difficulty);
@@ -241,17 +246,36 @@ export function buildHeroGameplan(
         ? 'Act 2: Antique Spike & Boss Prep'
         : 'Act 3: Finish Build & Beat Cogliacci';
 
+  const owned = shopState?.ownedComponents ?? [];
+  const itemIndex = new Map(dataset.items.map(i => [i.id, i]));
   const rankedAntiques = getHeroAntiques(dataset, hero)
+    .filter(plan => !owned.includes(plan.item.id))
     .map((plan) => scoreAntiqueForHero(hero, plan))
     .sort((a, b) => b.score - a.score || a.plan.item.cost - b.plan.item.cost);
 
   const primaryAntique = rankedAntiques[0] ? buildAntiqueFocus(dataset, hero, ctx, rankedAntiques[0]) : null;
   const backupAntique = rankedAntiques[1] ? buildAntiqueFocus(dataset, hero, ctx, rankedAntiques[1]) : null;
 
-  const coreItems = pickCoreItems(dataset, hero);
+  const pool = corePool(dataset, hero);
+  const coreItems = pickCoreItems(dataset, pool);
+  const lifeReserve = shouldPrioritizeLife(ctx, lifePrice) ? lifePrice : 0;
+  const afterRefill = ctx.gold - lifeReserve;
+  const nextCoreChoices = pool.flatMap((item) => {
+    if (owned.includes(item.id) || item.eventOnly) return [];
+    const shop = dataset.rounds.find((r) => r.round >= ctx.round && r.hasShopkeeper &&
+      r.shopMinItemCost <= item.cost && item.cost <= r.shopMaxItemCost);
+    if (!shop) return [];
+    const cost = shop.round === ctx.round && shopState?.discountedId === item.id
+      ? Math.round(item.cost * (1 - dataset.shopConfig.priceDiscountPct / 100)) : item.cost;
+    const recipe = getRecipeProgress(item, itemIndex, owned)
+      .filter(r => r.ownedCount > 0)
+      .sort((a,b) => a.missingGold + a.recipeCost - b.missingGold - b.recipeCost)[0];
+    const parts = recipe ? `${recipe.ownedCount}/${recipe.components.length} direct parts owned · ${recipe.missingGold}g in missing parts + ${recipe.recipeCost}g ${recipe.recipeCostInferred ? 'estimated ' : ''}fee.${item.excludeInCraftables ? ' Shop recipe required.' : ''}` : '';
+    return [{ item, shopRound: shop.round, cost, balance: afterRefill - cost, parts }];
+  }).sort((a, b) => a.shopRound - b.shopRound || a.cost - b.cost).slice(0, 2);
 
   const souvenirGroups = getHeroSouvenirs(dataset, hero);
-  const topSouvenirs = [...souvenirGroups.corePool]
+  const topSouvenirs = souvenirGroups.corePool.filter(s => !s.disabled)
     .sort((a, b) => b.augmentIds.length - a.augmentIds.length || a.cost - b.cost)
     .slice(0, 4)
     .map((souvenir) => ({
@@ -274,15 +298,15 @@ export function buildHeroGameplan(
   const stepsNow: RoundActionStep[] = [];
 
   const cfg = dataset.shopConfig;
-  const budget = `${ctx.gold.toLocaleString()}g`;
+  const budget = `${ctx.gold.toLocaleString()}g${lifeReserve ? ` (${lifeReserve}g reserved for a life)` : ''}`;
   const cap = `${roundCfg.shopMaxItemCost.toLocaleString()}g`;
   const nearBoss = roundCfg.isBoss || dataset.rounds[ctx.round + 1]?.isBoss;
-  if (shouldPrioritizeLife(ctx, lifePrice)) {
+  if (lifeReserve > 0) {
     stepsNow.push({
       id: 'refill-life',
       priority: 'DO_NOW',
       title: ctx.gold >= lifePrice ? `Refill a life when available (${lifePrice}g)` : `Save ${lifePrice - ctx.gold}g more for a life`,
-      detail: `You have ${ctx.lives}/${ctx.maxLives} lives and ${budget}. A refill costs ${lifePrice}g at this difficulty. Keep a spare ${nearBoss ? 'for the boss' : 'before buying another upgrade'}.`,
+      detail: `You have ${ctx.lives}/${ctx.maxLives} lives and ${ctx.gold.toLocaleString()}g. A refill costs ${lifePrice}g at this difficulty. Keep a spare ${nearBoss ? 'for the boss' : 'before buying another upgrade'}.`,
     });
   }
 
@@ -325,7 +349,7 @@ export function buildHeroGameplan(
   } else if (actNumber === 1) {
     const bait = primaryAntique?.baitComponent;
     if (primaryAntique && bait) {
-      const available = bait.cost <= roundCfg.shopMaxItemCost && ctx.gold >= bait.cost;
+      const available = bait.cost <= roundCfg.shopMaxItemCost && afterRefill >= bait.cost;
       stepsNow.push({
         id: 'act1-bait',
         priority: available ? 'BUY' : 'SAVE',
@@ -354,10 +378,10 @@ export function buildHeroGameplan(
       const unlocked = ctx.round >= unlockRound;
       stepsNow.push({
         id: unlocked ? 'act2-antique-live' : 'act2-antique-prep',
-        priority: unlocked && ctx.gold >= item.cost ? 'BUY' : 'SAVE',
+        priority: unlocked && afterRefill >= item.cost ? 'BUY' : 'SAVE',
         title: unlocked ? `Watch for ${item.name} (${item.cost.toLocaleString()}g)` : `Plan for ${item.name} in round ${unlockRound}`,
         detail: `You have ${budget} and the cap is ${cap}. ${unlocked
-          ? ctx.gold >= item.cost ? 'Buy it if it fits your build.' : `Pin it if offered while you save ${(item.cost - ctx.gold).toLocaleString()}g more.`
+          ? afterRefill >= item.cost ? 'Buy it if it fits your build.' : `Pin it if offered while you save ${(item.cost - afterRefill).toLocaleString()}g more.`
           : `It costs ${item.cost.toLocaleString()}g. Save until the cap rises.`}${baitComponent ? ` Holding ${baitComponent.name} increases its shop weight.` : ''}`,
         item,
         imgUrl: item.imgUrl,
@@ -369,18 +393,18 @@ export function buildHeroGameplan(
       title: 'Pin an affordable target before you leave',
       detail: `The game setting for a skipped affordable item is ${cfg.skippedAffordableWeightMultiplier}× its usual weight. Pinning keeps the offer available.`,
     });
-    const reserve = primaryAntique?.item.cost ?? lifePrice;
+    const reserve = primaryAntique ? primaryAntique.item.cost + lifeReserve : lifePrice;
     const canRoll = ctx.gold >= reserve + nextRerollCost && (!primaryAntique || ctx.round >= primaryAntique.unlockRound);
     stepsNow.push({
       id: canRoll ? 'act2-reroll-ok' : 'act2-save',
       priority: canRoll ? 'BUY' : 'SAVE',
       title: canRoll ? `Consider one ${nextRerollCost}g reroll` : `Keep the ${nextRerollCost}g reroll fee`,
-      detail: `You have ${budget}. We reserve ${reserve.toLocaleString()}g for ${primaryAntique ? 'your Antique' : 'a life'} and only roll when the target is available and the fee fits above that reserve.`,
+      detail: `You have ${budget}. We reserve ${reserve.toLocaleString()}g for ${primaryAntique ? lifeReserve ? 'your Antique and a life' : 'your Antique' : 'a life'} and only roll when the target is available and the fee fits above that reserve.`,
     });
   } else {
     stepsNow.push({
       id: 'act3-finish',
-      priority: 'BUY',
+      priority: primaryAntique && afterRefill < primaryAntique.item.cost ? 'SAVE' : 'BUY',
       title: primaryAntique ? `Finish ${primaryAntique.item.name} before round 14` : 'Finish your core items before round 14',
       detail: `Round ${ctx.round} allows items up to ${cap}. With ${budget}, check the missing parts before spending ${nextRerollCost}g on another roll.`,
       item: primaryAntique?.item,
@@ -401,6 +425,8 @@ export function buildHeroGameplan(
     shopCap: roundCfg.shopMaxItemCost,
     lifePrice,
     nextRerollCost,
+    lifeReserve,
+    nextCoreChoices,
     stepsNow: stepsNow.slice(0, 4),
     primaryAntique,
     backupAntique,

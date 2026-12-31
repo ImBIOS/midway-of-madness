@@ -392,6 +392,7 @@ export function SouvenirsAugmentsView({ dataset, activeHero, subtab: controlledS
               <p className="mt-2 font-mono-num text-[11px] text-[#b3a8bf]">
                 Spent: {cogsForPerkPoints(affordablePoints).toLocaleString()} Cogs · Next point (#{affordablePoints + 1}) costs{' '}
                 <strong className="text-[#e2b154]">{nextPointCost} Cogs</strong>.
+                {' '}You need {Math.max(0, cogsForPerkPoints(affordablePoints + 1) - cogsInput).toLocaleString()} more Cogs after using your balance.
               </p>
             )}
           </div>
@@ -414,6 +415,10 @@ export function SouvenirsAugmentsView({ dataset, activeHero, subtab: controlledS
                       {step.targetPoints} pts · {step.cumulativeCogs.toLocaleString()} Cogs
                     </span>
                   </div>
+                  <p className="mt-2 text-xs text-[#5eead4]">
+                    {reached ? 'Within budget' : (step.cumulativeCogs - cogsInput).toLocaleString() + ' more Cogs needed'}
+                    {' · '}Suggested priorities
+                  </p>
                   <ul className="mt-2.5 space-y-1 text-xs text-[#fff6e5]">
                     {step.priorityPerks.map((p) => (
                       <li key={p}>• {p}</li>

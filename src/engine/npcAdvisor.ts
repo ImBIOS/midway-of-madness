@@ -71,6 +71,9 @@ function adviseNpc(dataset: MidwayDataset, npc: EventNpcEntry, ctx: RunContext, 
       const [min, max] = nums('reach_chest');
       const [safe] = nums('safe_gold');
       const lifePrice = getLifePrice(dataset.shopConfig, ctx.difficulty);
+      const average = (min + max) / 2;
+      const aboveSafe = Math.max(0, max - Math.max(safe, min - 1)) / (max - min + 1);
+      const estimate = `Assuming every whole-gold payout is equally likely, the average is ${gold(average)} and the chance to beat ${gold(safe)} is ${(aboveSafe * 100).toFixed(1)}%. Actual odds are unknown.`;
       const safeBuysLife =
         ctx.lives <= 1 &&
         ctx.lives < ctx.maxLives &&
@@ -87,11 +90,11 @@ function adviseNpc(dataset: MidwayDataset, npc: EventNpcEntry, ctx: RunContext, 
           : `If every amount is equally likely, the chest averages ${gold((min + max) / 2)}. The real odds are not published. Take the safe ${gold(safe)} when it completes a purchase you need now.`,
         offers: {
           reach_chest: safeBuysLife
-            ? ['SITUATIONAL', `${min}–${gold(max)}. A low roll misses the Extra Life.`]
-            : ['BEST', `${min}–${gold(max)}. Higher ceiling, but it can pay less than ${gold(safe)}.`],
+            ? ['SITUATIONAL', `${min}–${gold(max)}. A low roll misses the Extra Life. ${estimate}`]
+            : ['BEST', `${min}–${gold(max)}. ${estimate}`],
           safe_gold: safeBuysLife
-            ? ['BEST', `${gold(safe)} guaranteed, enough for the Extra Life.`]
-            : ['SITUATIONAL', `${gold(safe)} guaranteed. Best when it completes a purchase.`],
+            ? ['BEST', `${gold(safe)} guaranteed, enough for the Extra Life with ${gold(ctx.gold + safe - lifePrice)} left.`]
+            : ['SITUATIONAL', `${gold(safe)} guaranteed. You would have ${gold(ctx.gold + safe)}. Best when it completes a purchase.`],
         },
       };
     }
@@ -432,6 +435,14 @@ export function evaluateNpcForContext(
   const unlockedAtDifficulty = ctx.difficulty >= npc.minAscensionLevel;
   const advice = adviseNpc(dataset, npc, ctx, vipGoldForAct);
 
+  const lifePrice = getLifePrice(dataset.shopConfig, ctx.difficulty);
+  const total = ctx.gold + vipGoldForAct;
+  const refill = ctx.lives < ctx.maxLives
+    ? total >= lifePrice
+      ? ` After a ${gold(lifePrice)} refill you would have ${gold(total - lifePrice)} left.`
+      : ` Still ${gold(lifePrice - total)} short of a refill.`
+    : '';
+
   const offers = npc.offers.map((raw): EvaluatedNpcOffer => {
     const [rating, evNote] = advice.offers[raw.id] ?? ['SITUATIONAL', 'No advice for this offer yet.'];
     return {
@@ -439,7 +450,9 @@ export function evaluateNpcForContext(
       label: raw.label,
       description: npc.id === 'eggmund' ? raw.description : raw.description.replace('250-750', String(vipGoldForAct)),
       rating: unlockedAtDifficulty ? rating : 'SITUATIONAL',
-      evNote,
+      evNote: raw.id === 'take_gold' && unlockedAtDifficulty
+        ? `${evNote} Balance after taking gold would be ${gold(total)}.${refill}`
+        : evNote,
       items: offerItems(dataset, npc, raw.id),
     };
   });

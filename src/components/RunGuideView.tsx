@@ -28,6 +28,7 @@ interface Props {
   dataset: MidwayDataset;
   ctx: RunContext;
   activeHero: HeroEntry;
+  shopState?: Parameters<typeof buildHeroGameplan>[3];
   isDesktop: boolean;
   ocrResult: OcrScanResult | null;
   ocrScanning: boolean;
@@ -60,6 +61,7 @@ export function RunGuideView({
   dataset,
   ctx,
   activeHero,
+  shopState,
   isDesktop,
   ocrResult,
   ocrScanning,
@@ -76,7 +78,7 @@ export function RunGuideView({
 }: Props) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [pickedNpcId, setPickedNpcId] = useState<string | null>(null);
-  const plan = useMemo(() => buildHeroGameplan(dataset, ctx, activeHero), [dataset, ctx, activeHero]);
+  const plan = useMemo(() => buildHeroGameplan(dataset, ctx, activeHero, shopState), [dataset, ctx, activeHero, shopState]);
 
   const stepRound = (delta: number) => {
     setPickedNpcId(null);
@@ -87,6 +89,7 @@ export function RunGuideView({
     }));
   };
 
+  const antiquePriceGap = (plan.backupAntique?.item.cost ?? 0) - (plan.primaryAntique?.item.cost ?? 0);
   const allActiveNpcs = useMemo(
     () => [
       ...plan.activeNpcs.take,
@@ -368,6 +371,13 @@ export function RunGuideView({
                       {selectedNpc.npc.name} · {selectedNpc.verdict.replace('_', ' ')}
                     </div>
                     <NpcDecision dataset={dataset} entry={selectedNpc} />
+                    {selectedNpc.offers.filter((offer) => offer.id !== selectedNpc.recommendedOfferId).map((offer) => (
+                      <div key={offer.id} className="mt-2 border-t border-white/10 pt-2 text-xs leading-relaxed">
+                        <strong className="text-[#fff6e5]">{offer.label}</strong>
+                        {offer.description && <p className="text-[#cfc6da]">{offer.description}</p>}
+                        <p className="text-[#e2b154]">Our assessment · {offer.evNote}</p>
+                      </div>
+                    ))}
                   </div>
                 </div>
               )}
@@ -464,6 +474,30 @@ export function RunGuideView({
                   <p className="mt-1 text-xs leading-relaxed text-[#d6cde0]">{plan.primaryAntique.oddsNote}</p>
                 </div>
               )}
+              {plan.backupAntique && (
+                <div className="mt-3 space-y-1 rounded-xl border border-white/10 p-3 text-xs leading-relaxed text-[#cfc6da]">
+                  <button type="button" className="font-bold text-[#7cf3e2] hover:underline"
+                    onClick={() => onTrackAndOpenShop(plan.backupAntique!.item.id)}>
+                    Track alternative · {plan.backupAntique.item.name} →
+                  </button>
+                  <p>
+                    {plan.backupAntique.item.cost.toLocaleString()}g · Rd {plan.backupAntique.unlockRound}+ ·{' '}
+                    {antiquePriceGap === 0 ? 'Same price as the primary pick' :
+                      `${Math.abs(antiquePriceGap).toLocaleString()}g ${antiquePriceGap < 0 ? 'less' : 'more'} than the primary pick`}
+                  </p>
+                  <p>{plan.backupAntique.description}</p>
+                  <p>{plan.backupAntique.why}</p>
+                  <ItemRecipeTree dataset={dataset} item={plan.backupAntique.item} compact />
+                  {plan.backupAntique.baitComponent && (
+                    <details>
+                      <summary className="cursor-pointer text-[#7cf3e2]">
+                        Hold {plan.backupAntique.baitComponent.name} ({plan.backupAntique.baitComponent.cost}g) · {plan.backupAntique.normalChancePct}% → {plan.backupAntique.baitChancePct}% estimated
+                      </summary>
+                      {plan.backupAntique.oddsNote}
+                    </details>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -477,6 +511,24 @@ export function RunGuideView({
             <p className="mb-3 text-xs leading-relaxed text-[#b3a8bf]">
               Our order uses {activeHero.name}&apos;s shop pool, item prices and round caps. OpenDota has no item win rates for this guide.
             </p>
+            {plan.nextCoreChoices.length > 0 ? (
+              <div className="space-y-2 rounded-xl border border-[#2dd4bf]/30 p-3 text-xs text-[#cfc6da]">
+                <strong className="text-[#7cf3e2]">Next purchase · budget comparison</strong>
+                <p>We favor the earliest shop, then the lowest price. We exclude held items and use the marked discount for this round only. Each option uses your current gold
+                  {plan.lifeReserve > 0 && `, reserving ${plan.lifeReserve}g for a life`}.</p>
+                {plan.nextCoreChoices.map(({ item, shopRound, balance, cost, parts }) => (
+                  <div key={item.id}>
+                  <button type="button" onClick={() => onTrackAndOpenShop(item.id)}
+                    className="block w-full border-t border-white/10 pt-2 text-left hover:text-white">
+                    <strong>{getItemDisplayName(item)} · {cost.toLocaleString()}g{cost !== item.cost && " discounted"}</strong> → Track
+                    <span className="block">Round {shopRound} if offered · {Math.abs(balance).toLocaleString()}g {balance < 0 ? 'short' : 'left'}</span>
+                  </button>
+                  {parts && <p className="mb-1 text-[#5eead4]">{parts}</p>}
+                  <ItemRecipeTree dataset={dataset} item={item} compact />
+                  </div>
+                ))}
+              </div>
+            ) : <p className="text-xs text-[#e2b154]">No unowned core items fit the remaining shops.</p>}
             {plan.coreItems.map(({ phase, item, unlockRound, reason }) => (
               <div
                 key={item.id}

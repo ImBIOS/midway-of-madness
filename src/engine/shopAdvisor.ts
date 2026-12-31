@@ -34,6 +34,7 @@ export interface ShopRecommendation {
   title: string;
   detail: string;
   metricBadge: string;
+  tradeoff?: string;
   evidence: EvidenceLine[];
   judgment: string;
   items: ShopItemEntry[];
@@ -56,6 +57,7 @@ export interface TargetItemOdds {
   chanceNormalShopPct: number;
   chanceWithBaitPct: number;
   chanceOnRerollWithBaitPct: number;
+  chanceOnRerollPct: number | null;
   bestBaitComponent: ShopItemEntry | null;
   recipeOptions: RecipeProgress[];
   closestRecipe: RecipeProgress | null;
@@ -274,7 +276,7 @@ export function analyzeTargetItemOdds(
   const ownedSet = new Set(ownedComponentIds);
   const recipeOptions = getRecipeProgress(item, itemById, ownedComponentIds);
   const closestRecipe = recipeOptions.reduce<RecipeProgress | null>(
-    (best, r) => (best === null || r.missingGold < best.missingGold ? r : best),
+    (best, r) => (best === null || r.missingGold + r.recipeCost < best.missingGold + best.recipeCost ? r : best),
     null
   );
   const ownedComponentCount = closestRecipe?.ownedCount ?? 0;
@@ -326,7 +328,8 @@ export function analyzeTargetItemOdds(
 
   const canBait = totalComponents > 0;
   const nextRerollCost = getNextRerollCost(cfg, roundCfg, ctx.rerollsUsedThisRound);
-  const goldAfterReroll = Math.max(0, ctx.gold - nextRerollCost);
+  const goldAfterReroll = ctx.gold - nextRerollCost;
+  const afterPartAndRoll = goldAfterReroll - (hasOwnedComponent ? 0 : bestBaitComponent?.cost ?? 0);
   const weightWithoutBait = computeSingleItemWeight(item, cfg, {
     gold: ctx.gold,
     hasBait: false,
@@ -343,7 +346,7 @@ export function analyzeTargetItemOdds(
 
   const weightOnReroll = computeSingleItemWeight(item, cfg, {
     gold: goldAfterReroll,
-    hasBait: canBait,
+    hasBait: hasOwnedComponent,
     isReroll: true,
     skippedAffordable: false,
   });
@@ -360,8 +363,17 @@ export function analyzeTargetItemOdds(
   const canRoll = inHeroPool && eligibleThisRound;
   const chanceNormalShopPct = canRoll ? shopHitChancePct(weightWithoutBait, otherShopWeights, slots) : 0;
   const chanceWithBaitPct = canRoll ? shopHitChancePct(weightWithBait, otherBaitWeights, slots) : 0;
-  const chanceOnRerollWithBaitPct = canRoll
-    ? shopHitChancePct(weightOnReroll, otherWeights(goldAfterReroll, true, withPart), slots)
+  const chanceOnRerollPct = canRoll && goldAfterReroll >= 0
+    ? shopHitChancePct(weightOnReroll, otherWeights(goldAfterReroll, true, ownedSet), slots)
+    : null;
+  const chanceOnRerollWithBaitPct = canRoll && afterPartAndRoll >= 0
+    ? shopHitChancePct(
+        computeSingleItemWeight(item, cfg, {
+          gold: afterPartAndRoll, hasBait: canBait, isReroll: true, skippedAffordable: false,
+        }),
+        otherWeights(afterPartAndRoll, true, withPart),
+        slots
+      )
     : 0;
 
   const multText = `${Number(baitMultiplier.toFixed(2))}x`;
@@ -393,7 +405,7 @@ export function analyzeTargetItemOdds(
     }`;
   } else if (!hasOwnedComponent && bestBaitComponent) {
     verdict = 'BUY_BAIT';
-    advice = `${ctx.gold < bestBaitComponent.cost ? 'Save for' : 'Look for'} ${getItemDisplayName(bestBaitComponent)} (${bestBaitComponent.cost}g) first. It is the cheapest direct part, and holding it changes the estimated chance per shop from ${chanceNormalShopPct}% to ${chanceWithBaitPct}%.`;
+    advice = `${ctx.gold < bestBaitComponent.cost ? 'Save for' : 'Look for'} ${getItemDisplayName(bestBaitComponent)} (${bestBaitComponent.cost}g) first. It is the cheapest direct part, and at unchanged gold it changes the estimated chance per shop from ${chanceNormalShopPct}% to ${chanceWithBaitPct}%.`;
   } else if (!isAffordable) {
     verdict = 'ROLL_READY';
     advice = `You are ${(item.cost - ctx.gold).toLocaleString()}g short of the full price. Save first, or pin it if it appears. The config cuts the weight of items you cannot afford.`;
@@ -419,8 +431,21 @@ export function analyzeTargetItemOdds(
     });
     evidence.push({
       basis: 'estimate',
-      text: `${slots}-slot chance ${chanceNormalShopPct}%${canBait ? `, or ${chanceWithBaitPct}% with a part` : ''}. After paying ${nextRerollCost}g to reroll, ${chanceOnRerollWithBaitPct}%${canBait ? ' with a part' : ''}. Not observed drop rates.`,
+      text: `${slots}-slot chance ${chanceNormalShopPct}%${canBait ? `, or ${chanceWithBaitPct}% with a part at the same gold` : ''}.`,
     });
+    if (chanceOnRerollPct && goldAfterReroll >= item.cost && (verdict === 'BUY_BAIT' || verdict === 'ROLL_READY')) {
+      const threshold = Math.ceil(nextRerollCost * 100 / chanceOnRerollPct);
+      evidence.push({
+        basis: 'estimate',
+        text: `One-roll break-even: if only this item matters, finding it must be worth about ${threshold}g above its price to cover the fee (${nextRerollCost}g ÷ ${chanceOnRerollPct}%). Assumes a miss has no value and you give up no useful offer.`,
+      });
+    }
+    if (verdict === 'BUY_BAIT' && bestBaitComponent && afterPartAndRoll >= 0) {
+      evidence.push({
+        basis: 'estimate',
+        text: `If you buy ${getItemDisplayName(bestBaitComponent)} at list price (${bestBaitComponent.cost}g) and reroll (${nextRerollCost}g), the chance is ${chanceOnRerollWithBaitPct}%. You have ${afterPartAndRoll}g left${afterPartAndRoll < item.cost ? `, ${item.cost - afterPartAndRoll}g short of full price` : ''}.`,
+      });
+    }
   }
   if (!roundCfg.hasShopkeeper) {
     evidence.push({
@@ -446,6 +471,7 @@ export function analyzeTargetItemOdds(
     chanceNormalShopPct,
     chanceWithBaitPct,
     chanceOnRerollWithBaitPct,
+    chanceOnRerollPct,
     bestBaitComponent,
     recipeOptions,
     closestRecipe,
@@ -480,7 +506,7 @@ export function evaluateShopSituation(
     cleanserPct: Number((((cfg.limitedTimeSlotWeights.AugmentCleanser ?? 5) / ltoTotal) * 100).toFixed(1)),
   };
 
-  const targetOdds = input.targetItemIds
+  const targetOdds = [...new Set(input.targetItemIds)]
     .map((id) => analyzeTargetItemOdds(dataset, hero, ctx, id, input.ownedComponentIds))
     .filter((o): o is TargetItemOdds => Boolean(o));
 
@@ -491,7 +517,25 @@ export function evaluateShopSituation(
   };
   const shortBy = (price: number) => `${Math.max(0, price - ctx.gold).toLocaleString()}g short`;
 
-  if (shouldPrioritizeLife(ctx, lifePrice)) {
+  const reserveLife = shouldPrioritizeLife(ctx, lifePrice);
+  const balance = (gold: number) => gold < 0 ? `${-gold}g short` : `${gold}g left`;
+  const compareSpend = (cost: number) => {
+    const left = ctx.gold - cost;
+    const alternative = ctx.lives < ctx.maxLives
+      ? `With an extra life (${lifePrice}g), ${balance(left - lifePrice)}.`
+      : `With a reroll (${nextRerollCost}g), ${balance(left - nextRerollCost)}.`;
+    return `Spend ${cost}g, ${balance(left)}. ${alternative}`;
+  };
+
+  if (reserveLife) {
+    const left = ctx.gold - lifePrice;
+    const target = targetOdds.find((t) => t.inHeroPool && t.verdict !== 'CRAFT_NOW');
+    const targetPrice = target && (input.discountedItemId === target.item.id
+      ? Math.round(target.item.cost * (1 - cfg.priceDiscountPct / 100))
+      : target.item.cost);
+    const tradeoff = left < 0 ? `Keep ${ctx.gold}g. Save ${-left}g more for a life.` : `After a life, ${balance(left)}. ` + (target && targetPrice !== undefined
+      ? `For ${getItemDisplayName(target.item)} at ${targetPrice}g too, ${balance(left - targetPrice)}.`
+      : `For a reroll too, ${balance(left - nextRerollCost)}.`);
     const lifeEvidence: EvidenceLine[] = [
       { basis: 'input', text: `${ctx.lives}/${ctx.maxLives} lives, Round ${ctx.round}, ${ctx.gold.toLocaleString()}g.` },
       {
@@ -507,6 +551,7 @@ export function evaluateShopSituation(
         title: `Buy Extra Life (${lifePrice}g)`,
         detail: 'You are below maximum lives and can afford one.',
         metricBadge: `${lifePrice}g · Cap ${cfg.lifeMaxPrice}g`,
+        tradeoff,
         evidence: lifeEvidence,
         judgment:
           'Survival comes before items when you have 1 life or fewer, reach Round 8, or play difficulty 2 or higher. These cutoffs are ours. The dataset has no survival rate for buying a life.',
@@ -520,6 +565,7 @@ export function evaluateShopSituation(
         title: `Hold ${lifePrice}g for Extra Life`,
         detail: 'Hold rerolls and scrolls until you can buy a life.',
         metricBadge: `Need +${lifePrice - ctx.gold}g`,
+        tradeoff,
         evidence: lifeEvidence,
         judgment: 'With 1 life or fewer, we rank a life above shop upgrades. The dataset has no survival rate to test this.',
         items: [],
@@ -539,6 +585,7 @@ export function evaluateShopSituation(
     const canAfford = ctx.gold >= input.ltoCost;
     actions.push({
       id: 'lto-souvenir',
+      tradeoff: input.ltoCost > 0 && ctx.gold >= input.ltoCost ? compareSpend(input.ltoCost) : undefined,
       priority: 94,
       verdict: canAfford ? 'BUY_NOW' : 'HOLD_GOLD',
       title: canAfford ? 'Buy the Limited-Time Souvenir' : 'Cannot afford the Limited-Time Souvenir',
@@ -557,6 +604,7 @@ export function evaluateShopSituation(
     const canAfford = ctx.gold >= shardCost;
     actions.push({
       id: 'lto-shard',
+      tradeoff: shardCost > 0 && ctx.gold >= shardCost ? compareSpend(shardCost) : undefined,
       priority: 86,
       verdict: canAfford ? 'BUY_NOW' : 'SKIP',
       title: canAfford ? `Buy Discounted Aghanim's Shard (${shardCost}g)` : 'Skip unaffordable LTO Shard',
@@ -576,6 +624,7 @@ export function evaluateShopSituation(
     const canAfford = ctx.gold >= input.ltoCost;
     actions.push({
       id: 'lto-cleanser',
+      tradeoff: input.ltoCost > 0 && ctx.gold >= input.ltoCost ? compareSpend(input.ltoCost) : undefined,
       priority: ctx.hasEldritchCurse ? 88 : 25,
       verdict: ctx.hasEldritchCurse && canAfford ? 'BUY_NOW' : 'SKIP',
       title: !ctx.hasEldritchCurse
@@ -603,6 +652,7 @@ export function evaluateShopSituation(
     const late = ctx.round >= 8;
     actions.push({
       id: 'lto-upgrader',
+      tradeoff: input.ltoCost > 0 && ctx.gold >= input.ltoCost ? compareSpend(input.ltoCost) : undefined,
       priority: late ? 82 : 45,
       verdict: late && canAfford ? 'BUY_NOW' : 'SKIP',
       title: !late
@@ -633,6 +683,7 @@ export function evaluateShopSituation(
       const wanted = isTarget || upgradesTo !== null;
       actions.push({
         id: 'lto-item',
+        tradeoff: discountedCost > 0 && ctx.gold >= discountedCost ? compareSpend(discountedCost) : undefined,
         priority: wanted ? 85 : 55,
         verdict: canAfford && wanted ? 'BUY_NOW' : 'SKIP',
         title: upgradesTo
@@ -685,6 +736,7 @@ export function evaluateShopSituation(
     };
 
     if (targetSet.has(item.id)) {
+      if (targetOdds.some((t) => t.item.id === id && t.verdict === 'CRAFT_NOW')) continue;
       const pinEvidence: EvidenceLine[] = [
         priceEvidence,
         {
@@ -702,6 +754,7 @@ export function evaluateShopSituation(
           title: `Buy ${getItemDisplayName(item)} (${effectiveCost}g${discounted ? `, -${cfg.priceDiscountPct}%` : ''})`,
           detail: 'Your target is here and you can afford it. If you want to wait, pin it.',
           metricBadge: `${cfg.skippedAffordableWeightMultiplier}x If Skipped`,
+          tradeoff: compareSpend(effectiveCost),
           evidence: pinEvidence,
           judgment: 'You chose this target, so we rank it above saving gold. This does not compare it with other items at the same price.',
           items: [item],
@@ -714,6 +767,7 @@ export function evaluateShopSituation(
           title: `Pin ${getItemDisplayName(item)} (${effectiveCost}g, need +${effectiveCost - ctx.gold}g)`,
           detail: 'Pin it to keep this offer while you save.',
           metricBadge: `Save +${effectiveCost - ctx.gold}g`,
+          tradeoff: `Pin and keep ${ctx.gold}g. Save ${effectiveCost - ctx.gold}g more.`,
           evidence: pinEvidence,
           judgment: 'You chose this target, so keeping it is better than hoping it rolls again. Unpin it if saving would cost you a needed life.',
           items: [item],
@@ -722,23 +776,24 @@ export function evaluateShopSituation(
     } else if (neededFor.length > 0) {
       const partEvidence: EvidenceLine[] = [
         priceEvidence,
-        ...neededFor.map(
-          (t): EvidenceLine =>
-            t.hasOwnedComponent
-              ? {
-                  basis: 'input',
-                  text: `${getItemDisplayName(t.item)}: you own ${t.ownedComponentCount}/${t.totalComponents} parts and still need this one. You already hold a part, so this adds no further held-part weight.`,
-                }
-              : t.eligibleThisRound
-                ? {
-                    basis: 'estimate',
-                    text: `${getItemDisplayName(t.item)}: a held part multiplies its weight by ${Number(t.baitMultiplier.toFixed(2))}, moving the chance per shop from ${t.chanceNormalShopPct}% to ${t.chanceWithBaitPct}%.`,
-                  }
-                : {
-                    basis: 'config',
-                    text: `${getItemDisplayName(t.item)}: a held part multiplies its weight by ${Number(t.baitMultiplier.toFixed(2))}, but only from Round ${t.earliestRound}, when the price cap allows it.`,
-                  }
-        ),
+        ...neededFor.map((t): EvidenceLine => {
+          const name = getItemDisplayName(t.item);
+          if (!canAfford || !t.eligibleThisRound) {
+            return { basis: 'input', text: `${name} needs this part. Pinning alone gives no held-part bonus.` };
+          }
+          const left = ctx.gold - effectiveCost;
+          const after = analyzeTargetItemOdds(dataset, hero, { ...ctx, gold: left }, t.item.id, [...input.ownedComponentIds, item.id])!;
+          if (after.verdict === 'CRAFT_NOW' || after.verdict === 'WAIT_RECIPE') {
+            return { basis: 'calculated', text: `After buying this part, ${after.advice}` };
+          }
+          return {
+            basis: 'estimate',
+            text: `${name} on a reroll now: ${t.chanceOnRerollPct ?? 'unavailable'}${t.chanceOnRerollPct === null ? '' : '%'}. ` +
+              (after.chanceOnRerollPct === null
+                ? `Buy this part first and the reroll costs ${nextRerollCost - left}g more than you have left.`
+                : `Buy this part then reroll for ${nextRerollCost}g: ${after.chanceOnRerollPct}%. To buy the full item too, ${balance(left - nextRerollCost - t.item.cost)}.`),
+          };
+        }),
       ];
       const targetNames = neededFor.map((t) => getItemDisplayName(t.item)).join(', ');
       actions.push({
@@ -748,6 +803,7 @@ export function evaluateShopSituation(
         title: `${canAfford ? 'Buy' : 'Pin'} component ${getItemDisplayName(item)} (${effectiveCost}g)`,
         detail: `Direct part for ${targetNames}.`,
         metricBadge: canAfford ? 'Target Part' : `Need +${effectiveCost - ctx.gold}g`,
+        tradeoff: canAfford ? compareSpend(effectiveCost) : `Pin and keep ${ctx.gold}g. Save ${effectiveCost - ctx.gold}g more.`,
         evidence: partEvidence,
         judgment: canAfford
           ? 'A part you need gives stats now and moves the target closer. We do not compare it with every other use of the gold.'
@@ -795,11 +851,17 @@ export function evaluateShopSituation(
     });
   }
 
-  const huntable = targetOdds.filter((t) => ['BUY_BAIT', 'ROLL_READY', 'WAIT_RECIPE'].includes(t.verdict));
-  const goldAfterReroll = ctx.gold - nextRerollCost;
-  const readyTarget = targetOdds.find(
-    (t) => t.verdict === 'ROLL_READY' && t.hasOwnedComponent && t.item.cost <= goldAfterReroll
+  const huntable = targetOdds.filter((t) =>
+    (t.verdict === 'BUY_BAIT' || t.verdict === 'ROLL_READY') &&
+    !discountedByOfferedId.has(t.item.id) &&
+    !(input.ltoType === 'item' && input.ltoItemId === t.item.id)
   );
+  const goldAfterReroll = ctx.gold - nextRerollCost;
+  const cheapest = huntable.reduce<TargetItemOdds | undefined>((best, t) => !best || t.item.cost < best.item.cost ? t : best, undefined);
+  const affordable = huntable.filter((t) => t.item.cost <= goldAfterReroll - (reserveLife ? lifePrice : 0));
+  const readyTarget = affordable.find((t) => t.hasOwnedComponent);
+  const rollTradeoff = (t: TargetItemOdds) =>
+    `Reroll for ${nextRerollCost}g, ${balance(goldAfterReroll)}. With ${getItemDisplayName(t.item)} (${t.item.cost}g)${reserveLife ? ' and a life' : ''}, ${balance(goldAfterReroll - t.item.cost - (reserveLife ? lifePrice : 0))}.`;
   const allTargetsLocked = targetOdds.length > 0 && targetOdds.every((t) => t.verdict === 'WAIT_ROUND');
   const rerollEvidence: EvidenceLine[] = [
     {
@@ -809,10 +871,10 @@ export function evaluateShopSituation(
   ];
   const rerollOdds = (targets: TargetItemOdds[]): EvidenceLine[] =>
     targets
-      .filter((t) => t.verdict === 'ROLL_READY' || t.verdict === 'BUY_BAIT')
+      .filter((t) => t.chanceOnRerollPct !== null)
       .map((t) => ({
         basis: 'estimate',
-        text: `${getItemDisplayName(t.item)}: ${t.chanceOnRerollWithBaitPct}% on this reroll${t.totalComponents > 0 ? (t.hasOwnedComponent ? ' with the part you hold' : ' if you already hold the suggested part') : ''}.`,
+        text: `${getItemDisplayName(t.item)}: ${t.chanceOnRerollPct}% on this reroll with your current inventory.`,
       }));
 
   if (!roundConfig.hasShopkeeper) {
@@ -846,13 +908,14 @@ export function evaluateShopSituation(
       judgment: 'We value the saved gold above a chance at untracked items.',
       items: targetOdds.map((t) => t.item),
     });
-  } else if (ctx.round >= 11 && ctx.gold >= nextRerollCost + 1000 && huntable.length > 0) {
+  } else if (ctx.round >= 11 && goldAfterReroll >= 1000 && affordable.length > 0) {
     actions.push({
       id: 'reroll-late',
       priority: 76,
       verdict: 'REROLL',
       title: `Consider a reroll (${nextRerollCost}g)`,
-      detail: 'Buy or pin anything you want first, then reroll for your targets.',
+      detail: 'Roll once with your current inventory. Recheck the budget if you buy anything first.',
+      tradeoff: rollTradeoff(affordable[0]),
       metricBadge: `Next Roll ${nextRerollCost}g`,
       evidence: [
         ...rerollEvidence,
@@ -860,33 +923,37 @@ export function evaluateShopSituation(
           basis: 'config',
           text: `Unaffordable items use ${cfg.notAffordableRerollWeightMultiplier}x on a reroll, against ${cfg.notAffordableWeightMultiplier}x in a new shop.`,
         },
-        ...rerollOdds(huntable),
+        ...rerollOdds(affordable),
       ],
-      judgment: 'Few shops remain from Round 11, so spare gold loses value. The 1,000g reserve is our cutoff. We have not calculated the expected value.',
-      items: huntable.map((t) => t.item),
+      judgment: 'Few shops remain from Round 11, so spare gold loses value. We require 1,000g after the fee and enough for the target plus any priority life. These are our cutoffs.',
+      items: affordable.map((t) => t.item),
     });
   } else if (readyTarget && goldAfterReroll >= 1200 && ctx.rerollsUsedThisRound === 0 && ctx.round >= 6) {
     actions.push({
       id: 'reroll-single',
+      tradeoff: rollTradeoff(readyTarget),
       priority: 68,
       verdict: 'REROLL',
       title: `Consider one reroll (${nextRerollCost}g)`,
       detail: `You hold a part for ${getItemDisplayName(readyTarget.item)} and could still buy it after paying. Stop after one.`,
       metricBadge: `Cost ${nextRerollCost}g`,
       evidence: [...rerollEvidence, ...rerollOdds([readyTarget])],
-      judgment: 'The first reroll is the cheapest this round. Round 6 and the 1,200g reserve are our cutoffs. We have not calculated the expected value.',
+      judgment: 'The first reroll is the cheapest this round. We require Round 6 or later, 1,200g after the fee and enough for the target plus any priority life. These are our cutoffs.',
       items: [readyTarget.item],
     });
   } else {
     actions.push({
       id: 'hold-reroll',
+      tradeoff: cheapest && goldAfterReroll >= 0 ? rollTradeoff(cheapest) : `Keep ${ctx.gold}g. Reroll fee saved: ${nextRerollCost}g.`,
       priority: 64,
       verdict: 'HOLD_GOLD',
       title: `Save the reroll (${nextRerollCost}g)`,
       detail:
-        huntable.length === 0
+        !cheapest
           ? 'You have no target that a shop roll can help with now.'
-          : 'Reroll when you hold a part and can still afford the target after paying.',
+          : affordable.length === 0
+            ? `Save ${cheapest.item.cost - goldAfterReroll + (reserveLife ? lifePrice : 0)}g more for a reroll and the cheapest target${reserveLife ? ' plus a life' : ''}.`
+            : 'Keep the gold for a later shop. Our early-round rule favors a first roll with a held part.',
       metricBadge: `Roll ${nextRerollCost}g · Cap ${roundConfig.shopMaxItemCost.toLocaleString()}g`,
       evidence: [goldInput, ...rerollEvidence, ...rerollOdds(huntable)],
       judgment: 'Each extra reroll in a round costs more, so we wait for a better chance. This is a spending rule, not a calculated optimum.',
