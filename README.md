@@ -79,3 +79,11 @@ bun run desktop:build
 ## Feedback and issues
 
 Open a GitHub issue at [ImBIOS/midway-of-madness/issues](https://github.com/ImBIOS/midway-of-madness/issues) to report a wrong mechanic, request a hero or NPC rule change, or report an overlay bug.
+
+## Buy, save or reroll
+
+Enter the regular offers and mark the discount in Play Match or Shop Calc. The top decision uses the first confirmed purchase in the forecast, including an early part if that improves the plan. Otherwise it favors a reroll only with a full shop and a better than even chance of seeing a new affordable goal, or a positive chance in the last shop. Those thresholds express a spending preference. The odds combine target weights without double counting hits, using gold after the roll, held parts and skipped affordable offers. The model omits pins, special slots and future discounts.
+
+Log the action you took on the card and finish the run in Run history. For the same hero, patch, difficulty, round and lives, the first logged shop decision containing all currently affordable choices counts once per run. A personal preference can override the budget rule when its lower 95% Wilson bound exceeds every other upper bound. A reroll still needs a complete shop. Teams, inventory, prices and player skill can differ. These observations cannot establish the best winning probability.
+
+The production engine is TypeScript. The standalone Blood 0.0.29 experiment in `experiments/decision` tests the fallback action rule given an already selected purchase and computed odds. Run `blood test` or `blood test --engine vm` there. It is independent of the release build.

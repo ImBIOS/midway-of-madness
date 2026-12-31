@@ -1,0 +1,70 @@
+import type { PlannerInput, planBuild } from './itemPlanner';
+import { buildCost } from './buildCost';
+import { getItemDisplayName as name } from './itemRecipes';
+import { compareChoices } from './runHistory';
+import { winInterval } from './draftStats';
+import { computeSingleItemWeight, getNextRerollCost, getRoundConfig, hasAnyComponent, shopHitChancePct } from './shopAdvisor';
+
+export function shopDecision({data, hero, ctx, shop, runs}: Omit<PlannerInput,'incomePct'>, plan: ReturnType<typeof planBuild>) {
+  const cfg = data.shopConfig;
+  const round = getRoundConfig(data, ctx.round);
+  if (!round.hasShopkeeper) return null;
+  const wallet = ctx.gold - plan.reserve;
+  const roll = getNextRerollCost(cfg, round, ctx.rerollsUsedThisRound);
+  const remaining = wallet - roll;
+  const owned = new Set(shop.ownedComponents);
+  const eligible = (cost: number) => cost >= round.shopMinItemCost && cost <= round.shopMaxItemCost;
+  const limited = shop.ltoType === 'item' ? shop.ltoItemId : '';
+  const listed = shop.offeredSlots.slice(0, cfg.maxRegularItems);
+  const goals = plan.details.map(d => d.item);
+  const first = plan.best.ledger[0]?.purchases[0];
+  const offers = data.items.filter(i => i.id === limited || (listed.includes(i.id) && eligible(i.cost))).map(item => {
+    const regular = listed.includes(item.id) && eligible(item.cost)
+      ? Math.round(item.cost * (1 - (item.id === shop.discountedId ? cfg.priceDiscountPct : 0) / 100)) : Infinity;
+    const special = limited === item.id ? shop.ltoCost || Math.round(item.cost * (1 - cfg.limitedTimeDiscountPct / 100)) : Infinity;
+    const cost = Math.min(regular, special);
+    const gains = plan.details.map(({item: goal, estimate}) => ({
+      goal, credit: estimate.cost - buildCost(data, goal, [...shop.ownedComponents, item.id]).cost,
+    })).sort((a,b) => b.credit - a.credit);
+    const gain = gains[0];
+    const fit = goals.includes(item) ? 'Build goal' : gain?.credit > 0
+      ? name(gain.goal) + ' costs ' + gain.credit + 'g less to finish' : 'No remaining build cost reduction';
+    return { id: item.id, item, name: 'Buy ' + name(item), cost, fit, regular,
+      net: (gain?.credit ?? 0) - cost };
+  });
+  const pool = new Set([...hero.itemPool,...hero.antiquePool]);
+  const weights = data.items.filter(i => pool.has(i.id) && eligible(i.cost) && !i.eventOnly).map(item => ({
+    item, weight: computeSingleItemWeight(item, cfg, {gold: ctx.gold - roll, isReroll: true,
+      hasBait: hasAnyComponent(item, owned), skippedAffordable: offers.some(o => o.id === item.id && o.regular <= ctx.gold)}),
+    hit: goals.includes(item) && item.cost <= remaining && !offers.some(o => o.id === item.id),
+  }));
+  // Until a hit, no target has been removed, so their weights add exactly.
+  const hits = weights.filter(w => w.hit);
+  const chance = shopHitChancePct(hits.reduce((n,w) => n+w.weight,0),
+    weights.filter(w => !w.hit).map(w => w.weight), cfg.maxRegularItems);
+  const save = {id:'save', name:'Save', cost:0};
+  const reroll = {id:'roll', name:'Reroll', cost:roll};
+  const choices = [save, ...offers.filter(o => o.cost <= wallet), ...(remaining >= 0 ? [reroll] : [])];
+  const records = compareChoices(runs, ctx, data.meta.patchLabel, 'Shop action', choices);
+  const ranked = records.flatMap(row => {
+    const bounds = winInterval(row.wins, row.games);
+    return bounds ? [{...row, ...bounds}] : [];
+  }).sort((a,b) => b.low-a.low);
+  const leader = ranked.length === choices.length && ranked.length > 1 &&
+    ranked.slice(1).every(r => ranked[0].low > r.high) ? ranked[0] : null;
+  const buy = offers.find(o => o.cost <= wallet && first?.item.id === o.id && first.route === 'buy');
+  const complete = offers.filter(o => Number.isFinite(o.regular)).length >= cfg.maxRegularItems;
+  const lastShop = !data.rounds.some(r => r.hasShopkeeper && r.round > ctx.round);
+  const ready = first?.route === 'craft' && !first.requiresScroll && !first.missing.length;
+  const rollPreferred = !ready && complete && chance > 0 && (chance > 50 || lastShop);
+  const favorite = choices.find(c => c.id === leader?.id && (c.id !== 'roll' || complete));
+  const pick = favorite ?? buy ?? (rollPreferred ? reroll : save);
+  const reason = favorite ? 'Your matched win record favors this choice.' :
+    buy ? buy.fit + '. First purchase in the projected build.' :
+    ready ? 'Keep the recipe budget for ' + name(first.item) + '. You already hold its parts.' :
+    wallet < 0 ? 'Keep gold for the life reserve.' :
+    !complete ? 'Enter the remaining offers before spending gold on a reroll.' :
+    rollPreferred ? (lastShop ? 'Last shop with a chance to buy a missing goal.' : 'An affordable new goal is more likely than a miss.') :
+    chance === 0 ? 'No new build goal fits the budget after a reroll.' : 'A miss is at least as likely as an affordable new goal.';
+  return {pick, reason, choices, records, offers, chance, hits, roll, remaining, favorite, complete};
+}

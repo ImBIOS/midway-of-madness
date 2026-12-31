@@ -1,3 +1,4 @@
+import { shopDecision } from '../shopDecision';
 import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
@@ -134,5 +135,37 @@ describe('item build roadmap', () => {
     for (const line of ['Perseverance', 'Ring of Health', 'Broadsword', 'No matching personal outcomes',
       'Round-by-round forecast', 'Recommended order', 'Try ', 'at least']) expect(html).toContain(line);
     expect(html).not.toMatch(/undefined|NaN/);
+  });
+});
+
+describe('single shop decision', () => {
+  const offers = [fury, 'item_harpoon', 'item_butterfly'];
+  const setup = {...input, shop: {...input.shop, offeredSlots:offers}};
+  function decide(params: PlannerInput) {
+    return shopDecision(params, planBuild(params));
+  }
+  it('buys a confirmed goal, respects reserves and never buys unseen inventory', () => {
+    expect(decide(setup)?.pick.id).toBe(fury);
+    expect(decide({...setup,reserveLife:true})?.pick.id).toBe('save');
+    expect(decide(input)?.pick.id).toBe('save');
+    expect(decide({...input,ctx:{...input.ctx, round:14}})).toBeNull();
+  });
+  it('uses post-roll affordability, draws without replacement and avoids discarding partial shops', () => {
+    const params = {...input, ctx:{...input.ctx,gold:4500}, hero:{...hero, itemPool:[fury],antiquePool:[]},
+      shop:{...input.shop,offeredSlots:['item_butterfly','item_harpoon','item_satanic']}};
+    expect(decide(params)).toMatchObject({chance:100,pick:{id:'roll'}});
+    expect(decide({...params,ctx:input.ctx})).toMatchObject({chance:0,pick:{id:'save'}});
+    expect(decide({...params,shop:input.shop})?.pick.id).toBe('save');
+  });
+  it('requires all feasible alternatives and separated intervals for an outcome override', () => {
+    const choices = decide(setup)!.choices;
+    const runs = choices.flatMap((chosen,i) => Array.from({length:12},(_,j)=>({
+      hero: hero.internalName, patch:data.meta.patchLabel, difficulty:0, started:100*i+j,ended:100*i+j+1,
+      won:chosen.id==='save', lastRound:14, decisions:[{at:j,category:'Shop action',context:input.ctx,
+        chosen,alternatives:choices.filter(c=>c.id!==chosen.id),offers,inventory:[]}],
+    })));
+    expect(decide({...setup,runs:runs.slice(0,12)})?.favorite).toBeUndefined();
+    expect(decide({...setup,runs})?.favorite?.id).toBe('save');
+    expect(decide({...setup,runs,ctx:{...input.ctx,lives:2}})?.favorite).toBeUndefined();
   });
 });

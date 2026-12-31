@@ -642,16 +642,16 @@ export function ShopAdvisorView({
         </div>
 
         <div className="order-1 min-w-0 space-y-5 lg:order-2 lg:col-span-7">
-          <div className="carnival-panel-gold rounded-2xl p-4 sm:p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+          <details className="carnival-panel-gold rounded-2xl p-4 sm:p-5">
+            <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2">
               <h3 className="flex items-center gap-2 text-lg font-bold text-[#f3ece1]">
                 <Flame className="h-5 w-5 text-[#e2b154]" />
-                Recommended Shop Actions Right Now
+                Explore individual offers, life and pin options
               </h3>
               <span className="font-mono-num text-xs text-[#b3a8bf]">
                 Round {ctx.round} · {ctx.gold.toLocaleString()}g
               </span>
-            </div>
+            </summary>
 
             <p className="mt-1 text-xs text-[#b3a8bf]">
               Compare one choice at a time. Each starts with your current gold. We rank choices by judgment.
@@ -697,7 +697,7 @@ export function ShopAdvisorView({
                 );
               })}
             </div>
-          </div>
+          </details>
 
           <div className="carnival-panel rounded-2xl p-4 sm:p-5">
             <h3 className="flex items-center gap-2 text-base font-semibold text-[#f3ece1]">

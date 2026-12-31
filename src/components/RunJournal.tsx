@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useImperativeHandle, type Ref, useEffect, useRef, useState } from 'react';
 import { NotebookPen } from 'lucide-react';
 import type { HeroEntry, MidwayDataset, RunContext } from '../types/midway';
 import { getHeroAugments, getHeroSouvenirs } from '../engine/buildAdvisor';
@@ -10,7 +10,10 @@ import {
   type Choice, type Decision, type FinishedRun, type Journal,
 } from '../engine/runHistory';
 
+export type ShopLogger = (id: string, choices: Choice[]) => void;
+
 interface Props {
+  logShop?: Ref<ShopLogger>;
   data: MidwayDataset;
   hero: HeroEntry;
   ctx: RunContext;
@@ -192,6 +195,22 @@ export function RunJournal(props: Props) {
       setError('Could not save. Check available device storage and reload history.');
     }
   }
+  useImperativeHandle(props.logShop, () => (id: string, choices: Choice[]) => {
+    const chosen = choices.find(c => c.id === id);
+    if (!chosen) return;
+    const at = Date.now();
+    const patch = data.meta.patchLabel;
+    const run = journal.active ?? { hero: hero.internalName, difficulty: ctx.difficulty, patch, started: at, decisions: [] };
+    try {
+      save({ ...journal, active: logDecision(run, {
+        at, context: ctx, category: 'Shop action', chosen, alternatives: choices.filter(c => c.id !== id),
+        inventory: props.inventory, offers: props.offers,
+      }, patch) });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not log this decision.');
+    }
+    setOpen(true);
+  });
   const { active, finished } = journal;
   const last = active?.decisions.at(-1);
   const minimum = last?.context.round ?? 0;

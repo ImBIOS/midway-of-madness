@@ -1,3 +1,5 @@
+import type { ShopLogger } from './RunJournal';
+import { shopDecision } from '../engine/shopDecision';
 import { useMemo, useState } from 'react';
 import type { ShopSessionState } from '../App';
 import { planBuild, type PlannerInput } from '../engine/itemPlanner';
@@ -7,6 +9,7 @@ import { analyzeTargetItemOdds, shouldPrioritizeLife } from '../engine/shopAdvis
 import { ItemSummary } from './ItemRecipeTree';
 
 type Props = Omit<PlannerInput, 'incomePct' | 'reserveLife' | 'fill'> & {
+  logShop?: ShopLogger;
   toggle: (id: string) => void;
   update: (patch: Partial<ShopSessionState>) => void;
 };
@@ -18,13 +21,15 @@ const sources = {
   recipe: 'if recipe available', conditional: 'if offered',
 };
 
-export function ItemBuildPlanner({ data, ctx, hero, shop, targets, runs, toggle, update }: Props) {
+export function ItemBuildPlanner({ data, ctx, hero, shop, targets, runs, toggle, update, logShop }: Props) {
   const [incomePct, setIncome] = useState(100);
   const [reserveMode, setReserve] = useState('auto');
   const [fill, setFill] = useState(true);
   const plan = useMemo(() => planBuild({ data, ctx, hero, shop, targets, runs, incomePct, fill,
     reserveLife: reserveMode === 'auto' ? undefined : reserveMode === 'yes' }),
     [data, ctx, hero, shop, targets, runs, incomePct, fill, reserveMode]);
+  const decision = useMemo(() => shopDecision({data, hero, ctx, shop, targets, runs}, plan),
+    [data, hero, ctx, shop, targets, runs, plan]);
   const { best, alternative, details, reserve, items } = plan;
   const inventory = shop.ownedComponents;
   const round = data.rounds.find(r => r.round === ctx.round);
@@ -44,11 +49,64 @@ export function ItemBuildPlanner({ data, ctx, hero, shop, targets, runs, toggle,
     return <><strong>{route.completed}/{details.length} complete · {gold(route.spent)} spent · {gold(route.gold)} left</strong>
       <div>{steps.join(' → ') || 'Save through the final round'}</div></>;
   };
-  return (
+  return (<>
+    {decision && <section className="carnival-panel mb-3 rounded-2xl border border-[#5eead4]/40 p-4 text-sm leading-relaxed text-[#cdc5d5]" aria-label="Shop decision">
+      <div className="text-xs font-semibold uppercase tracking-wider text-[#5eead4]">Shop decision · Round {ctx.round}</div>
+      <h2 className="mt-1 text-xl font-bold text-[#ffe29a]">{decision.pick.name} · {gold(ctx.gold - decision.pick.cost)} left</h2>
+      <p>{decision.reason} {gold(reserve)} reserved for a life.</p>
+      <p className="my-2 text-[#5eead4]">{decision.favorite ? 'Strongest observed record among entered choices.' : 'Highest win chance unknown. This is budget advice.'}</p>
+      {round?.hasShopkeeper && <div className="mb-3 flex flex-wrap items-end gap-2">
+        <label className="min-w-0">Regular offers · {offers.length}/{data.shopConfig.maxRegularItems}
+          <select className={field} value="" disabled={offers.length >= data.shopConfig.maxRegularItems}
+            onChange={e => update({ offeredSlots: [...offers, e.target.value] })}>
+            <option disabled value="">Add current shop item</option>
+            {catalog.filter(i => !i.eventOnly && !offers.includes(i.id) && i.cost > 0 &&
+              i.cost >= round.shopMinItemCost && i.cost <= round.shopMaxItemCost).map(i =>
+              <option key={i.id} value={i.id}>{name(i)} · {gold(i.cost)}{i.isAntique ? ' · Antique' : ''}</option>)}
+          </select>
+        </label>
+        {offers.map(id => <div className="flex flex-wrap gap-1" key={id}>
+          <button className={chip} onClick={() => update({ offeredSlots: offers.filter(i => i !== id),
+            discountedId: shop.discountedId === id ? null : shop.discountedId })}>Remove offer · {label(id)} ×</button>
+          <button className={chip + ' aria-pressed:bg-[#5eead4]/20'} aria-pressed={shop.discountedId === id}
+            aria-label={'Discount ' + label(id)} onClick={() => update({ discountedId: shop.discountedId === id ? null : id })}>
+            {shop.discountedId === id ? '✓ ' : ''}−{data.shopConfig.priceDiscountPct}%
+          </button>
+        </div>)}
+      </div>}
+
+      {decision.records.some(r => r.games) && <div className="mb-2 flex flex-wrap gap-2 text-xs">
+        {decision.records.map(r => <span className="rounded-lg bg-white/5 p-2" key={r.id}>{r.name} · {r.games ?
+          r.wins+'/'+r.games+' wins · '+formatInterval(r.wins,r.games) : 'No matched runs'}</span>)}
+      </div>}
+      <div className="grid gap-2 md:grid-cols-3">
+        {decision.offers.map(o => <div key={o.id} className="min-w-0 rounded-lg border border-white/10 p-2 text-xs">
+          <strong className="text-[#ffe29a]">{gold(o.cost)} · {o.cost > available ? gold(o.cost-available)+' short' : gold(available-o.cost)+' spare'}</strong>
+          <ItemSummary dataset={data} item={o.item} />
+          <p>{o.fit}. {o.net > 0 && 'Net saving ' + gold(o.net) + '.'}</p>
+        </div>)}
+      </div>
+      <p className="mt-2">Reroll · {gold(decision.roll)} · {decision.remaining < 0 ? gold(-decision.remaining)+' short after reserve' :
+        gold(decision.remaining)+' spendable afterward · '+decision.chance+'% estimated chance of a new affordable goal'}</p>
+      {!!decision.hits.length && <p className="text-xs">{decision.hits.map(h => name(h.item)+' '+gold(h.item.cost)).join(' · ')}</p>}
+      {logShop && decision.choices.length > 1 && <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+        <span>Log what you did</span>
+        {decision.choices.map(c => <button key={c.id} className={chip} onClick={() =>
+          logShop(c.id, decision.choices.map(({id,name}) => ({id,name})))}>{c.name}</button>)}
+        <span>Records these alternatives locally. Finish the run in Run history.</span>
+      </div>}
+      <details className="mt-2 text-xs">
+        <summary className="cursor-pointer text-[#ffe29a]">Compare wins and see how the decision was made</summary>
+        {decision.records.map(r => <div key={r.id} className="my-1"><strong>{r.name}</strong> · {r.games ?
+          r.wins+'/'+r.games+' wins · '+(100*r.wins/r.games).toFixed(1)+'% · '+formatInterval(r.wins,r.games) : 'No matching outcomes'}</div>)}
+        <p>Use Run history → Shop action to record your choice and the alternatives above. We count the first matching choice per finished run with this hero, patch, difficulty, round, lives and all listed choices. Gold, teammates and inventory may differ. A favorite needs a lower 95% bound above every other upper bound. This cannot prove an item caused a win.</p>
+        <p className="mt-2">Otherwise we follow the build’s first confirmed purchase. We favor rerolling a full shop above 50% or any positive chance at the last shop. This is a judgment. Odds model weighted draws without replacement at post-roll gold, using held parts and skipped offers. They measure appearances, not wins.</p>
+      </details>
+    </section>}
     <details className="carnival-panel mb-4 min-w-0 rounded-2xl border border-[#5eead4]/30 p-4 text-xs leading-relaxed text-[#cdc5d5]">
       <summary className="cursor-pointer text-sm text-[#5eead4]">
         <strong>Item build planner</strong> · {best.completed}/{details.length} projected
-        <span className="mt-1 block font-semibold text-[#ffe29a]">{title}</span>
+        <span className="mt-1 block font-semibold text-[#ffe29a]">{decision ? "Conditional roadmap · " : ""}{title}</span>
         <span className="block text-xs text-[#cdc5d5]">{gold(available)} spendable · {gold(reserve)} reserved · {incomePct}% of future pools · Edit &amp; compare</span>
       </summary>
       <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -82,25 +140,6 @@ export function ItemBuildPlanner({ data, ctx, hero, shop, targets, runs, toggle,
         {inventory.map((id, index) => <button key={index} className={chip} onClick={() => update({
           ownedComponents: inventory.filter((_, i) => i !== index),
         })}>Remove {label(id)} ×</button>)}
-      </div>}
-      {round?.hasShopkeeper && <div className="mb-3 flex flex-wrap items-end gap-2">
-        <label className="min-w-0">Regular offers · {offers.length}/{data.shopConfig.maxRegularItems}
-          <select className={field} value="" disabled={offers.length >= data.shopConfig.maxRegularItems}
-            onChange={e => update({ offeredSlots: [...offers, e.target.value] })}>
-            <option disabled value="">Add current shop item</option>
-            {catalog.filter(i => !i.eventOnly && !offers.includes(i.id) && i.cost > 0 &&
-              i.cost >= round.shopMinItemCost && i.cost <= round.shopMaxItemCost).map(i =>
-              <option key={i.id} value={i.id}>{name(i)} · {gold(i.cost)}{i.isAntique ? ' · Antique' : ''}</option>)}
-          </select>
-        </label>
-        {offers.map(id => <div className="flex flex-wrap gap-1" key={id}>
-          <button className={chip} onClick={() => update({ offeredSlots: offers.filter(i => i !== id),
-            discountedId: shop.discountedId === id ? null : shop.discountedId })}>Remove offer · {label(id)} ×</button>
-          <button className={chip + ' aria-pressed:bg-[#5eead4]/20'} aria-pressed={shop.discountedId === id}
-            aria-label={'Discount ' + label(id)} onClick={() => update({ discountedId: shop.discountedId === id ? null : id })}>
-            {shop.discountedId === id ? '✓ ' : ''}−{data.shopConfig.priceDiscountPct}%
-          </button>
-        </div>)}
       </div>}
       {!!plan.overflow.length && <p>Queued after the first four unfinished targets · {plan.overflow.map(name).join(', ')}</p>}
       {best.component && <div className="mb-3 rounded-xl border border-[#5eead4]/30 p-3">
@@ -161,5 +200,5 @@ export function ItemBuildPlanner({ data, ctx, hero, shop, targets, runs, toggle,
       ))}
       {!!best.pending.length && <p className="mt-2 text-[#ffe29a]">Unfinished · {best.pending.map(name).join(', ')}</p>}
     </details>
-  );
+  </>);
 }

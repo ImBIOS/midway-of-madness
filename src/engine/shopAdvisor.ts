@@ -164,7 +164,7 @@ export function getRecipeComponentIds(item: ShopItemEntry): string[][] {
   return lists.filter((l) => l.length > 0);
 }
 
-function hasAnyComponent(item: ShopItemEntry, owned: Set<string>): boolean {
+export function hasAnyComponent(item: ShopItemEntry, owned: Set<string>): boolean {
   return getRecipeComponentIds(item).some((ids) => ids.some((id) => owned.has(id)));
 }
 
@@ -198,7 +198,7 @@ export function getRecipeProgress(
   });
 }
 
-function computeSingleItemWeight(
+export function computeSingleItemWeight(
   item: ShopItemEntry,
   cfg: ShopConfig,
   opts: { gold: number; hasBait: boolean; isReroll: boolean; skippedAffordable: boolean }
@@ -223,7 +223,7 @@ function computeSingleItemWeight(
 /**
  * The arithmetic is complete, but Valve's draw code is not in the dataset, so the model is an assumption.
  */
-function shopHitChancePct(targetWeight: number, otherWeights: number[], slots: number): number {
+export function shopHitChancePct(targetWeight: number, otherWeights: number[], slots: number): number {
   if (targetWeight <= 0) return 0;
   const counts = new Map<number, number>();
   for (const w of otherWeights) counts.set(w, (counts.get(w) ?? 0) + 1);

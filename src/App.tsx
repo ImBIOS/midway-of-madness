@@ -1,6 +1,6 @@
 import { ItemBuildPlanner } from './components/ItemBuildPlanner';
 import type { FinishedRun } from './engine/runHistory';
-import { RunJournal } from './components/RunJournal';
+import { RunJournal, type ShopLogger } from './components/RunJournal';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
@@ -315,6 +315,7 @@ export default function App({ dataset }: { dataset: MidwayDataset }) {
     const hero = linkedHero(dataset);
     return hero ? { ...saved, heroInternalName: hero.internalName } : saved;
   });
+  const logShop = useRef<ShopLogger>(null);
   const [finishedRuns, setFinishedRuns] = useState<FinishedRun[]>([]);
   const [session, setSession] = useState<PersistedSessionState>(loadSavedSession);
   const [liveDraftResult, setLiveDraftResult] = useState<LiveLineupQueryResult | null>(null);
@@ -1124,9 +1125,9 @@ export default function App({ dataset }: { dataset: MidwayDataset }) {
       )}
 
       <main id="main-content" tabIndex={-1} className="mx-auto max-w-6xl px-4 pt-5 sm:px-6">
-        {tab !== 'draft' && <RunJournal data={dataset} hero={activeHero} ctx={ctx} inventory={session.shopState.ownedComponents} offers={session.shopState.offeredSlots} onHistoryChange={setFinishedRuns} />}
+        {tab !== 'draft' && <RunJournal logShop={logShop} data={dataset} hero={activeHero} ctx={ctx} inventory={session.shopState.ownedComponents} offers={session.shopState.offeredSlots} onHistoryChange={setFinishedRuns} />}
         {(tab === 'guide' || tab === 'shop') && (
-          <ItemBuildPlanner key={activeHero.id} data={dataset} ctx={ctx} hero={activeHero} runs={finishedRuns}
+          <ItemBuildPlanner logShop={(id, choices) => logShop.current?.(id, choices)} key={activeHero.id} data={dataset} ctx={ctx} hero={activeHero} runs={finishedRuns}
             shop={session.shopState} targets={activeTrackedTargets} toggle={toggleTarget} update={updateShopState} />
         )}
         <div
