@@ -19,6 +19,16 @@
 - **Item recipes.** Search the Codex by item or ingredient. Recipes expand inline down to base items, including duplicates, alternate paths, upgrade levels and recipe fees. Price differences and disabled recipes are marked.
 - **Shop Calculator & Event NPCs.** Estimates shop odds using Valve's weights and a model of draws without replacement. Each recommendation shows the relevant prices or offer values and explains the judgment behind it. Public matches do not report individual NPC choices.
 
+## Plan an item build
+
+Open **Item build planner** in [Play Match](https://imbios.github.io/midway-of-madness/#guide) or [Shop Calc](https://imbios.github.io/midway-of-madness/#shop). Track up to four unfinished goals at a time. Additional tracked items enter the plan as you mark earlier ones owned. Enter each inventory copy separately. The planner shares offers, discounts and inventory with Shop Calc. Changing rounds clears temporary offers. Resetting a run also clears inventory.
+
+The forecast starts with your current wallet. Adjust the assumed share of each round’s per-player gold pool, credited after that round. The 100% default is a full-pool scenario. The planner reports the minimum constant share needed for its displayed purchase dates. A life reserve keeps that amount unspent. Rerolls, sales and other expenses are excluded. Update the wallet after purchases and remove consumed parts when editing inventory manually.
+
+The planner compares purchase orders, waiting versus taking affordable upgrades, and buying up to one known component in advance. It prioritizes tracked completions, total completions, earlier combined purchase rounds and lower spend, in that order. It applies shop limits to list prices and treats future offers and recipe availability as conditional. It budgets listed fees and marks inferred price gaps. A component can be consumed only once across the roadmap.
+
+Automatic suggestions aim for one Antique and fill remaining slots with core equipment. Within each group, the planner sorts by matched personal comparisons won minus lost, then current affordable offers or ready recipes, then remaining price. The guide’s initial Antique is a role-based preference. Public hero statistics do not establish whether buying a particular item improves your chances.
+
 ## Compare your own choices
 
 Open **Run history** in Play Guide, Shop, NPC Offers or Codex. Pick an action and add the alternatives you actually had. Select **Start run and log choice** to save your first decision. Check the displayed hero, difficulty, round, lives and gold before each entry. The journal also records the inventory and shop offers currently entered in the app.

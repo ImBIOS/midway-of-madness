@@ -1,3 +1,5 @@
+import { ItemBuildPlanner } from './components/ItemBuildPlanner';
+import type { FinishedRun } from './engine/runHistory';
 import { RunJournal } from './components/RunJournal';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -109,6 +111,10 @@ const DEFAULT_SHOP_STATE: ShopSessionState = {
   ltoCost: 1600,
   scrollWorthBuying: false,
 };
+
+function freshShop(shop: ShopSessionState): ShopSessionState {
+  return { ...DEFAULT_SHOP_STATE, ownedComponents: shop.ownedComponents, ltoType: 'none', ltoItemId: '', ltoCost: 0 };
+}
 
 const DEFAULT_SESSION: PersistedSessionState = {
   teammateIds: [],
@@ -309,6 +315,7 @@ export default function App({ dataset }: { dataset: MidwayDataset }) {
     const hero = linkedHero(dataset);
     return hero ? { ...saved, heroInternalName: hero.internalName } : saved;
   });
+  const [finishedRuns, setFinishedRuns] = useState<FinishedRun[]>([]);
   const [session, setSession] = useState<PersistedSessionState>(loadSavedSession);
   const [liveDraftResult, setLiveDraftResult] = useState<LiveLineupQueryResult | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -493,6 +500,9 @@ export default function App({ dataset }: { dataset: MidwayDataset }) {
         }));
       }
 
+      if (result.detectedRound !== null && result.detectedRound !== currentCtx.round) {
+        setSession(prev => ({ ...prev, shopState: freshShop(prev.shopState) }));
+      }
       if (result.sceneType === 'shop') {
         const ltoMatchedItem =
           result.detectedLtoType === 'item' ? result.matchedItems[0] ?? null : null;
@@ -701,10 +711,13 @@ export default function App({ dataset }: { dataset: MidwayDataset }) {
   }, [dataset, activeHero, session.trackedTargetsByHero]);
 
   const updateContext = (patch: Partial<RunContext> | ((prev: RunContext) => RunContext)) => {
-    setCtx((prev) => (typeof patch === 'function' ? patch(prev) : { ...prev, ...patch }));
+    const next = typeof patch === 'function' ? patch(ctx) : { ...ctx, ...patch };
+    if (next.round !== ctx.round) setSession(prev => ({ ...prev, shopState: freshShop(prev.shopState) }));
+    setCtx(next);
   };
 
   const resetRunContext = () => {
+    setSession(prev => ({ ...prev, shopState: freshShop(DEFAULT_SHOP_STATE) }));
     setCtx((prev) => ({
       ...DEFAULT_CTX,
       heroInternalName: prev.heroInternalName,
@@ -1111,7 +1124,11 @@ export default function App({ dataset }: { dataset: MidwayDataset }) {
       )}
 
       <main id="main-content" tabIndex={-1} className="mx-auto max-w-6xl px-4 pt-5 sm:px-6">
-        {tab !== 'draft' && <RunJournal data={dataset} hero={activeHero} ctx={ctx} inventory={session.shopState.ownedComponents} offers={session.shopState.offeredSlots} />}
+        {tab !== 'draft' && <RunJournal data={dataset} hero={activeHero} ctx={ctx} inventory={session.shopState.ownedComponents} offers={session.shopState.offeredSlots} onHistoryChange={setFinishedRuns} />}
+        {(tab === 'guide' || tab === 'shop') && (
+          <ItemBuildPlanner key={activeHero.id} data={dataset} ctx={ctx} hero={activeHero} runs={finishedRuns}
+            shop={session.shopState} targets={activeTrackedTargets} toggle={toggleTarget} update={updateShopState} />
+        )}
         <div
           id={`panel-${tab}`}
           role="tabpanel"

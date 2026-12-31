@@ -209,14 +209,14 @@ export function ShopAdvisorView({
   const visibleDiscountPool = useMemo(() => {
     const seen = new Set<string>();
     const out: ShopItemEntry[] = [];
-    for (const it of [...heroAntiques, ...heroCoreItems, ...relevantComponents]) {
+    for (const it of [...heroAntiques, ...heroCoreItems, ...relevantComponents, ...dataset.items.filter(i => offeredSlots.includes(i.id))]) {
       if (!seen.has(it.id)) {
         seen.add(it.id);
         out.push(it);
       }
     }
     return out;
-  }, [heroAntiques, heroCoreItems, relevantComponents]);
+  }, [heroAntiques, heroCoreItems, relevantComponents, dataset.items, offeredSlots]);
 
   const effectiveOfferedSlots = useMemo(
     () => offeredSlots.filter((id) => visibleOfferedIds.includes(id)).slice(0, dataset.shopConfig.maxRegularItems),
@@ -259,7 +259,7 @@ export function ShopAdvisorView({
     onUpdateShopState((prev) => {
       const pruned = prev.offeredSlots.filter((x) => visibleOfferedIds.includes(x));
       if (pruned.includes(id)) {
-        return { ...prev, offeredSlots: pruned.filter((x) => x !== id) };
+        return { ...prev, offeredSlots: pruned.filter((x) => x !== id), discountedId: prev.discountedId === id ? null : prev.discountedId };
       }
       if (pruned.length >= cfg.maxRegularItems) return { ...prev, offeredSlots: pruned };
       return { ...prev, offeredSlots: [...pruned, id] };

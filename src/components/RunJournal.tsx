@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { NotebookPen } from 'lucide-react';
 import type { HeroEntry, MidwayDataset, RunContext } from '../types/midway';
 import { getHeroAugments, getHeroSouvenirs } from '../engine/buildAdvisor';
@@ -7,7 +7,7 @@ import { getLifePrice, getNextRerollCost, getRoundConfig } from '../engine/shopA
 import { formatInterval } from '../engine/draftStats';
 import {
   compareChoices, personalSignal, emptyJournal, finishRun, journalKey, logDecision, readJournal, sameRun,
-  type Choice, type Decision, type Journal,
+  type Choice, type Decision, type FinishedRun, type Journal,
 } from '../engine/runHistory';
 
 interface Props {
@@ -16,6 +16,7 @@ interface Props {
   ctx: RunContext;
   offers: string[];
   inventory: string[];
+  onHistoryChange?: (runs: FinishedRun[]) => void;
 }
 
 const field = 'block mt-1 w-full min-w-0 rounded-lg border border-white/20 bg-[#17121d] px-2 py-2 text-sm text-white';
@@ -149,13 +150,20 @@ export function RunJournal(props: Props) {
   const [error, setError] = useState('');
   const [confirm, setConfirm] = useState<'' | 'discard' | 'clear'>('');
   const [ending, setEnding] = useState<number | null>(null);
+  const notify = useRef(props.onHistoryChange);
+  useEffect(() => { notify.current = props.onHistoryChange; }, [props.onHistoryChange]);
+
   function load() {
     try {
       const stored = localStorage.getItem(journalKey);
       setRaw(stored);
-      setJournal(readJournal(stored));
+      const next = readJournal(stored);
+      setJournal(next);
+      notify.current?.(next.finished);
       setError('');
     } catch {
+      setJournal(emptyJournal);
+      notify.current?.([]);
       setError('Cannot read local history. Check browser storage or clear the saved history.');
     }
   }
@@ -176,6 +184,7 @@ export function RunJournal(props: Props) {
       else localStorage.setItem(journalKey, value);
       setRaw(next === emptyJournal ? null : value);
       setJournal(next);
+      notify.current?.(next.finished);
       setEnding(null);
       setError('');
       setConfirm('');
