@@ -1,4 +1,4 @@
-import { comparePicks, formatInterval, rateGap } from '../engine/draftStats';
+import { comparePicks, formatInterval, rateGap, unlockAdvice } from '../engine/draftStats';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -1177,7 +1177,7 @@ export function HeroDraftView({
                 mode === 'highRank' ? { wins: p.hero.highRankWins, games: p.hero.highRankGames } : p.hero;
               return <p key={p.hero.id}>{p.hero.name} · {formatRecord(record.wins, record.games)} · {formatInterval(record.wins, record.games)}</p>;
             })}
-            <p>Our advice is to save the Cogs when the intervals overlap unless you prefer the paid hero’s playstyle.</p>
+            <p>Our advice · {unlockAdvice(freePick, unlockPick, mode)}</p>
           </details>
         )}
         <div className="grid gap-4 md:grid-cols-3">

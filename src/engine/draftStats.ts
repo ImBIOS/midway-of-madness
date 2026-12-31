@@ -43,3 +43,16 @@ export function comparePicks(
   const rate = 100 * a.wins / a.games;
   return `${label} · ${rateGap(rate, baseline)} vs average (${baseline.toFixed(1)}%) · ${rateGap(rate, 100 * b.wins / b.games)} vs ${other.hero.name}`;
 }
+
+export function unlockAdvice(free: PickEvidence, paid: PickEvidence, mode: 'all' | 'highRank') {
+  const live = free.exactLiveStat && paid.exactLiveStat;
+  const interval = (c: PickEvidence) => live
+    ? winInterval(c.exactLiveStat!.wins, c.exactLiveStat!.games)
+    : mode === 'highRank' ? winInterval(c.hero.highRankWins, c.hero.highRankGames) : winInterval(c.hero.wins, c.hero.games);
+  const a = interval(free);
+  const b = interval(paid);
+  if (!a || !b) return 'Missing sample. Save your Cogs until both heroes have results.';
+  if (a.low > b.high) return `Save your Cogs. Free pick ${free.hero.name} has the higher observed win rate and the intervals are separate.`;
+  if (b.low > a.high) return `Consider unlocking ${paid.hero.name} if you like the playstyle. Its observed win interval sits above the free pick’s. Your results can differ.`;
+  return 'Save your Cogs unless you prefer the paid hero’s playstyle. The win intervals overlap.';
+}
