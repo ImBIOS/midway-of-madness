@@ -1,3 +1,4 @@
+import { winInterval } from './draftStats';
 import type { RunContext } from '../types/midway';
 
 export interface Choice {
@@ -105,4 +106,15 @@ export function compareChoices(runs: FinishedRun[], context: RunContext, patch: 
     if (run.won || run.lastRound > context.round) row.cleared++;
   }
   return rows;
+}
+
+export function personalSignal(rows: ReturnType<typeof compareChoices>) {
+  if (rows.length < 2 || rows.some(r => !r.games)) return 'Insufficient data. Each choice needs completed runs.';
+  const ranked = rows.map(row => ({ row, interval: winInterval(row.wins, row.games)! }))
+    .sort((a, b) => b.interval.low - a.interval.low);
+  const [first, ...rest] = ranked;
+  if (rest.some(other => other.interval.high >= first.interval.low)) {
+    return 'No clear favorite. The leading win interval overlaps another option.';
+  }
+  return first.row.name + ' has the strongest record here. Its lower 95% bound exceeds every other upper bound.';
 }

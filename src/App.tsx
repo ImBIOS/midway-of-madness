@@ -1,3 +1,4 @@
+import { RunJournal } from './components/RunJournal';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
@@ -1110,6 +1111,7 @@ export default function App({ dataset }: { dataset: MidwayDataset }) {
       )}
 
       <main id="main-content" tabIndex={-1} className="mx-auto max-w-6xl px-4 pt-5 sm:px-6">
+        {tab !== 'draft' && <RunJournal data={dataset} hero={activeHero} ctx={ctx} inventory={session.shopState.ownedComponents} offers={session.shopState.offeredSlots} />}
         <div
           id={`panel-${tab}`}
           role="tabpanel"
@@ -1187,6 +1189,7 @@ export default function App({ dataset }: { dataset: MidwayDataset }) {
           )}
           {tab === 'guide' && (
             <RunGuideView
+              shopState={session.shopState}
               dataset={dataset}
               ctx={ctx}
               activeHero={activeHero}

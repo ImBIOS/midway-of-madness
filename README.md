@@ -19,6 +19,16 @@
 - **Item recipes.** Search the Codex by item or ingredient. Recipes expand inline down to base items, including duplicates, alternate paths, upgrade levels and recipe fees. Price differences and disabled recipes are marked.
 - **Shop Calculator & Event NPCs.** Estimates shop odds using Valve's weights and a model of draws without replacement. Each recommendation shows the relevant prices or offer values and explains the judgment behind it. Public matches do not report individual NPC choices.
 
+## Compare your own choices
+
+Open **Run history** in Play Guide, Shop, NPC Offers or Codex. Pick an action and add the alternatives you actually had. Select **Start run and log choice** to save your first decision. Check the displayed hero, difficulty, round, lives and gold before each entry. The journal also records the inventory and shop offers currently entered in the app.
+
+Finish with a win or loss and enter the last round played. A run counts as clearing a round if you reached a later round or won. For a comparison, the app counts the first decision per finished run with the same hero, patch, difficulty, round, lives and selected options available. Gold, inventory and teammate differences can still affect the result.
+
+The app shows 95% Wilson intervals for observed win rates. It calls out a personal favorite only when every option has observations and the leading interval sits above all the others. This is a conservative display rule. It cannot establish that a choice caused a win. Shop probabilities estimate whether an item appears. Role fit, spending priorities and perk order remain judgment calls.
+
+The journal keeps one unfinished run and up to 200 completed runs in local browser or desktop app storage. It sends no history to a server. Use **Undo last choice**, **Discard run** or **Clear history** to remove entries. Clearing browser storage also removes the journal.
+
 ## VAC safety & privacy
 
 Midway Oracle is 100% read-only and open source:

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compareChoices, finishRun, logDecision, readJournal, type ActiveRun, type Decision } from '../runHistory';
+import { personalSignal, compareChoices, finishRun, logDecision, readJournal, type ActiveRun, type Decision } from '../runHistory';
 
 const context = { heroInternalName: 'axe', difficulty: 2 as const, round: 3, lives: 2, maxLives: 3, gold: 900, hasEldritchCurse: false, rerollsUsedThisRound: 0 };
 const a = { id: 'life', name: 'Life' };
@@ -28,4 +28,11 @@ describe('Local run evidence', () => {
     expect(() => readJournal('{"active":null,"finished":[{}]}')).toThrow();
     expect(readJournal(null).finished).toHaveLength(0);
   });
+});
+
+it('withholds a favorite until comparable outcomes separate', () => {
+  const row = { ...a, wins: 1, games: 1, cleared: 1 };
+  expect(personalSignal([row, { ...row, ...b, games: 0, wins: 0 }])).toContain('Insufficient');
+  expect(personalSignal([row, { ...row, ...b, wins: 0 }])).toContain('No clear');
+  expect(personalSignal([{ ...row, games: 100, wins: 80 }, { ...row, ...b, games: 100, wins: 20 }])).toContain('Life has the strongest');
 });
