@@ -20,6 +20,12 @@
 - **Item recipes.** Search the Codex by item or ingredient. Recipes expand inline down to base items, including duplicates, alternate paths, upgrade levels and recipe fees. Price differences and disabled recipes are marked.
 - **Shop Calculator & Event NPCs.** Estimates shop odds using Valve's weights and a model of draws without replacement. Each recommendation shows the relevant prices or offer values and explains the judgment behind it. Public matches do not report individual NPC choices.
 
+## Winning builds
+
+Open [Windranger’s guide](https://imbios.github.io/midway-of-madness/#guide/windrunner) or select any hero. **Winning builds** ranks up to three exact six-slot inventories. Switch to a smaller core to see observed flex options. Choose **Track this build** to replace that hero’s shop targets. The planner considers four unfinished goals at a time, prioritizing confirmed affordable offers. Reroll estimates cover all remaining eligible goals.
+
+The default requires two appearances and orders by the lower 95% Wilson bound. Lower the minimum to one to include single observations. The API exposes the same rankings at `/api/heroes/windrunner/builds?group=all&sort=confidence&min=2`. See [sampling details](collector/README.md).
+
 ## Plan an item build
 
 Open **Item build planner** in [Play Match](https://imbios.github.io/midway-of-madness/#guide) or [Shop Calc](https://imbios.github.io/midway-of-madness/#shop). Track up to four unfinished goals at a time. Additional tracked items enter the plan as you mark earlier ones owned. Enter each inventory copy separately. The planner shares offers, discounts and inventory with Shop Calc. Changing rounds clears temporary offers. Resetting a run also clears inventory.

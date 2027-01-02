@@ -2,6 +2,14 @@ namespace midway
 
 // GTK owns its child widgets. The top-level window keeps a reference until the loop exits.
 extern service Gtk {
+    fn alloc(size: u64) -> u64 = "g_malloc0"
+    fn decode(text: std.ffi.CStr, length: u64) -> u64 = "g_base64_decode"
+    fn loader() -> u64 = "gdk_pixbuf_loader_new"
+    fn dimensions(loader: u64, width: i32, height: i32) = "gdk_pixbuf_loader_set_size"
+    fn feed(loader: u64, bytes: u64, size: u64, error: u64) -> i32 = "gdk_pixbuf_loader_write"
+    fn finish_icon(loader: u64, error: u64) -> i32 = "gdk_pixbuf_loader_close"
+    fn pixbuf(loader: u64) -> u64 = "gdk_pixbuf_loader_get_pixbuf"
+    fn image(buffer: u64) -> u64 = "gtk_image_new_from_pixbuf"
     fn notebook() -> u64 = "gtk_notebook_new"
     fn page(book: u64, body: u64, label: u64) -> i32 = "gtk_notebook_append_page"
     fn valign(label: u64, y: f32) = "gtk_label_set_yalign"

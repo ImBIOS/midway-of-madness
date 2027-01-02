@@ -1,7 +1,7 @@
 namespace midway
 
 struct Window {
-    root: u64, hero: u64, round: u64, gold: u64, reserve: u64, rolls: u64,
+    bags: BagPanel, root: u64, hero: u64, round: u64, gold: u64, reserve: u64, rolls: u64,
     target: u64, offers: Vec<u64>, owned: u64, clear: u64, above: u64,
     ranking: u64, recipes: u64, cohort: u64, discount: u64, sort: u64, metric: u64, subtitle: u64, verdict: u64, detail: u64, picks: u64, fee: u64,
     file: u64, scan_button: u64, scan_note: u64, status: u64, record: u64, actual: u64, win: u64, loss: u64, receipt: u64, live: u64
@@ -54,6 +54,7 @@ fn window(data: Catalog) -> Window needs { Gtk, std.mem.Arena } {
     Gtk.pack(left, tabs, 1, 1, 0)
     let ranks = Gtk.box_new(1, 8)
     let _ = Gtk.page(tabs, ranks, Gtk.label(c"Final inventories"))
+    let bags = build_panel(tabs)
     let parts = Gtk.scroll(0, 0)
     Gtk.policy(parts, 2, 1)
     let _ = Gtk.page(tabs, parts, Gtk.label(c"Recipes"))
@@ -69,7 +70,7 @@ fn window(data: Catalog) -> Window needs { Gtk, std.mem.Arena } {
     Gtk.append(cohort, c"35+ minutes")
     Gtk.append(cohort, c"Rank tier 70+")
     Gtk.select(cohort, 0)
-    Gtk.pack(ranks, cohort, 0, 1, 0)
+    Gtk.pack(left, cohort, 0, 1, 0)
     let sort = Gtk.combo()
     Gtk.append(sort, c"Win rate · 95% Wilson lower bound")
     Gtk.append(sort, c"Frequency · share of final inventories")
@@ -153,7 +154,7 @@ fn window(data: Catalog) -> Window needs { Gtk, std.mem.Arena } {
     Gtk.wrap(receipt, 1)
     Gtk.width(receipt, 60)
     Gtk.show(root)
-    Window { root, hero, round, gold, reserve, rolls, target, offers, owned, clear, above,
+    Window { bags, root, hero, round, gold, reserve, rolls, target, offers, owned, clear, above,
         ranking, recipes, cohort, discount, sort, metric, subtitle, verdict, detail, picks, fee, file, scan_button, scan_note, status, record, actual, win, loss, receipt, live }
 }
 
@@ -217,7 +218,7 @@ fn read_turn(data: Catalog, ui: Window, mut invalid: bool) -> Turn needs { Gtk }
         if find_item(data, name) is .Some(index) { owned.push(data.items[index].id.clone()) }
         else { invalid = true }
     }
-    Turn { hero: Gtk.selected(ui.hero).to_u64(), cohort: Gtk.selected(ui.cohort).to_u64(), round: Gtk.value(ui.round).to_u64(),
+    Turn { build: Vec.new<u64>(), hero: Gtk.selected(ui.hero).to_u64(), cohort: Gtk.selected(ui.cohort).to_u64(), round: Gtk.value(ui.round).to_u64(),
         gold: Gtk.value(ui.gold).to_i64(), reserve: Gtk.value(ui.reserve).to_i64(),
         rolls: Gtk.value(ui.rolls).to_i64(), target: choice(data, ui.target, mut invalid), offers, owned }
 }
@@ -245,7 +246,9 @@ fn refresh(history: History, data: Catalog, ui: Window, turn: Turn, invalid: boo
     Gtk.text(ui.detail, ctext(advice.reason))
     let names = Vec.new<str>()
     for i in targets(data, turn) { names.push("${data.items[i].name} ${data.items[i].cost}g") }
-    Gtk.text(ui.picks, ctext(std.text.join(names, "  ·  ")))
+    let prefix = if turn.build.len() > 0 { "Tracked build · missing " } else { "" }
+    let line = std.text.join(names, "  ·  ")
+    Gtk.text(ui.picks, ctext("$prefix$line"))
 }
 
 fn clear_offers(ui: Window) needs { Gtk } {
@@ -267,6 +270,9 @@ fn run(mut data: Catalog) needs { Gtk, std.sys.Clock, std.sys.Env, std.sys.Fs, s
     let was_invalid = false
     let above = 0
     let mode = Sort.Wilson
+    let last_view: i32 = -1
+    let choices = Vec.new<Vec<u64>>()
+    let tracked = Vec.new<u64>()
     while Gtk.visible(ui.root) != 0 {
         while Gtk.pending() != 0 { let _ = Gtk.step(0) }
         if Gtk.visible(ui.root) == 0 { break }
@@ -300,6 +306,28 @@ fn run(mut data: Catalog) needs { Gtk, std.sys.Clock, std.sys.Env, std.sys.Fs, s
                     rankings(data, ui, data.heroes[hero].samples[cohort], mode)
                 }
             } else { rankings(data, ui, data.heroes[hero].samples[cohort], mode) }
+            let view = Gtk.selected(ui.bags.order) * 16 + Gtk.selected(ui.bags.minimum) * 4 + Gtk.selected(ui.bags.size)
+            let key = view + cohort.to_i32() * 48 + hero.to_i32() * 144
+            if key != last_view && view >= 0 {
+                choices = render_builds(data, ui.bags, data.heroes[hero].samples[cohort], view.to_u64())
+                last_view = key
+            }
+            if previous is .Some(last) {
+                if last.hero != hero { tracked = Vec.new<u64>() }
+            }
+            if Gtk.checked(ui.bags.clear) != 0 {
+                tracked = Vec.new<u64>()
+                Gtk.set_checked(ui.bags.clear, 0)
+            }
+            let picked = Gtk.selection(ui.bags.list)
+            if picked != 0 {
+                let pos = Gtk.index(picked).to_u64()
+                if pos < choices.len() {
+                    tracked = choices[pos].clone()
+                    Gtk.select(ui.target, 0)
+                }
+                Gtk.unselect(ui.bags.list)
+            }
             let row = Gtk.selection(ui.ranking)
             if row != 0 {
                 let r = Gtk.index(row).to_u64()
@@ -315,6 +343,8 @@ fn run(mut data: Catalog) needs { Gtk, std.sys.Clock, std.sys.Env, std.sys.Fs, s
             }
             let invalid = false
             let turn = read_turn(data, ui, mut invalid)
+            if turn.target is .Some(_) { tracked = Vec.new<u64>() }
+            turn.build = tracked.clone()
             let changed = if previous is .Some(old) { old != turn || invalid != was_invalid || resort } else { true }
             let finished = Gtk.checked(ui.win) != 0 || Gtk.checked(ui.loss) != 0
             let menu_changed = if previous is .Some(old) {

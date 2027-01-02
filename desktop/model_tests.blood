@@ -16,7 +16,7 @@ fn example(data: Catalog) -> Turn {
     for i in 0..data.heroes.len() {
         if data.heroes[i].id == "npc_dota_hero_legion_commander" { hero = i }
     }
-    Turn { hero, round: 8, gold: 12000, target: pick, offers: Vec.new<Offer>(), owned: Vec.new<str>() }
+    Turn { build: Vec.new<u64>(), hero, round: 8, gold: 12000, target: pick, offers: Vec.new<Offer>(), owned: Vec.new<str>() }
 }
 
 test "a discount can make a buy fit without touching the reserve" {
@@ -108,4 +108,31 @@ test "direct components advance a target before the full item fits the round" {
     assert decide(data, turn).action == .Save
     turn.offers[1].special = true
     assert decide(data, turn).title == "Buy Assault Cuirass"
+}
+
+test "tracking a build respects copies, offers and the reserve" {
+    let data = load()?
+    let turn = example(data)
+    let item = turn.target ?? 0
+    turn.target = .None
+    turn.build = [item, item]
+    turn.owned.push(data.items[item].id.clone())
+    turn.offers.push(Offer { item, discount: false })
+    assert targets(data, turn).len() == 1
+    assert decide(data, turn).action == .Buy
+    turn.reserve = turn.gold
+    assert decide(data, turn).action == .Save
+    turn.owned.push(data.items[item].id.clone())
+    assert targets(data, turn).len() == 0
+}
+
+test "build fallback stays in the selected sort and minimum" {
+    let data = load()?
+    let sample = data.heroes[0].samples[0].clone()
+    sample.views[4] = Vec.new<u64>()
+    sample.views[5] = Vec.new<u64>()
+    sample.views[6] = [0u64]
+    assert fallback(sample, 4) == 6
+    sample.views[6] = Vec.new<u64>()
+    assert fallback(sample, 4) == 7
 }

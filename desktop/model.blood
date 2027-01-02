@@ -3,8 +3,17 @@ namespace midway
 @derive(std.Json)
 struct Record { id: str, games: i64, wins: i64 }
 
+@derive(Copy, std.Json)
+struct Extra { item: u64, wins: i64, games: i64 }
+
 @derive(std.Json)
-struct Sample { games: i64, wins: i64, records: Vec<Record> }
+struct Build { items: Vec<u64>, wins: i64, games: i64, flex: Vec<Extra> }
+
+@derive(std.Json)
+struct Sample {
+    games: i64, wins: i64, records: Vec<Record>, full: i64, victories: i64,
+    builds: Vec<Build>, views: Vec<Vec<u64>>
+}
 
 @derive(std.Json)
 struct Hero { id: str, name: str, pool: Vec<str>, samples: Vec<Sample> }
@@ -13,7 +22,7 @@ struct Hero { id: str, name: str, pool: Vec<str>, samples: Vec<Sample> }
 struct Recipe { parts: Vec<str>, fee: Option<i64> }
 
 @derive(std.Json)
-struct Item { id: str, name: str, cost: i64, antique: bool, recipes: Vec<Recipe> }
+struct Item { png: str, bytes: u64, id: str, name: str, cost: i64, antique: bool, recipes: Vec<Recipe> }
 
 @derive(std.Json)
 struct Round { name: str, shop: bool, minimum: i64, maximum: i64, base: i64 }

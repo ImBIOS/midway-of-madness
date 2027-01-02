@@ -1,0 +1,102 @@
+namespace midway
+
+@derive(Copy)
+struct BagPanel { size: u64, order: u64, minimum: u64, list: u64, summary: u64, clear: u64 }
+
+fn icon_for(item: Item) -> u64 needs { Gtk, std.mem.Arena } {
+    if item.bytes == 0 || item.png == "" { return Gtk.label(c"") }
+    let size = Gtk.alloc(8)
+    defer Gtk.free(size)
+    let bytes = Gtk.decode(ctext(item.png), size)
+    if bytes == 0 { return Gtk.label(c"") }
+    defer Gtk.free(bytes)
+    let loader = Gtk.loader()
+    defer Gtk.release(loader)
+    Gtk.dimensions(loader, 44, 32)
+    let written = Gtk.feed(loader, bytes, item.bytes, 0)
+    let closed = Gtk.finish_icon(loader, 0)
+    if written == 0 || closed == 0 { return Gtk.label(c"") }
+    Gtk.image(Gtk.pixbuf(loader))
+}
+
+fn build_panel(tabs: u64) -> BagPanel needs { Gtk, std.mem.Arena } {
+    let panel = Gtk.box_new(1, 6)
+    let _ = Gtk.page(tabs, panel, Gtk.label(c"Builds"))
+    let filters = stack(panel, 0, 5, 0)
+    let size = Gtk.combo()
+    for title in ["Full inventory", "5-item core", "4-item core", "3-item core"] { Gtk.append(size, ctext(title)) }
+    let minimum = Gtk.combo()
+    for n in [1i64, 2, 5, 10] { Gtk.append(minimum, ctext("${n}+ games")) }
+    let order = Gtk.combo()
+    for title in ["95% lower bound", "Win rate", "Most wins"] { Gtk.append(order, ctext(title)) }
+    Gtk.select(size, 0)
+    Gtk.select(minimum, 1)
+    Gtk.select(order, 0)
+    Gtk.pack(filters, size, 1, 1, 0)
+    Gtk.pack(filters, minimum, 1, 1, 0)
+    Gtk.pack(panel, order, 0, 1, 0)
+    let summary = label(panel, "", c"muted", 0)
+    Gtk.wrap(summary, 1)
+    Gtk.width(summary, 42)
+    let scroll = Gtk.scroll(0, 0)
+    Gtk.policy(scroll, 2, 1)
+    Gtk.pack(panel, scroll, 1, 1, 0)
+    let list = Gtk.list()
+    Gtk.add(scroll, list)
+    let clear = Gtk.toggle(c"Stop tracking build")
+    Gtk.pack(panel, clear, 0, 1, 0)
+    BagPanel { size, minimum, order, list, summary, clear }
+}
+
+// Each sort and minimum has four views, from exact bags down to triples.
+fn fallback(sample: Sample, view: u64) -> u64 {
+    let pos = view
+    while pos % 4 < 3 && sample.views[pos].len() == 0 { pos = pos + 1 }
+    pos
+}
+
+fn render_builds(data: Catalog, ui: BagPanel, sample: Sample, view: u64) -> Vec<Vec<u64>> needs { Gtk, std.mem.Arena } {
+    while Gtk.row(ui.list, 0) != 0 { Gtk.destroy(Gtk.row(ui.list, 0)) }
+    let options = Vec.new<Vec<u64>>()
+    let pos = fallback(sample, view)
+    let title = if sample.views[pos].len() == 0 { "No qualifying builds. Lower the minimum." }
+                else if view != pos { "Showing ${6 - pos % 4}-item cores instead. Click to track." }
+                else { "Click a build or flex row to track." }
+    Gtk.text(ui.summary, ctext("${sample.victories}/${sample.full} full inventories won. $title"))
+    let n: i64 = 0
+    for index in sample.views[pos] {
+        let build = sample.builds[index].clone()
+        n = n + 1
+        let card = Gtk.box_new(1, 5)
+        let stat = Record { id: "", games: build.games, wins: build.wins }
+        let rate = percentage(score(stat, .Rate))
+        let low = percentage(score(stat, .Wilson))
+        let _ = label(card, "#$n · ${build.wins}/${build.games} wins · $rate · low $low", c"rank", 0)
+        let row = stack(card, 0, 4, 0)
+        for i in 0..build.items.len() {
+            if i == 3 { row = stack(card, 0, 4, 0) }
+            let item = build.items[i]
+            let cell = stack(row, 1, 3, 1)
+            let icon = icon_for(data.items[item])
+            Gtk.request(icon, 42, 32)
+            Gtk.pack(cell, icon, 0, 1, 0)
+            let name = label(cell, data.items[item].name, c"muted", 0)
+            Gtk.wrap(name, 1)
+            Gtk.width(name, 12)
+            Gtk.align(name, 0.5)
+        }
+        Gtk.add(ui.list, card)
+        options.push(build.items.clone())
+        for extra in build.flex {
+            let line = Gtk.box_new(0, 4)
+            let _ = label(line, "Flex + ${data.items[extra.item].name}", c"normal", 1)
+            let _ = label(line, "${extra.wins}/${extra.games} wins", c"count", 0)
+            Gtk.add(ui.list, line)
+            let ids = build.items.clone()
+            ids.push(extra.item)
+            options.push(ids)
+        }
+    }
+    Gtk.show(ui.list)
+    options
+}

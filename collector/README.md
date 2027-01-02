@@ -40,3 +40,9 @@ bun scripts/check-ranking-sample.ts /tmp/midway-training.json /tmp/midway-combin
 In that check, 1,853 of 2,849 held-out appearances of lower-bound picks came from winning teams (65.0%). The raw-rate sort yielded 718 of 1,124 (63.9%), and frequency yielded 2,678 of 4,228 (63.3%). Every lower-bound pick appeared again. Five raw-rate picks had no further observations.
 
 Each selected hero–item pair present at the end counts once per player. Several pairs can share a match and outcome. This is a descriptive check on one sampling window. Different methods cover different items, and survival affects what players can afford. These results cannot establish a purchase advantage or predict the outcome of a shop decision.
+
+## Full inventories
+
+Each hero’s `bags` map counts only matches with six occupied, mapped slots. Keys sort all six IDs, preserving repeated copies. The six values are games and wins for all runs, games and wins for 35+ minutes, then games and wins for rank tier 70+. Cohorts overlap. Empty and unknown slots never create synthetic builds. Losses count in every win-rate denominator.
+
+The web and desktop snapshots derive three-, four- and five-item cores by enumerating subsets of these bags. Each core counts at most once per hero per match. Flex records count the core plus one additional item. They do not assume the alternatives were all present together. No individual player identifiers are published.

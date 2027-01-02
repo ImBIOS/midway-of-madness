@@ -4,7 +4,7 @@ Package {
     entry: "midway.main"
     ffi: Ffi {
         symbols: ["gtk_*", "g_*", "gdk_*"]
-        linux: Link { libs: ["gtk-3", "gdk-3", "gobject-2.0", "glib-2.0"] }
-        windows: Link { libs: ["gtk-3", "gdk-3", "gobject-2.0", "glib-2.0"] }
+        linux: Link { libs: ["gtk-3", "gdk-3", "gdk_pixbuf-2.0", "gobject-2.0", "glib-2.0"] }
+        windows: Link { libs: ["gtk-3", "gdk-3", "gdk_pixbuf-2.0", "gobject-2.0", "glib-2.0"] }
     }
 }

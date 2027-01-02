@@ -6,7 +6,7 @@ struct Offer { item: u64, discount: bool, special: bool = false }
 @derive(Eq, std.Json)
 struct Turn {
     hero: u64, cohort: u64 = 0, round: u64, gold: i64, reserve: i64 = 0, rolls: i64 = 0,
-    target: Option<u64> = .None, offers: Vec<Offer>, owned: Vec<str>
+    build: Vec<u64>, target: Option<u64> = .None, offers: Vec<Offer>, owned: Vec<str>
 }
 
 @derive(Copy, Eq, std.Json)
@@ -30,6 +30,24 @@ fn targets(data: Catalog, turn: Turn) -> Vec<u64> {
     let picks = Vec.new<u64>()
     if turn.target is .Some(index) {
         if !turn.owned.contains(data.items[index].id) { picks.push(index) }
+        return picks
+    }
+    if turn.build.len() > 0 {
+        let held = turn.owned.clone()
+        let missing = Vec.new<u64>()
+        for index in turn.build {
+            let consumed = for i in 0..held.len() {
+                if held[i] == data.items[index].id {
+                    held[i] = ""
+                    break true
+                }
+            } else { false }
+            if !consumed { missing.push(index) }
+        }
+        for record in data.heroes[turn.hero].samples[turn.cohort].records {
+            for i in missing { if data.items[i].id == record.id { picks.push(i) } }
+        }
+        for i in missing { if !picks.contains(i) { picks.push(i) } }
         return picks
     }
     for record in data.heroes[turn.hero].samples[turn.cohort].records {
@@ -111,7 +129,7 @@ fn decide(data: Catalog, turn: Turn) -> Advice {
     }
     let picks = targets(data, turn)
     if picks.len() == 0 {
-        let reason = if turn.target is .Some(_) { "Target already owned. Pick a new one." }
+        let reason = if turn.build.len() > 0 { "Build complete. Select a new build or stop tracking." } else if turn.target is .Some(_) { "Target already owned. Pick a new one." }
                      else { "No unowned items ranked. Choose a target." }
         return Advice { action: .Save, title: "Save", reason, cost: 0 }
     }

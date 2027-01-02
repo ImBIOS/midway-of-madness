@@ -21,3 +21,14 @@ for (const hero of game.heroes) {
   }
 }
 console.log('Verified',checked,'Blood item rankings across',game.heroes.length,'heroes.');
+
+import { buildTable, winningBuilds } from '../src/engine/winningBuilds';
+const actual = execFileSync(executable,['--builds'],{encoding:'utf8',timeout:30000}).trim().split(/\r?\n/).filter(Boolean).sort();
+const expected:string[]=[];
+for(const h of game.heroes){
+  const stats=buildTable(game.inventories!.heroes[h.internalName],'all');
+  const rows=winningBuilds(stats,'confidence',2).find(group=>group.length)??[];
+  rows.forEach((row,i)=>expected.push([h.internalName,i+1,row.wins,row.games,...row.ids].join('\t')));
+}
+if(expected.sort().join('\n')!==actual.join('\n'))throw Error('Desktop and web winning builds differ');
+console.log('Verified',expected.length,'default builds and fallback cores.');

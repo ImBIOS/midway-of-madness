@@ -19,6 +19,12 @@ A final inventory shows what a player held when the run ended. It cannot establi
 
 The **Recipes** tab also shows the selected cohort’s rank, win count, raw rate and lower confidence bound for every target and offer.
 
+## Winning builds
+
+Open **Builds** and select a hero. The group selector below the tabs applies to items and builds. Choose a full inventory or a core of three to five items. Choose 1, 2, 5 or 10 minimum appearances and sort by lower confidence bound, raw win rate or total wins. When no winning build meets the minimum, the next smaller qualifying core appears.
+
+Click a card to track its missing items, or a flex row to add that option with its core. **Recipes** shows the missing targets. A single manual target replaces build tracking. Changing heroes clears it. The ranking includes losses and counts each combination once per player, regardless of slot order. Only items in the hero pool can contribute to modeled regular reroll odds.
+
 ## Read the recommendation
 
 The calculator protects your reserve and checks the current shop cap. It prefers an affordable target, then a missing direct component from the recipe with the most parts already held. It counts duplicate components separately. If a target appears but costs too much, the app shows the shortfall.
@@ -49,7 +55,7 @@ On Windows, put Tesseract with English language data on PATH. On Linux, install 
 
 Windows builds use PowerShell 7, Git Bash, jq, 7-Zip, LLVM, Visual Studio C++ tools, a Windows SDK and Bun. From the project root run `bash desktop/build.sh --snapshot-only`, then `./desktop/windows.ps1` in PowerShell. The build verifies pinned Blood and GTK archives, tests the engine and launches the packaged GUI. Run `bun scripts/verify-desktop.ts release/MidwayOracle/bin/MidwayOracle.exe` to check every ranking against the web app. See [the Windows workflow](../.github/workflows/windows.yml).
 
-Use Blood 0.0.29 with Clang 18, LLD, jq, Bash and GTK 3 on Linux x86-64. Put `blood`, `clang` and `ld.lld` on your path. Run these commands at the repository root.
+Use Blood 0.0.29 with Clang 18, LLD, Bun, jq, Bash and GTK 3 on Linux x86-64. Put `blood`, `clang` and `ld.lld` on your path. Run these commands at the repository root.
 
 ```sh
 ./desktop/build.sh
@@ -61,3 +67,5 @@ Use Blood 0.0.29 with Clang 18, LLD, jq, Bash and GTK 3 on Linux x86-64. Put `bl
 The script selects fields from `public/data/midway-data.json` and `public/data/inventories.json`, generates the ignored `snapshot.blood`, then checks, lints, tests and compiles the package. Rebuild after refreshing either snapshot. Set `MIDWAY_DATA` to an absolute directory to choose another snapshot pair. Set `MIDWAY_ALLOW_EMPTY=1` to build without inventory data during development.
 
 The release executable runs from any directory. Use `--scan /path/to/shop.png` to check local OCR or `--rank 'Axe'` to print all-run Wilson rankings without opening a window.
+
+At build time Bun prepares the public ranking tables and caches optional item artwork in the ignored build directory. Set `MIDWAY_NO_ART=1` for a network-free snapshot with text labels. The application runs in Blood and needs neither Bun nor a network connection. Use `--builds` to print default recommendations for all heroes.
