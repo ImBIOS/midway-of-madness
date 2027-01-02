@@ -1,3 +1,4 @@
+import { itemEvidence, rate } from './inventoryRanks';
 import type { PlannerInput, planBuild } from './itemPlanner';
 import { buildCost } from './buildCost';
 import { getItemDisplayName as name } from './itemRecipes';
@@ -16,6 +17,8 @@ export function shopDecision({data, hero, ctx, shop, runs}: Omit<PlannerInput,'i
   const eligible = (cost: number) => cost >= round.shopMinItemCost && cost <= round.shopMaxItemCost;
   const limited = shop.ltoType === 'item' ? shop.ltoItemId : '';
   const listed = shop.offeredSlots.slice(0, cfg.maxRegularItems);
+  const evidence = itemEvidence(data, hero);
+  const sample = data.inventories?.heroes[hero.internalName];
   const goals = plan.details.map(d => d.item);
   const first = plan.best.ledger[0]?.purchases[0];
   const offers = data.items.filter(i => i.id === limited || (listed.includes(i.id) && eligible(i.cost))).map(item => {
@@ -29,9 +32,15 @@ export function shopDecision({data, hero, ctx, shop, runs}: Omit<PlannerInput,'i
     const gain = gains[0];
     const fit = goals.includes(item) ? 'Build goal' : gain?.credit > 0
       ? name(gain.goal) + ' costs ' + gain.credit + 'g less to finish' : 'No remaining build cost reduction';
-    return { id: item.id, item, name: 'Buy ' + name(item), cost, fit, regular,
+    // Report the most frequently observed held pair, selected without looking at wins.
+    const pair = [...owned].flatMap(id => {
+      const record = sample?.pairs?.[[item.id,id].sort().join('|')];
+      return record?.games ? [{ id, ...record }] : [];
+    }).sort((a,b) => b.games-a.games || a.id.localeCompare(b.id))[0];
+    return { id: item.id, item, name: 'Buy ' + name(item), cost, fit, regular, pair, evidence:evidence.get(item.id),
       net: (gain?.credit ?? 0) - cost };
   });
+  offers.sort((a,b) => (a.evidence?.rank ?? Infinity) - (b.evidence?.rank ?? Infinity) || a.cost - b.cost);
   const pool = new Set([...hero.itemPool,...hero.antiquePool]);
   const weights = data.items.filter(i => pool.has(i.id) && eligible(i.cost) && !i.eventOnly).map(item => ({
     item, weight: computeSingleItemWeight(item, cfg, {gold: ctx.gold - roll, isReroll: true,
@@ -52,7 +61,10 @@ export function shopDecision({data, hero, ctx, shop, runs}: Omit<PlannerInput,'i
   }).sort((a,b) => b.low-a.low);
   const leader = ranked.length === choices.length && ranked.length > 1 &&
     ranked.slice(1).every(r => ranked[0].low > r.high) ? ranked[0] : null;
-  const buy = offers.find(o => o.cost <= wallet && first?.item.id === o.id && first.route === 'buy');
+  // A sequence of purchases in one shop is affordable as a set. Put the strongest
+  // observed item first without changing what the ledger can finish.
+  const buys = plan.best.ledger[0]?.purchases.filter(p => p.route === 'buy' && p.source !== 'conditional') ?? [];
+  const buy = offers.find(o => o.cost <= wallet && buys.some(p=>p.item.id===o.id && p.cost===o.cost));
   const complete = offers.filter(o => Number.isFinite(o.regular)).length >= cfg.maxRegularItems;
   const lastShop = !data.rounds.some(r => r.hasShopkeeper && r.round > ctx.round);
   const ready = first?.route === 'craft' && !first.requiresScroll && !first.missing.length;
@@ -60,7 +72,9 @@ export function shopDecision({data, hero, ctx, shop, runs}: Omit<PlannerInput,'i
   const favorite = choices.find(c => c.id === leader?.id && (c.id !== 'roll' || complete));
   const pick = favorite ?? buy ?? (rollPreferred ? reroll : save);
   const reason = favorite ? 'Your matched win record favors this choice.' :
-    buy ? buy.fit + '. First purchase in the projected build.' :
+    buy ? buy.fit + '. ' + (buy.evidence
+      ? 'Rank #' + buy.evidence.rank + ' for ' + hero.name + ' · ' + buy.evidence.wins + '/' + buy.evidence.games + ' wins (' + rate(buy.evidence) + ') when held at the end.'
+      : 'This purchase fits the projected build.') :
     ready ? 'Keep the recipe budget for ' + name(first.item) + '. You already hold its parts.' :
     wallet < 0 ? 'Keep gold for the life reserve.' :
     !complete ? 'Enter the remaining offers before spending gold on a reroll.' :

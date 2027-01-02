@@ -138,7 +138,9 @@ export function planBuild({ data, hero, ctx, shop, targets, runs, incomePct, res
     });
     const completed = order.length - pending.length;
     const trackedDone = order.filter(i => targets.includes(i.id) && !pending.includes(i)).length;
-    return { ledger, spent, completed, trackedDone, timing, gold, pending, order, component };
+    const observed = order.filter(i => !pending.includes(i)).map(i => evidence.get(i.id)?.interval.low ?? 0);
+    const support = observed.reduce((total, value) => total + value, 0);
+    return { ledger, spent, completed, trackedDone, support, timing, gold, pending, order, component };
   }
 
   const goals = select(true);
@@ -158,7 +160,7 @@ export function planBuild({ data, hero, ctx, shop, targets, runs, incomePct, res
   }
   const plans = scenarios(goals);
   const compare = (a: ReturnType<typeof simulate>, b: ReturnType<typeof simulate>) =>
-    b.trackedDone - a.trackedDone || b.completed - a.completed || a.timing - b.timing || a.spent - b.spent;
+    b.trackedDone - a.trackedDone || b.completed - a.completed || b.support - a.support || a.timing - b.timing || a.spent - b.spent;
   const best = plans.sort(compare)[0];
   const buyNow = !best.ledger[0]?.purchases.length
     ? plans.find(plan => plan.ledger[0]?.purchases.some(p => ['limited', 'offered', 'discount'].includes(p.source)))

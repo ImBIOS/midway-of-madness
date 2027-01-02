@@ -19,8 +19,8 @@ describe('Play Match', () => {
   it('shows the selected recipes next to the advice and its inputs', () => {
     const plan = buildHeroGameplan(dataset, context, hero);
     const out = renderToStaticMarkup(
-      <RunGuideView dataset={dataset} activeHero={hero} ctx={context} isDesktop={false}
-        ocrResult={null} ocrScanning={false} ocrStatus="" onScanScreen={noop} onScanImageFile={noop}
+      <RunGuideView dataset={dataset} activeHero={hero} ctx={context}
+        ocrResult={null} ocrScanning={false} ocrStatus="" onScanImageFile={noop}
         onClearOcr={noop} onOpenHudMode={noop} onUpdateContext={noop} onTrackAndOpenShop={noop}
         onOpenShopCalc={noop} onOpenNpcs={noop} onOpenCodex={noop} />
     );

@@ -1,0 +1,61 @@
+namespace midway
+
+fn normalize(line: str) -> str {
+    let lowered = std.text.lower(std.text.replace(line, "’", "'"))
+    let words = std.text.join(std.text.split_whitespace(lowered), " ")
+    " $words "
+}
+
+fn recognize(data: Catalog, text: str) -> Vec<u64> {
+    let found = Vec.new<u64>()
+    let order = Vec.new<u64>()
+    for i in 0..data.items.len() {
+        if data.items[i].cost > 0 { order.push(i) }
+    }
+    order.sort_by_key { i => -data.items[i].name.len().to_i64() }
+    for line in std.text.split(text, "\n") {
+        let words = normalize(line)
+        for i in order {
+            let needle = normalize(data.items[i].name)
+            if std.text.contains(words, needle) {
+                words = std.text.replace(words, needle, " ")
+                if !found.contains(i) { found.push(i) }
+            }
+        }
+    }
+    found
+}
+
+fn scan(data: Catalog, path: str) -> Vec<u64> needs { std.sys.Process } fails { std.sys.IoError, std.sys.Nonzero } {
+    let command = std.sys.command("tesseract")
+    std.sys.arg(mut command, path)
+    std.sys.arg(mut command, "stdout")
+    std.sys.arg(mut command, "--psm")
+    std.sys.arg(mut command, "11")
+    std.sys.timeout(mut command, 8000000000)
+    let output = std.sys.Process.run(command)?
+    recognize(data, output.stdout)
+}
+
+fn import_image(data: Catalog, ui: Window) -> str needs { Gtk, std.sys.Process } {
+    let .Some(filename) = Gtk.filename(ui.file) else { return "Choose a shop screenshot first." }
+    let path = filename.to_str() ?? ""
+    Gtk.free(filename.as_ptr())
+    if path == "" { return "Cannot read this path." }
+    try {
+        let found = scan(data, path)?
+        if found.len() == 0 { return "No item names found. Crop to the shop." }
+        let next: u64 = 0
+        for slot in 0..3 {
+            let current = Gtk.entry_text(Gtk.child(ui.offers[slot])).to_str() ?? ""
+            if current == "" && next < found.len() {
+                Gtk.select(ui.offers[slot], found[next].to_i32() + 1)
+                next = next + 1
+            }
+        }
+        "Found ${found.len()} · filled $next. Verify items and discount."
+    } catch {
+        std.sys.IoError { .. } => "Install Tesseract with English data to scan.",
+        std.sys.Nonzero { .. } => "Scan failed. Check the image and English data."
+    }
+}

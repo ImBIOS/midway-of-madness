@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   sync-and-build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -55,6 +55,12 @@ jobs:
 
       - name: Verify published pages and sitemap
         run: bun run site:verify
+
+      - uses: ./.github/actions/blood
+      - name: Publish the verified desktop archive
+        run: |
+          mkdir -p dist/downloads
+          cp release/*.tar.gz release/SHA256SUMS dist/downloads/
 
       - name: Commit updated daily snapshot
         if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')

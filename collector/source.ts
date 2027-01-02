@@ -8,7 +8,7 @@ export type Row = {
   radiant_team: number[];
   start_time: number;
 };
-export type Match = Omit<Row, 'radiant_team'> & { players: { hero: number; slots: number[] }[] };
+export type Match = Omit<Row, 'radiant_team'> & { players: { hero: number; slots: number[]; purchases?: {id:string; time:number}[] }[] };
 
 function record(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object';
@@ -57,7 +57,13 @@ export function extract(row: Row, data: unknown): Match | undefined {
     if (!record(player)) return;
     const slots = Array.from({ length: 6 }, (_, i) => player['item_' + i]);
     if (!slots.every(integer)) return;
-    players.push({ hero, slots });
+    // Older cached records have no purchases property and were never checked.
+    const purchases = Array.isArray(player.purchase_log) ? player.purchase_log.flatMap(event => {
+      if (!record(event) || !integer(event.time) || event.time > row.duration ||
+          typeof event.key !== 'string' || !/^[a-z0-9_]{1,80}$/.test(event.key)) return [];
+      return [{id: event.key.startsWith('item_') ? event.key : 'item_' + event.key, time:event.time}];
+    }) : [];
+    players.push({ hero, slots, purchases });
   }
   return {
     match_id: row.match_id,

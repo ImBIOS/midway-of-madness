@@ -1,0 +1,26 @@
+namespace midway
+
+fn request(header: str, body: str) -> str {
+    "POST /gsi HTTP/1.1\r\n${header}Content-Length: ${body.len()}\r\n\r\n$body"
+}
+
+test "Valve payload decodes without storing identifiers" {
+    let message = request("", r#"{"provider":{"appid":570},"hero":{"name":"npc_dota_hero_axe"},"player":{"gold":725},"items":{"slot0":{"name":"item_boots"},"slot1":{"name":"empty"}}}"#)
+    let parsed = parse_post(message)
+    assert parsed is .Ready(_)
+    if parsed is .Ready(update) {
+        assert update.player is .Some(_)
+        if update.player is .Some(player) { assert player.gold == .Some(725) }
+        if update.items is .Some(items) { assert items.len() == 2 }
+    }
+    assert parse_post(request("", r#"{"player":{"gold":100}}"#)) is .Ready(_)
+}
+
+test "loopback parser rejects browser posts, malformed and unbounded bodies" {
+    assert parse_post(request("oRiGin: https://example.org\r\n", "{}")) is .Reject
+    assert parse_post(request("Sec-Fetch-Site: cross-site\r\n", "{}")) is .Reject
+    assert parse_post(request("Content-Length: 2\r\n", "{}")) is .Reject
+    assert parse_post(request("", "{")) is .Reject
+    assert parse_post("POST /gsi HTTP/1.1\r\nContent-Length: 300000\r\n\r\n") is .Reject
+    assert parse_post("POST /gsi HTTP/1.1\r\nContent-Length: 7\r\n\r\n{") is .Incomplete
+}

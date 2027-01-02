@@ -3,12 +3,12 @@ import { winInterval } from './draftStats';
 
 export type Counts = { games: number; wins: number };
 type Observed = Counts & { durationSec: number; highRank: Counts; longRuns: Counts };
-export type InventorySample = Observed & { items: Record<string, Observed>; pairs: Record<string, Counts> };
+export type InventorySample = Observed & { purchases?: Record<string, Counts & {firstSeconds:number}>; items: Record<string, Observed>; pairs: Record<string, Counts> };
 export type Inventories = {
   generatedAt: string;
   matches: number;
   heroes: Record<string, InventorySample>;
-  sample: { valveCommitSha: string; firstStart: number; lastStart: number; occupiedSlots: number; unmappedSlots: number };
+  sample: { purchaseChecks?:number; purchaseLogs?:number; valveCommitSha: string; firstStart: number; lastStart: number; occupiedSlots: number; unmappedSlots: number };
 };
 export type Cohort = 'all' | 'highRank' | 'longRuns';
 export const rate = (c: Counts) => (100 * c.wins / c.games).toFixed(1) + '%';

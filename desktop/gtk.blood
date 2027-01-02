@@ -1,0 +1,112 @@
+namespace midway
+
+// GTK owns its child widgets. The top-level window keeps a reference until the loop exits.
+extern service Gtk {
+    fn chooser(title: std.ffi.CStr, action: i32) -> u64 = "gtk_file_chooser_button_new"
+    fn filename(widget: u64) -> Option<std.ffi.CStr> = "gtk_file_chooser_get_filename"
+    fn free(ptr: u64) = "g_free"
+    fn init(argc: u64, argv: u64) -> i32 = "gtk_init_check"
+    fn window(kind: i32) -> u64 = "gtk_window_new"
+    fn retain(widget: u64) -> u64 = "g_object_ref"
+    fn release(widget: u64) = "g_object_unref"
+    fn title(window: u64, title: std.ffi.CStr) = "gtk_window_set_title"
+    fn size(window: u64, w: i32, h: i32) = "gtk_window_set_default_size"
+    fn above(window: u64, yes: i32) = "gtk_window_set_keep_above"
+    fn visible(widget: u64) -> i32 = "gtk_widget_get_visible"
+    fn show(widget: u64) = "gtk_widget_show_all"
+    fn destroy(widget: u64) = "gtk_widget_destroy"
+    fn pending() -> i32 = "gtk_events_pending"
+    fn step(block: i32) -> i32 = "gtk_main_iteration_do"
+    fn name(widget: u64, name: std.ffi.CStr) = "gtk_widget_set_name"
+    fn add(parent: u64, child: u64) = "gtk_container_add"
+    fn border(parent: u64, gap: u32) = "gtk_container_set_border_width"
+    fn box_new(direction: i32, gap: i32) -> u64 = "gtk_box_new"
+    fn pack(parent: u64, child: u64, stretch: i32, fill: i32, gap: u32) = "gtk_box_pack_start"
+    fn label(text: std.ffi.CStr) -> u64 = "gtk_label_new"
+    fn text(widget: u64, text: std.ffi.CStr) = "gtk_label_set_text"
+    fn align(widget: u64, x: f32) = "gtk_label_set_xalign"
+    fn wrap(widget: u64, wrap: i32) = "gtk_label_set_line_wrap"
+    fn width(widget: u64, chars: i32) = "gtk_label_set_max_width_chars"
+    fn request(widget: u64, width: i32, height: i32) = "gtk_widget_set_size_request"
+    fn combo() -> u64 = "gtk_combo_box_text_new"
+    fn editable() -> u64 = "gtk_combo_box_text_new_with_entry"
+    fn child(widget: u64) -> u64 = "gtk_bin_get_child"
+    fn placeholder(entry: u64, hint: std.ffi.CStr) = "gtk_entry_set_placeholder_text"
+    fn completion() -> u64 = "gtk_entry_completion_new"
+    fn model(combo: u64) -> u64 = "gtk_combo_box_get_model"
+    fn source(completion: u64, model: u64) = "gtk_entry_completion_set_model"
+    fn column(completion: u64, column: i32) = "gtk_entry_completion_set_text_column"
+    fn complete(entry: u64, completion: u64) = "gtk_entry_set_completion"
+    fn entry() -> u64 = "gtk_entry_new"
+    fn entry_text(entry: u64) -> std.ffi.CStr = "gtk_entry_get_text"
+    fn entry_set(entry: u64, text: std.ffi.CStr) = "gtk_entry_set_text"
+    fn remove_all(widget: u64) = "gtk_combo_box_text_remove_all"
+    fn append(widget: u64, text: std.ffi.CStr) = "gtk_combo_box_text_append_text"
+    fn selected(widget: u64) -> i32 = "gtk_combo_box_get_active"
+    fn select(widget: u64, index: i32) = "gtk_combo_box_set_active"
+    fn spin(low: f64, high: f64, increment: f64) -> u64 = "gtk_spin_button_new_with_range"
+    fn value(widget: u64) -> i32 = "gtk_spin_button_get_value_as_int"
+    fn change(widget: u64, value: f64) = "gtk_spin_button_set_value"
+    fn check(text: std.ffi.CStr) -> u64 = "gtk_check_button_new_with_label"
+    fn toggle(text: std.ffi.CStr) -> u64 = "gtk_toggle_button_new_with_label"
+    fn checked(widget: u64) -> i32 = "gtk_toggle_button_get_active"
+    fn set_checked(widget: u64, on: i32) = "gtk_toggle_button_set_active"
+    fn scroll(h: u64, v: u64) -> u64 = "gtk_scrolled_window_new"
+    fn policy(scroll: u64, h: i32, v: i32) = "gtk_scrolled_window_set_policy"
+    fn list() -> u64 = "gtk_list_box_new"
+    fn row(list: u64, index: i32) -> u64 = "gtk_list_box_get_row_at_index"
+    fn selection(list: u64) -> u64 = "gtk_list_box_get_selected_row"
+    fn unselect(list: u64) = "gtk_list_box_unselect_all"
+    fn index(row: u64) -> i32 = "gtk_list_box_row_get_index"
+    fn screen() -> u64 = "gdk_screen_get_default"
+    fn style() -> u64 = "gtk_css_provider_new"
+    fn css(provider: u64, data: std.ffi.CStr, size: i64, err: u64) -> i32 = "gtk_css_provider_load_from_data"
+    fn apply(screen: u64, provider: u64, priority: u32) = "gtk_style_context_add_provider_for_screen"
+}
+
+fn ctext(text: str) -> std.ffi.CStr needs { std.mem.Arena } {
+    std.ffi.CStr.from_str(text) ?? c""
+}
+
+fn stack(parent: u64, direction: i32, gap: i32, expand: i32) -> u64 needs { Gtk } {
+    let widget = Gtk.box_new(direction, gap)
+    Gtk.pack(parent, widget, expand, 1, 0)
+    widget
+}
+
+fn label(parent: u64, text: str, style: std.ffi.CStr, expand: i32) -> u64 needs { Gtk, std.mem.Arena } {
+    let widget = Gtk.label(ctext(text))
+    Gtk.name(widget, style)
+    Gtk.align(widget, 0.0)
+    Gtk.pack(parent, widget, expand, 1, 0)
+    widget
+}
+
+fn theme() needs { Gtk, std.mem.Arena } {
+    let provider = Gtk.style()
+    let rules = r#"
+    window, viewport, list { background: #121922; }
+    label, checkbutton, entry, spinbutton, button { color: #eef2ec; font: 14px Sans; }
+    button, entry, spinbutton {
+        background: #222e3a; border: 1px solid #394755;
+        border-radius: 6px; box-shadow: none; text-shadow: none; min-height: 27px;
+    }
+    button:hover, row:hover { background: #304253; }
+    row:selected, button:checked { background: #23534c; }
+    entry:focus, spinbutton:focus { border-color: #73d9be; }
+    menu, menuitem, treeview, treeview.view, popover { background: #222e3a; color: #eef2ec; }
+    menuitem:hover, treeview:selected { background: #23534c; }
+    #brand { font: bold 21px Sans; color: #f7ca78; }
+    #section { font: bold 12px Sans; color: #93a9bd; letter-spacing: 1px; }
+    #muted { font: 13px Sans; color: #afc2d1; }
+    #note { font: 13px Sans; color: #f7ca78; }
+    #advice { background: #193632; border-radius: 10px; }
+    #verdict { font: bold 22px Sans; color: #91edd3; }
+    #rank { font: bold 14px Sans; color: #8fe0c7; }
+    #count { font: 13px Monospace; color: #bad1de; }
+    row { border-bottom: 1px solid #26313c; padding: 7px 5px; }
+    "#
+    let _ = Gtk.css(provider, ctext(rules), -1, 0)
+    Gtk.apply(Gtk.screen(), provider, 600)
+    Gtk.release(provider)
+}

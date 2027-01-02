@@ -169,3 +169,17 @@ describe('single shop decision', () => {
     expect(decide({...setup,runs,ctx:{...input.ctx,lives:2}})?.favorite).toBeUndefined();
   });
 });
+
+it('uses observed evidence when two current purchases fit, independent of slot order', () => {
+  const a = 'item_butterfly';
+  const counts = (wins: number) => ({ wins, games:20, durationSec:48000, highRank:{wins:0,games:0},longRuns:{wins,games:20} });
+  const inventories = {generatedAt:'2027-01-01',matches:20,sample:{valveCommitSha:'abc',firstStart:1,lastStart:2,occupiedSlots:100,unmappedSlots:0},
+    heroes:{[hero.internalName]:{...counts(18),items:{[a]:counts(18),[fury]:counts(10)},pairs:{}}}};
+  for (const offeredSlots of [[a,fury],[fury,a]]) {
+    const params = {...input, data:{...data,inventories},targets:[fury,a],ctx:{...input.ctx,gold:9000},shop:{...input.shop,offeredSlots}};
+    const result = shopDecision(params,planBuild(params))!;
+    expect(result.pick.id).toBe(a);
+    expect(result.offers[0].evidence?.wins).toBe(18);
+    expect(result.favorite).toBeUndefined();
+  }
+});

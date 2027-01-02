@@ -24,3 +24,5 @@ If the Valve revision changes, the collector stops before combining different ve
 - A final item can reflect how long a team survived and what it could afford. These observations support comparisons within cohorts. They cannot establish purchase order or the effect of buying an item.
 
 Run `bun test collector/collector.test.ts` for offline checks.
+
+When OpenDota supplies a purchase log, the collector keeps the earliest nonnegative timestamp per mapped item per hero appearance. Purchases are separate from final possessions. The coverage denominator counts only player records checked by this collector version, excluding older cache entries. Missing logs supply no purchase evidence.

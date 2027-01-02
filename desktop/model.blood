@@ -1,0 +1,75 @@
+namespace midway
+
+@derive(std.Json)
+struct Record { id: str, games: i64, wins: i64 }
+
+@derive(std.Json)
+struct Sample { games: i64, wins: i64, records: Vec<Record> }
+
+@derive(std.Json)
+struct Hero { id: str, name: str, pool: Vec<str>, samples: Vec<Sample> }
+
+@derive(std.Json)
+struct Item { id: str, name: str, cost: i64, antique: bool, recipes: Vec<Vec<str>> }
+
+@derive(std.Json)
+struct Round { name: str, shop: bool, minimum: i64, maximum: i64, base: i64 }
+
+@derive(std.Json)
+struct Shop {
+    discount: i64, special: i64, step: i64, quadratic: i64, slots: i64,
+    antique: f64, upgrade: f64, effectiveness: f64, expensive: f64, skipped: f64
+}
+
+@derive(std.Json)
+struct Catalog {
+    generated: str, patch: str, matches: i64, heroes: Vec<Hero>, items: Vec<Item>,
+    rounds: Vec<Round>, shop: Shop
+}
+
+fn load() -> Catalog fails { std.json.Bad } {
+    let data = std.json.decode<Catalog>(snapshot())?
+    for hero in mut data.heroes {
+        for sample in mut hero.samples { rank(mut sample.records, .Wilson) }
+    }
+    data
+}
+
+fn item_index(data: Catalog, id: str) -> Option<u64> {
+    for i in 0..data.items.len() {
+        if data.items[i].id == id { return .Some(i) }
+    }
+    .None
+}
+
+@derive(Copy, Eq, std.Json)
+enum Sort { Wilson, Frequency, Rate }
+
+fn score(record: Record, mode: Sort) -> f64 {
+    if record.games <= 0 { return 0.0 }
+    let games = record.games.to_f64()
+    let wins = record.wins.to_f64()
+    let p = wins / games
+    if mode == .Frequency { return games }
+    if mode == .Rate { return p }
+    let z = 1.959963984540054
+    let center = wins + z * z / 2.0
+    let radius = z * (wins * (1.0 - p) + z * z / 4.0).sqrt()
+    if center <= radius { 0.0 } else { (center - radius) / (games + z * z) }
+}
+
+fn rank(mut records: Vec<Record>, mode: Sort) {
+    records.retain { r => r.games > 0 }
+    records.sort_by { a, b =>
+        let x = score(a, mode)
+        let y = score(b, mode)
+        if x > y { std.Ordering.Less }
+        else if x < y { std.Ordering.Greater }
+        else { b.games.cmp(a.games).then(a.id.cmp(b.id)) }
+    }
+}
+
+fn percentage(fraction: f64) -> str {
+    let tenths = (fraction * 1000.0 + 0.5).to_i64()
+    "${tenths / 10}.${tenths % 10}%"
+}

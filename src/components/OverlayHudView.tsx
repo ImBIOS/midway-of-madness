@@ -2,29 +2,21 @@ import { useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
-  Camera,
-  CheckCircle2,
   ChevronDown,
   ChevronUp,
-  Copy,
   Eye,
-  GripHorizontal,
   Loader2,
-  Lock,
   Maximize2,
-  Minus,
   Radio,
   ScanSearch,
   Settings2,
   Sparkles,
-  Unlock,
   Upload,
   X,
 } from 'lucide-react';
 import type { HeroEntry, MidwayDataset, RunContext } from '../types/midway';
 import type { ParsedGsiState } from '../engine/gsiParser';
 import type { OcrScanResult } from '../engine/ocrMatcher';
-import type { DesktopGsiStatus } from '../bridge/desktopBridge';
 import { NpcDecision, ScanAdvice } from './GuideEvidence';
 import { ItemRecipeTree } from './ItemRecipeTree';
 import { buildHeroGameplan } from '../engine/runGuide';
@@ -33,29 +25,20 @@ interface Props {
   dataset: MidwayDataset;
   ctx: RunContext;
   activeHero: HeroEntry;
-  isDesktop: boolean;
   gsiState: ParsedGsiState | null;
-  gsiStatus: DesktopGsiStatus | null;
   gsiLive: boolean;
   gsiIsDemo: boolean;
-  canLockClickThrough: boolean;
   ocrResult: OcrScanResult | null;
   ocrScanning: boolean;
   ocrStatus: string;
-  clickThrough: boolean;
   opacityPct: number;
   onChangeOpacity: (pct: number) => void;
-  onToggleClickThrough: () => void;
-  onScanScreen: () => void;
   onScanImageFile: (file: File) => void;
-  onInstallDesktopGsi: () => Promise<void>;
   onRunDemoGsi: () => void;
   onRunDemoOcr: () => void;
   onClearOcr: () => void;
   onOpenDesktopSetup: () => void;
   onExitHud: () => void;
-  onMinimizeWindow: () => void;
-  onCloseWindow: () => void;
   onUpdateContext: (patch: Partial<RunContext> | ((prev: RunContext) => RunContext)) => void;
 }
 
@@ -63,36 +46,25 @@ export function OverlayHudView({
   dataset,
   ctx,
   activeHero,
-  isDesktop,
   gsiState,
-  gsiStatus,
   gsiLive,
   gsiIsDemo,
-  canLockClickThrough,
   ocrResult,
   ocrScanning,
   ocrStatus,
-  clickThrough,
   opacityPct,
   onChangeOpacity,
-  onToggleClickThrough,
-  onScanScreen,
   onScanImageFile,
-  onInstallDesktopGsi,
   onRunDemoGsi,
   onRunDemoOcr,
   onClearOcr,
   onOpenDesktopSetup,
   onExitHud,
-  onMinimizeWindow,
-  onCloseWindow,
   onUpdateContext,
 }: Props) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [selectedNpcId, setSelectedNpcId] = useState<string | null>(null);
   const [showMoreSteps, setShowMoreSteps] = useState(false);
-  const [copiedFlag, setCopiedFlag] = useState(false);
-  const [installingGsi, setInstallingGsi] = useState(false);
 
   const plan = useMemo(() => buildHeroGameplan(dataset, ctx, activeHero), [dataset, ctx, activeHero]);
 
@@ -120,27 +92,6 @@ export function OverlayHudView({
     [allActiveNpcs, selectedNpcId]
   );
 
-  const copyFlag = async () => {
-    try {
-      await navigator.clipboard.writeText('-gamestateintegration');
-      setCopiedFlag(true);
-      window.setTimeout(() => setCopiedFlag(false), 1800);
-    } catch {
-      return;
-    }
-  };
-
-  const handleQuickInstall = async () => {
-    setInstallingGsi(true);
-    try {
-      await onInstallDesktopGsi();
-    } finally {
-      setInstallingGsi(false);
-    }
-  };
-
-  const showQuickGsiBanner = isDesktop && gsiStatus !== null && !gsiStatus.configInstalled && !gsiLive;
-
   return (
     <div
       className="mx-auto w-full max-w-[410px] select-none"
@@ -148,14 +99,11 @@ export function OverlayHudView({
     >
       <div className="carnival-panel-gold overflow-hidden rounded-2xl border border-[#e2b154]/50 shadow-2xl">
         <div
-          data-tauri-drag-region
-          className="flex cursor-move items-center justify-between gap-1.5 border-b border-white/10 bg-[#120d18]/95 px-2.5 py-2"
+          className="flex items-center justify-between gap-1.5 border-b border-white/10 bg-[#120d18]/95 px-2.5 py-2"
         >
           <div
-            data-tauri-drag-region
             className="flex min-w-0 items-center gap-1.5 text-xs font-bold text-[#fff6e5]"
           >
-            <GripHorizontal className="pointer-events-none h-3.5 w-3.5 shrink-0 text-[#b3a8bf]" />
             <Sparkles className="pointer-events-none h-3.5 w-3.5 shrink-0 text-[#e2b154]" />
             <span className="pointer-events-none truncate">Midway HUD</span>
           </div>
@@ -177,28 +125,6 @@ export function OverlayHudView({
               <span>{gsiLive ? 'GSI LIVE' : gsiIsDemo && gsiState?.connected ? 'DEMO' : 'GSI'}</span>
             </button>
 
-            {isDesktop && (
-              <button
-                type="button"
-                disabled={!clickThrough && !canLockClickThrough}
-                onClick={onToggleClickThrough}
-                aria-label="Toggle click-through overlay lock"
-                title={
-                  canLockClickThrough
-                    ? 'Toggle click-through lock (Alt+F10 or System Tray to unlock)'
-                    : 'Unavailable on this session'
-                }
-                className={`inline-flex min-h-[28px] items-center gap-1 rounded-md border px-1.5 py-0.5 font-mono-num text-[11px] transition disabled:opacity-40 ${
-                  clickThrough
-                    ? 'border-[#f43f5e]/55 bg-[#f43f5e]/20 text-[#fda4af]'
-                    : 'border-white/15 bg-white/5 text-[#d6cde0] hover:bg-white/10'
-                }`}
-              >
-                {clickThrough ? <Lock className="h-3 w-3" /> : <Unlock className="h-3 w-3" />}
-                <span>Lock</span>
-              </button>
-            )}
-
             <button
               type="button"
               onClick={onExitHud}
@@ -210,55 +136,10 @@ export function OverlayHudView({
               <span>Full</span>
             </button>
 
-            {isDesktop && (
-              <>
-                <button
-                  type="button"
-                  onClick={onMinimizeWindow}
-                  aria-label="Minimize overlay window"
-                  className="flex h-7 w-7 items-center justify-center rounded-md border border-white/15 bg-white/5 text-[#d6cde0] hover:bg-white/15"
-                >
-                  <Minus className="h-3.5 w-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={onCloseWindow}
-                  aria-label="Close overlay window"
-                  className="flex h-7 w-7 items-center justify-center rounded-md border border-white/15 bg-white/5 text-[#d6cde0] hover:border-[#f43f5e]/50 hover:bg-[#f43f5e]/20 hover:text-[#fda4af]"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              </>
-            )}
           </div>
         </div>
 
         <div className="space-y-2.5 p-3">
-          {showQuickGsiBanner && (
-            <div className="rounded-xl border border-[#e2b154]/40 bg-[#191322] p-2.5 text-[11px]">
-              <div className="font-semibold text-[#ffe29a]">Auto-sync Hero &amp; Gold (2 clicks):</div>
-              <div className="mt-1.5 flex flex-wrap gap-1.5">
-                <button
-                  type="button"
-                  disabled={installingGsi}
-                  onClick={handleQuickInstall}
-                  className="inline-flex items-center gap-1 rounded-lg bg-[#2dd4bf] px-2.5 py-1 font-bold text-[#0c1415] hover:bg-[#5eead4] disabled:opacity-60"
-                >
-                  <CheckCircle2 className="h-3 w-3" />
-                  <span>{installingGsi ? 'Installing...' : '1. Install GSI'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={copyFlag}
-                  className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2 py-1 font-medium text-[#f3ece1] hover:bg-white/15"
-                >
-                  <Copy className="h-3 w-3" />
-                  <span>{copiedFlag ? 'Copied!' : '2. Copy Launch Flag'}</span>
-                </button>
-              </div>
-            </div>
-          )}
-
           <div className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#100c15] p-2">
             <div className="flex min-w-0 items-center gap-2">
               <img
@@ -301,21 +182,17 @@ export function OverlayHudView({
             <button
               type="button"
               disabled={ocrScanning}
-              onClick={isDesktop ? onScanScreen : () => fileInputRef.current?.click()}
+              onClick={() => fileInputRef.current?.click()}
               className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#2dd4bf] px-3 py-2 text-xs font-bold text-[#0c1415] transition hover:bg-[#5eead4] disabled:opacity-60"
             >
               {ocrScanning ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
-              ) : isDesktop ? (
-                <Camera className="h-4 w-4" />
               ) : (
                 <Upload className="h-4 w-4" />
               )}
               <span>
                 {ocrScanning
                   ? 'Reading screen...'
-                  : isDesktop
-                    ? 'Scan Dota Screen (Alt+F9)'
                     : 'Scan or Paste Screenshot'}
               </span>
             </button>
@@ -324,7 +201,7 @@ export function OverlayHudView({
               type="button"
               onClick={onOpenDesktopSetup}
               aria-label="Open Overlay & GSI Setup"
-              title="GSI & Hotkey Setup"
+              title="Desktop setup"
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#e2b154]/45 bg-[#e2b154]/12 text-[#ffe29a] transition hover:bg-[#e2b154]/22"
             >
               <Settings2 className="h-4 w-4" />
@@ -344,7 +221,7 @@ export function OverlayHudView({
             />
           </div>
 
-          {!isDesktop && !ocrResult && !ocrScanning && (
+          {!ocrResult && !ocrScanning && (
             <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-[11px] text-[#b3a8bf]">
               <span>Tip: Press Ctrl+V to paste screenshot</span>
               <div className="flex items-center gap-1.5">

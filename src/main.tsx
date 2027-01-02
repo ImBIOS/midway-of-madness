@@ -3,14 +3,9 @@ import { createRoot, hydrateRoot, type Root } from 'react-dom/client';
 import { Database, RefreshCw } from 'lucide-react';
 import type { MidwayDataset } from './types/midway';
 import { GuideLinks } from './components/GuideLinks';
-import { isTauriDesktop } from './bridge/desktopBridge';
 import './index.css';
 import App, { SESSION_KEY, STORAGE_KEY } from './App';
 
-if (isTauriDesktop()) {
-  document.documentElement.classList.add('desktop-hud-transparent');
-  document.body.classList.add('desktop-hud-transparent');
-}
 
 const container = document.getElementById('root')!;
 let root: Root | undefined;
@@ -70,7 +65,7 @@ async function start(keepDraft: boolean) {
             <RefreshCw className="h-3.5 w-3.5" />
             Retry download
           </button>
-          {!isTauriDesktop() && (
+          {(
             <div className="mt-6 text-left">
               <p className="mb-2 text-sm">You can still read the guides while the download is unavailable.</p>
               <GuideLinks />
@@ -82,4 +77,4 @@ async function start(keepDraft: boolean) {
   }
 }
 
-void start(container.hasChildNodes() && !isTauriDesktop() && (!location.hash || location.hash === '#draft'));
+void start(container.hasChildNodes() && (!location.hash || location.hash === '#draft'));

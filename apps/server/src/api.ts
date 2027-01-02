@@ -82,6 +82,8 @@ export function createApi(read: () => MidwayDataset) {
     return c.json({action:decision?.pick.id ?? 'no-shop', reason:decision?.reason ?? 'No shopkeeper',
       price:decision?.pick.cost ?? 0, reserve:plan.reserve, rollCost:decision?.roll,
       estimatedOfferChancePct:decision?.chance, goals:plan.details.map(d=>d.item.id),
+      offers:decision?.offers.map(o=>({id:o.id,cost:o.cost,fit:o.fit,rank:o.evidence?.rank,
+        wins:o.evidence?.wins,games:o.evidence?.games,interval:o.evidence?.interval,pair:o.pair})),
       purchases:plan.best.ledger.flatMap(r=>r.purchases.map(p=>({round:r.round.round,id:p.item.id,cost:p.cost,source:p.source})))});
   });
   return api;

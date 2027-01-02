@@ -255,10 +255,11 @@ export function buildHeroGameplan(
     .map(plan => {
       const row = evidence.get(plan.item.id);
       if (!row) return scoreAntiqueForHero(hero, plan);
-      return { plan, score: 100 + row.interval.low,
+      return { plan, score: 1 / row.rank,
         why: `OpenDota final inventories for ${hero.name} · ${row.wins}/${row.games} wins (${rate(row)}). Ranked by the lower 95% bound.` };
     })
-    .sort((a, b) => b.score - a.score || a.plan.item.cost - b.plan.item.cost);
+    .sort((a, b) => (evidence.get(a.plan.item.id)?.rank ?? Infinity) - (evidence.get(b.plan.item.id)?.rank ?? Infinity)
+      || b.score - a.score || a.plan.item.cost - b.plan.item.cost);
 
   const primaryAntique = rankedAntiques[0] ? buildAntiqueFocus(dataset, hero, ctx, rankedAntiques[0]) : null;
   const backupAntique = rankedAntiques[1] ? buildAntiqueFocus(dataset, hero, ctx, rankedAntiques[1]) : null;

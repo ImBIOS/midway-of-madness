@@ -11,9 +11,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "tauri": "tauri",
-    "desktop:dev": "tauri dev",
-    "desktop:build": "tauri build",
+    "desktop:dev": "bash desktop/build.sh && desktop/.build/midway",
+    "desktop:build": "bash desktop/build.sh",
     "data:update": "bun scripts/fetch-midway-data.mjs",
     "data:verify": "bun scripts/verify-data.mjs",
     "start": "bun apps/server/src/index.ts",
@@ -24,7 +23,6 @@
     "build:full": "bun run check:server && VITE_FULLSTACK=1 bun run build && bun run build:server && bun run site:verify"
   },
   "dependencies": {
-    "@tauri-apps/api": "^2.13.0",
     "lucide-react": "^0.469.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
@@ -35,7 +33,6 @@
     "@fontsource-variable/jetbrains-mono": "^6.0.1",
     "@fontsource-variable/plus-jakarta-sans": "^6.0.1",
     "@tailwindcss/vite": "^4.0.0",
-    "@tauri-apps/cli": "^2.13.1",
     "@types/node": "^26.6.12",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",

@@ -1,0 +1,111 @@
+namespace midway
+
+test "embedded catalog has every playable round" {
+    let data = load()?
+    assert data.heroes.len() > 0
+    assert data.items.len() > 0
+    assert data.rounds.len() == 15
+    assert data.rounds[1].shop
+    assert !data.rounds[14].shop
+    assert item_index(data, "item_blink") is .Some(_)
+}
+
+fn example(data: Catalog) -> Turn {
+    let pick = item_index(data, "item_black_king_bar")
+    let hero: u64 = 0
+    for i in 0..data.heroes.len() {
+        if data.heroes[i].id == "npc_dota_hero_legion_commander" { hero = i }
+    }
+    Turn { hero, round: 8, gold: 12000, target: pick, offers: Vec.new<Offer>(), owned: Vec.new<str>() }
+}
+
+test "a discount can make a buy fit without touching the reserve" {
+    let data = load()?
+    let turn = example(data)
+    let index = turn.target ?? 0
+    turn.reserve = 500
+    turn.gold = data.items[index].cost
+    turn.offers.push(Offer { item: index, discount: false })
+    assert decide(data, turn).action == .Save
+    turn.offers.push(Offer { item: index, discount: true })
+    assert decide(data, turn).action == .Buy
+    assert decide(data, turn).cost == turn.gold * 80 / 100
+    turn.owned.push(data.items[index].id.clone())
+    assert decide(data, turn).action == .Save
+}
+
+test "reroll requires a shop, a rollable target and enough gold" {
+    let data = load()?
+    let turn = example(data)
+    assert decide(data, turn).action == .Save
+    turn.round = 13
+    for id in ["item_boots", "item_bracer", "item_blades_of_attack"] {
+        turn.offers.push(Offer { item: item_index(data, id) ?? 0, discount: false })
+    }
+    assert decide(data, turn).action == .Reroll
+    turn.round = 1
+    assert decide(data, turn).action == .Save
+    turn.round = 9
+    assert decide(data, turn).action == .Save
+    turn.round = 8
+    turn.rolls = 3
+    assert reroll_cost(data.shop, data.rounds[8], turn.rolls) == 215
+    turn.gold = data.items[turn.target ?? 0].cost + 214
+    assert decide(data, turn).action == .Save
+}
+
+test "two draws without replacement from three equal items" {
+    let others = Vec.new<f64>()
+    others.push(1.0)
+    others.push(1.0)
+    let chance = miss(mut others, 3.0, 2)
+    assert chance > 0.333 && chance < 0.334
+}
+
+test "an unobserved hero has no automatic purchase" {
+    let data = load()?
+    let turn = example(data)
+    data.heroes[turn.hero].samples[0].records = Vec.new<Record>()
+    turn.target = .None
+    assert targets(data, turn).len() == 0
+    assert decide(data, turn).action == .Save
+}
+
+test "Wilson ranking uses the lower bound, then games, then item ID" {
+    let rows = Vec.new<Record>()
+    rows.push(Record { id: "single", wins: 1, games: 1 })
+    rows.push(Record { id: "b", wins: 7, games: 10 })
+    rows.push(Record { id: "a", wins: 7, games: 10 })
+    rows.push(Record { id: "missing", wins: 0, games: 0 })
+    rank(mut rows, .Wilson)
+    assert rows.len() == 3
+    assert rows[0].id == "a" && rows[1].id == "b"
+    assert percentage(score(rows[0], .Wilson)) == "39.7%"
+    rank(mut rows, .Rate)
+    assert rows[0].id == "single"
+    rank(mut rows, .Frequency)
+    assert rows[0].games == 10
+}
+
+test "OCR matches whole item names only and prefers longer names" {
+    let data = load()?
+    let items = recognize(data, "Sange and Yasha\n2500g\nBLACK KING BAR\nBlack King Bar\nunknown")
+    assert items.len() == 2
+    assert data.items[items[0]].name == "Sange and Yasha"
+    assert data.items[items[1]].name == "Black King Bar"
+}
+
+test "direct components advance a target before the full item fits the round" {
+    let data = load()?
+    let turn = example(data)
+    turn.round = 1
+    turn.target = item_index(data, "item_assault")
+    turn.offers.push(Offer { item: item_index(data, "item_buckler") ?? 0, discount: false })
+    assert decide(data, turn).title == "Buy Buckler"
+    turn.owned.push("item_buckler")
+    assert decide(data, turn).action == .Save
+    turn.offers.push(Offer { item: turn.target ?? 0, discount: false })
+    assert decide(data, turn).action == .Save
+    turn.offers[1].special = true
+    assert decide(data, turn).title == "Buy Assault Cuirass"
+}

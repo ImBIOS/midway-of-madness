@@ -1,0 +1,77 @@
+namespace midway
+
+test "the first actual choice counts once per finished comparable run" {
+    let data = load()?
+    let turn = example(data)
+    turn.offers.push(Offer { item: turn.target ?? 0, discount: false })
+    let history = empty_history()
+    let context = comparable(data, turn)
+    assert decide(data, turn).action == .Buy
+    assert !log_choice(mut history, data, turn, .Wilson, "item_boots", "a")
+    assert log_choice(mut history, data, turn, .Wilson, "save", "a")
+    assert log_choice(mut history, data, turn, .Wilson, "roll", "b")
+    assert evidence(history, context, "save").games == 0
+    assert end_run(mut history, true)
+    assert !end_run(mut history, false)
+    assert log_choice(mut history, data, turn, .Wilson, "save", "c")
+    assert end_run(mut history, false)
+    assert rate_text(history, context, "save") == "1/2 wins · 50.0%"
+    assert evidence(history, context, "roll").games == 0
+    assert evidence(history, context, "item_black_king_bar").games == 0
+    turn.round = 7
+    assert evidence(history, comparable(data, turn), "save").games == 0
+    turn.round = 8
+    turn.offers[0].discount = true
+    assert evidence(history, comparable(data, turn), "save").games == 0
+}
+
+test "GSI inventory changes stay separate from choices and survive a restart" {
+    let data = load()?
+    let turn = example(data)
+    let history = empty_history()
+    assert !observe(mut history, data, turn, "a")
+    assert log_choice(mut history, data, turn, .Wilson, "save", "b")
+    assert observe(mut history, data, turn, "c")
+    turn.owned.push("item_boots")
+    assert observe(mut history, data, turn, "d")
+    assert !observe(mut history, data, turn, "e")
+    assert history.active.decisions.len() == 1
+    assert history.active.observations.len() == 2
+    provide { std.sys.MemFs } {
+        write_log("/state", history)?
+        let restored = read_log("/state")?
+        assert restored.active.observations[1].inventory[0] == "item_boots"
+        assert restored.active.decisions[0].chosen == "save"
+    }
+}
+
+test "personal evidence needs a complete shop and separated intervals for every action" {
+    let data = load()?
+    let turn = example(data)
+    turn.round = 13
+    for id in ["item_boots", "item_bracer", "item_blades_of_attack"] {
+        turn.offers.push(Offer { item: item_index(data, id) ?? 0, discount: false })
+    }
+    let history = empty_history()
+    let context = comparable(data, turn)
+    assert decide(data, turn).action == .Reroll
+    for action in context.actions {
+        for n in 0..8 {
+            assert log_choice(mut history, data, turn, .Wilson, action, "test")
+            assert end_run(mut history, action == "save")
+            if n == 0 { assert leader(history, context) is .None }
+        }
+    }
+    assert recommend(history, data, turn).action == .Save
+    assert recommend(history, data, turn).reason != decide(data, turn).reason
+}
+
+test "a damaged journal is preserved" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/state")?
+        std.sys.Fs.write_atomic("/state/runs.json", "incomplete")?
+        let book = open_book("/state")
+        assert !persist(mut book)
+        assert std.sys.Fs.read_text("/state/runs.json")? == "incomplete"
+    }
+}

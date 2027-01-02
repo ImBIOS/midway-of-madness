@@ -1,0 +1,189 @@
+namespace midway
+
+@derive(std.Json)
+struct Identity { name: Option<str> }
+@derive(Copy, std.Json)
+struct Player { gold: Option<i64> }
+@derive(std.Json)
+struct Update { hero: Option<Identity>, player: Option<Player>, items: Option<Map<str, Identity>> }
+
+enum Request { Incomplete, Reject, Ready(Update) }
+
+fn parse_post(bytes: [u8]) -> Request {
+    let end = std.bytes.find(bytes, 0, bytes.len(), "\r\n\r\n")
+    if end > 8192 { return .Reject }
+    if end == bytes.len() { return .Incomplete }
+    let header = std.bytes.to_str(bytes[..end]) ?? ""
+    let lines = std.text.split(header, "\r\n")
+    if lines.len() == 0 || (lines[0] != "POST /gsi HTTP/1.1" && lines[0] != "POST /gsi HTTP/1.0") { return .Reject }
+    let length: i64 = -1
+    for i in 1..lines.len() {
+        let parts = std.text.splitn(lines[i], ":", 2)
+        if parts.len() != 2 { return .Reject }
+        let key = std.text.ascii_lower_str(std.text.trim(parts[0]))
+        if key == "origin" || key == "sec-fetch-site" || key == "transfer-encoding" { return .Reject }
+        if key == "content-length" {
+            if length != -1 { return .Reject }
+            length = std.num.parse_i64(std.text.trim(parts[1])) ?? -1
+            if length < 1 || length > 262144 { return .Reject }
+        }
+    }
+    if length == -1 { return .Reject }
+    let actual = bytes.len() - end - 4
+    if actual < length.to_u64() { return .Incomplete }
+    if actual > length.to_u64() { return .Reject }
+    try {
+        let update = std.json.decode_bytes<Update>(bytes[end + 4..])?
+        Request.Ready(move update)
+    } catch { std.json.Bad { .. } => Request.Reject }
+}
+
+linear struct Server {
+    listener: Option<std.os.Fd>, client: Option<std.os.Fd>,
+    started: u64, bytes: std.bytes.Bytes
+}
+
+fn server() -> Server {
+    Server { listener: .None, client: .None, started: 0, bytes: std.bytes.Bytes.new() }
+}
+
+fn close_client(mut s: Server) needs { std.sys.Net } {
+    if move std.mem.replace(mut s.client, .None) is .Some(fd) { std.sys.Net.close_quiet(move fd) }
+    s.bytes.clear()
+}
+
+fn stop(mut s: Server) needs { std.sys.Net } {
+    close_client(mut s)
+    if move std.mem.replace(mut s.listener, .None) is .Some(fd) { std.sys.Net.close_quiet(move fd) }
+}
+
+fn finish(move s: Server) needs { std.sys.Net } {
+    let Server { listener, client, .. } = move s
+    if move client is .Some(fd) { std.sys.Net.close_quiet(move fd) }
+    if move listener is .Some(fd) { std.sys.Net.close_quiet(move fd) }
+}
+
+fn start(mut s: Server) needs { std.sys.Net } fails { std.sys.IoError } {
+    let fd = std.sys.Net.listen(std.sys.SocketAddr.localhost(41905), std.sys.ListenOptions { backlog: 8 })?
+    errdefer std.sys.Net.close_quiet(move fd)
+    std.sys.Net.set_nonblocking(fd, true)?
+    if move std.mem.replace(mut s.listener, .Some(move fd)) is .Some(old) { std.sys.Net.close_quiet(move old) }
+}
+
+fn poll(mut s: Server) -> Option<Update> needs { std.sys.Net, std.sys.Clock } fails { std.sys.IoError } {
+    let .Some(listener) = s.listener else { return .None }
+    let now = std.sys.Clock.now()
+    if s.client is .None {
+        let fd = std.sys.Net.accept_nonblocking(listener)?
+        if move std.mem.replace(mut s.client, .Some(move fd)) is .Some(old) { std.sys.Net.close_quiet(move old) }
+        s.started = now
+    }
+    if now - s.started > 2000000000 {
+        close_client(mut s)
+        return .None
+    }
+    let .Some(client) = s.client else { return .None }
+    let count = std.sys.Net.recv_upto(client, mut s.bytes, 8192)?
+    if count == 0 {
+        close_client(mut s)
+        return .None
+    }
+    let request = parse_post(s.bytes.view_of())
+    if request is .Incomplete { return .None }
+    let status = if request is .Ready(_) { "200 OK" } else { "400 Bad Request" }
+    std.sys.Net.send(client, "HTTP/1.1 $status\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")?
+    close_client(mut s)
+    match move request { .Ready(update) => .Some(move update), _ => .None }
+}
+
+fn gsi_config() -> str {
+    r#""Midway Oracle"
+{
+    "uri"       "http://127.0.0.1:41905/gsi"
+    "timeout"   "5.0"
+    "buffer"    "0.1"
+    "throttle"  "0.2"
+    "heartbeat" "15.0"
+    "data"
+    {
+        "provider" "1"
+        "hero"     "1"
+        "player"   "1"
+        "items"    "1"
+    }
+}
+"#
+}
+
+fn next_update(mut s: Server, ui: Window) -> Option<Update> needs { Gtk, std.sys.Net, std.sys.Clock } {
+    if Gtk.checked(ui.live) == 0 {
+        if s.listener is .Some(_) {
+            stop(mut s)
+            Gtk.text(ui.status, c"Manual")
+        }
+        return .None
+    }
+    if s.listener is .None {
+        try {
+            start(mut s)?
+            Gtk.text(ui.status, c"Waiting on 127.0.0.1:41905")
+        } catch {
+            std.sys.IoError { .. } => {
+                Gtk.set_checked(ui.live, 0)
+                Gtk.text(ui.status, c"Port 41905 unavailable")
+                return .None
+            }
+        }
+    }
+    try {
+        poll(mut s)?
+    } catch {
+        std.sys.IoError { kind: .WouldBlock, .. } => .None,
+        std.sys.IoError { .. } => {
+            close_client(mut s)
+            Gtk.text(ui.status, c"Waiting for next GSI update")
+            .None
+        }
+    }
+}
+
+fn hero_index(data: Catalog, name: str) -> Option<u64> {
+    for i in 0..data.heroes.len() {
+        if data.heroes[i].id == name { return .Some(i) }
+    }
+    .None
+}
+
+fn apply_update(data: Catalog, ui: Window, update: Update) -> bool needs { Gtk, std.mem.Arena } {
+    if update.hero is .Some(hero) {
+        if hero.name is .Some(name) {
+            if hero_index(data, name) is .Some(index) {
+                if Gtk.selected(ui.hero) != index.to_i32() {
+                    Gtk.select(ui.hero, index.to_i32())
+                    Gtk.entry_set(ui.owned, c"")
+                }
+            } else {
+                Gtk.text(ui.status, c"Waiting for a Midway hero")
+                return false
+            }
+        }
+    }
+    if update.player is .Some(player) {
+        if player.gold is .Some(gold) {
+            if gold >= 0 && gold <= 999999 { Gtk.change(ui.gold, gold.to_f64()) }
+        }
+    }
+    if update.items is .Some(items) {
+        let inventory = Vec.new<str>()
+        for pair in items.entries() {
+            if !std.text.starts_with(pair.0, "slot") && !std.text.starts_with(pair.0, "stash") { continue }
+            if pair.1.name is .Some(id) {
+                if item_index(data, id) is .Some(index) { inventory.push(data.items[index].name.clone()) }
+            }
+        }
+        inventory.sort_by_key { name => name.clone() }
+        Gtk.entry_set(ui.owned, ctext(std.text.join(inventory, ", ")))
+    }
+    Gtk.text(ui.status, c"Received GSI · set round and offers")
+    update.items is .Some(_)
+}

@@ -19,7 +19,6 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { isTauriDesktop } from '../bridge/desktopBridge';
 import { heroPath } from './GuideLinks';
 import type { DatasetMeta, HeroEntry, HeroTier, MidwayDataset } from '../types/midway';
 import {
@@ -494,11 +493,9 @@ export function HeroDraftView({
           <p className="live-only mt-1 max-w-xl text-sm text-[#b3a8bf]">
             Pick teammates or sync your Dota 2 history. Choose <strong>Play as</strong> for a round-by-round guide.
           </p>
-          {!isTauriDesktop() && (
             <a href="./heroes/" className="mt-1 inline-block py-1 text-sm font-semibold text-[#ffe29a] underline underline-offset-4">
               Compare all {dataset.heroes.length} hero builds and win rates
             </a>
-          )}
           <p className="mt-1 max-w-xl text-xs text-[#b3a8bf]">
             OpenDota public matches, {formatSamplePeriod(dataset.meta)}. Divine+ means the match’s average rank is
             Divine or higher ({dataset.meta.highRankRuns.toLocaleString('en-US')} runs).
@@ -1208,11 +1205,9 @@ export function HeroDraftView({
                     <div>
                       <div className="flex items-center gap-1.5">
                         <h4 className="text-base font-bold text-[#f3ece1]">
-                          {isTauriDesktop() ? c.hero.name : (
                             <a href={`./${heroPath(c.hero)}`} className="underline decoration-[#e2b154]/50 underline-offset-4 hover:text-[#ffe29a]">
                               {c.hero.name}
                             </a>
-                          )}
                         </h4>
                         <span
                           className={`rounded border px-1.5 py-0.5 font-mono-num text-[11px] font-bold ${TIER_COLORS[c.hero.tier]}`}

@@ -9,23 +9,19 @@ import {
   Compass,
   ExternalLink,
   Github,
-  GripHorizontal,
   HelpCircle,
   Layers,
   MessageSquarePlus,
-  Minus,
   Monitor,
   Radio,
   ShoppingBag,
   Store,
   Users,
-  X,
 } from 'lucide-react';
 import type { HeroEntry, MidwayDataset, RunContext, ShopItemEntry } from './types/midway';
 import type { ShopSituationInput } from './engine/shopAdvisor';
 import type { LiveLineupQueryResult } from './engine/liveOpenDota';
 import {
-  fetchOpenDotaPlayerProfile,
   parsePersistedPlayerProfile,
   type PersonalWeightMode,
   type PlayerProfileHistory,
@@ -38,20 +34,6 @@ import {
 } from './engine/gsiParser';
 import { analyzeOcrScreenText, type OcrScanResult } from './engine/ocrMatcher';
 import { runLocalOcrOnImage, terminateOcrWorker } from './engine/ocrRunner';
-import {
-  captureGameScreen,
-  closeDesktopWindow,
-  getDesktopGsiStatus,
-  installDesktopGsiConfig,
-  isTauriDesktop,
-  listenDesktopClickThrough,
-  listenDesktopGsi,
-  listenDesktopScanHotkey,
-  minimizeDesktopWindow,
-  setDesktopClickThrough,
-  setDesktopOverlayCompact,
-  type DesktopGsiStatus,
-} from './bridge/desktopBridge';
 import { GuideLinks } from './components/GuideLinks';
 import { RunContextBar } from './components/RunContextBar';
 import { RunGuideView } from './components/RunGuideView';
@@ -145,7 +127,7 @@ const TABS: Array<{
 
 const VALID_TAB_KEYS = new Set<TabKey>(TABS.map((t) => t.key));
 
-function readLocationState(desktopDefaultHud: boolean): {
+function readLocationState(): {
   tab: TabKey;
   codexSection: CodexSection;
   hudMode: boolean;
@@ -158,7 +140,7 @@ function readLocationState(desktopDefaultHud: boolean): {
   if (VALID_TAB_KEYS.has(raw as TabKey)) {
     return { tab: raw as TabKey, codexSection: 'items', hudMode: false };
   }
-  return { tab: desktopDefaultHud ? 'guide' : 'draft', codexSection: 'items', hudMode: desktopDefaultHud };
+  return { tab: 'draft', codexSection: 'items', hudMode: false };
 }
 
 function isPlainObject(v: unknown): v is Record<string, unknown> {
@@ -306,8 +288,7 @@ function getDefaultTargetsForHero(dataset: MidwayDataset, hero: HeroEntry): stri
 }
 
 export default function App({ dataset }: { dataset: MidwayDataset }) {
-  const isDesktop = useMemo(() => isTauriDesktop(), []);
-  const initialRoute = readLocationState(isDesktop);
+  const initialRoute = readLocationState();
   const [tab, setTabState] = useState<TabKey>(initialRoute.tab);
   const [codexSection, setCodexSection] = useState<CodexSection>(initialRoute.codexSection);
   const [hudMode, setHudModeState] = useState<boolean>(initialRoute.hudMode);
@@ -325,11 +306,9 @@ export default function App({ dataset }: { dataset: MidwayDataset }) {
   const [gsiState, setGsiState] = useState<ParsedGsiState | null>(null);
   const [gsiIsDemo, setGsiIsDemo] = useState(false);
   const [gsiNowMs, setGsiNowMs] = useState(() => Date.now());
-  const [gsiStatus, setGsiStatus] = useState<DesktopGsiStatus | null>(null);
   const [ocrResult, setOcrResult] = useState<OcrScanResult | null>(null);
   const [ocrScanning, setOcrScanning] = useState(false);
   const [ocrStatus, setOcrStatus] = useState('');
-  const [clickThrough, setClickThrough] = useState(false);
   const [hudOpacity, setHudOpacity] = useState(95);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -337,10 +316,6 @@ export default function App({ dataset }: { dataset: MidwayDataset }) {
   const ctxRef = useRef<RunContext>(ctx);
   const scanningRef = useRef(false);
   const gsiLiveRef = useRef(false);
-  const autoSyncedGsiAccountRef = useRef<number | null>(null);
-  const applyGsiRef = useRef<(rawPayload: unknown, announce?: boolean, isDemo?: boolean) => void>(() => {});
-  const desktopScanRef = useRef<() => Promise<void>>(async () => {});
-  const showToastRef = useRef<(message: string) => void>(() => {});
 
   const gsiLive = Boolean(
     gsiState?.connected && !gsiIsDemo && gsiNowMs - gsiState.receivedAt < 40_000
@@ -392,28 +367,9 @@ export default function App({ dataset }: { dataset: MidwayDataset }) {
   );
 
   useEffect(() => {
-    if (!isDesktop) return;
-    void setDesktopOverlayCompact(hudMode).catch(() => undefined);
-  }, [isDesktop, hudMode]);
-
-  useEffect(() => {
-    if (isDesktop && hudMode) {
-      document.documentElement.classList.add('desktop-hud-transparent');
-      document.body.classList.add('desktop-hud-transparent');
-    } else {
-      document.documentElement.classList.remove('desktop-hud-transparent');
-      document.body.classList.remove('desktop-hud-transparent');
-    }
-    return () => {
-      document.documentElement.classList.remove('desktop-hud-transparent');
-      document.body.classList.remove('desktop-hud-transparent');
-    };
-  }, [isDesktop, hudMode]);
-
-  useEffect(() => {
     function onHashChange() {
       if (window.location.hash === '#main-content') return;
-      const next = readLocationState(false);
+      const next = readLocationState();
       const hero = linkedHero(dataset);
       if (hero) setCtx((prev) => ({ ...prev, heroInternalName: hero.internalName }));
       setHudModeState(next.hudMode);
@@ -549,102 +505,6 @@ export default function App({ dataset }: { dataset: MidwayDataset }) {
     },
     [applyOcrTextResult, showToast]
   );
-
-  const handleDesktopScreenScan = useCallback(async () => {
-    if (!isDesktop || scanningRef.current) return;
-    scanningRef.current = true;
-    setOcrScanning(true);
-    setOcrStatus('Capturing Dota 2 window...');
-    try {
-      const cap = await captureGameScreen();
-      setOcrStatus(`OCR scanning ${cap.sourceTitle}...`);
-      const text = await runLocalOcrOnImage(cap.dataUrl, setOcrStatus);
-      applyOcrTextResult(text);
-    } catch (err: unknown) {
-      showToast(err instanceof Error ? `Screen capture failed: ${err.message}` : 'Screen capture failed');
-    } finally {
-      scanningRef.current = false;
-      setOcrScanning(false);
-      setOcrStatus('');
-    }
-  }, [isDesktop, applyOcrTextResult, showToast]);
-
-  useEffect(() => {
-    applyGsiRef.current = applyGsiPayload;
-  }, [applyGsiPayload]);
-
-  useEffect(() => {
-    desktopScanRef.current = handleDesktopScreenScan;
-  }, [handleDesktopScreenScan]);
-
-  useEffect(() => {
-    showToastRef.current = showToast;
-  }, [showToast]);
-
-  useEffect(() => {
-    if (!isDesktop) return;
-    let cancelled = false;
-    const unsubs: Array<() => void> = [];
-
-    const register = (promise: Promise<() => void>) => {
-      void promise
-        .then((fn) => {
-          if (cancelled) {
-            fn();
-          } else {
-            unsubs.push(fn);
-          }
-        })
-        .catch(() => undefined);
-    };
-
-    void getDesktopGsiStatus()
-      .then((st) => {
-        if (!cancelled) setGsiStatus(st);
-      })
-      .catch(() => undefined);
-
-    register(listenDesktopGsi((payload) => applyGsiRef.current(payload, false, false)));
-    register(
-      listenDesktopScanHotkey(() => {
-        void desktopScanRef.current();
-      })
-    );
-    register(
-      listenDesktopClickThrough((enabled) => {
-        setClickThrough(enabled);
-        showToastRef.current(
-          enabled ? 'Overlay click-through locked (press Alt+F10 or Tray to unlock)' : 'Overlay interactive'
-        );
-      })
-    );
-
-    return () => {
-      cancelled = true;
-      for (const fn of unsubs) fn();
-    };
-  }, [isDesktop]);
-
-  useEffect(() => {
-    const detectedId = gsiState?.connected && !gsiIsDemo ? gsiState.accountId : null;
-    if (!detectedId || session.playerProfile) return;
-    if (autoSyncedGsiAccountRef.current === detectedId) return;
-    autoSyncedGsiAccountRef.current = detectedId;
-    const controller = new AbortController();
-    const validIds = new Set(dataset.heroes.map((h) => h.id));
-    void fetchOpenDotaPlayerProfile(detectedId, validIds, controller.signal)
-      .then((profile) => {
-        if (controller.signal.aborted) return;
-        setSession((prev) => (prev.playerProfile ? prev : { ...prev, playerProfile: profile }));
-        showToastRef.current(
-          profile.isPrivateOrEmpty
-            ? `Detected Dota 2 account #${detectedId} (no public matches — star comfort heroes manually)`
-            : `Auto-synced hero history for ${profile.personaName} from Valve GSI`
-        );
-      })
-      .catch(() => undefined);
-    return () => controller.abort();
-  }, [gsiState?.connected, gsiState?.accountId, gsiIsDemo, dataset, session.playerProfile]);
 
   useEffect(() => {
     const onUnload = () => {
@@ -809,35 +669,6 @@ export default function App({ dataset }: { dataset: MidwayDataset }) {
     setTab('codex');
   };
 
-  const handleInstallDesktopGsi = async () => {
-    try {
-      const res = await installDesktopGsiConfig();
-      const st = await getDesktopGsiStatus();
-      setGsiStatus(st);
-      showToast(`Installed Valve GSI config in ${res.dotaDir}`);
-    } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'Could not locate Dota 2 install folder');
-    }
-  };
-
-  const handleToggleClickThrough = async () => {
-    const next = !clickThrough;
-    if (isDesktop) {
-      try {
-        await setDesktopClickThrough(next);
-        setClickThrough(next);
-      } catch (err: unknown) {
-        showToast(err instanceof Error ? err.message : 'Could not toggle click-through lock');
-      }
-    } else {
-      setClickThrough(next);
-    }
-  };
-
-  const canLockClickThrough = Boolean(
-    gsiStatus?.hotkeys.toggleClickThrough || gsiStatus?.trayAvailable
-  );
-
   const runDemoGsi = () => {
     applyGsiPayload(createSampleGsiPayload(activeHero?.internalName), true, true);
   };
@@ -865,44 +696,31 @@ export default function App({ dataset }: { dataset: MidwayDataset }) {
 
   if (hudMode) {
     return (
-      <div className={isDesktop ? 'min-h-screen p-2' : 'min-h-screen px-3 py-6'}>
+      <div className="min-h-screen px-3 py-6">
         <OverlayHudView
           dataset={dataset}
           ctx={ctx}
           activeHero={activeHero}
-          isDesktop={isDesktop}
           gsiState={gsiState}
-          gsiStatus={gsiStatus}
           gsiLive={gsiLive}
           gsiIsDemo={gsiIsDemo}
-          canLockClickThrough={canLockClickThrough}
           ocrResult={ocrResult}
           ocrScanning={ocrScanning}
           ocrStatus={ocrStatus}
-          clickThrough={clickThrough}
           opacityPct={hudOpacity}
           onChangeOpacity={setHudOpacity}
-          onToggleClickThrough={handleToggleClickThrough}
-          onScanScreen={handleDesktopScreenScan}
           onScanImageFile={(file) => void handleScanImageSource(file)}
-          onInstallDesktopGsi={handleInstallDesktopGsi}
           onRunDemoGsi={runDemoGsi}
           onRunDemoOcr={runDemoOcr}
           onClearOcr={() => setOcrResult(null)}
           onOpenDesktopSetup={() => setDesktopModalOpen(true)}
           onExitHud={() => setHudMode(false)}
-          onMinimizeWindow={() => void minimizeDesktopWindow()}
-          onCloseWindow={() => void closeDesktopWindow()}
           onUpdateContext={updateContext}
         />
 
         <DesktopModal
           open={desktopModalOpen}
-          isDesktop={isDesktop}
-          gsiStatus={gsiStatus}
-          gsiLive={gsiLive}
           onClose={() => setDesktopModalOpen(false)}
-          onInstallDesktopGsi={handleInstallDesktopGsi}
           onOpenHudMode={() => setHudMode(true)}
           onRunDemoGsi={runDemoGsi}
         />
@@ -931,7 +749,7 @@ export default function App({ dataset }: { dataset: MidwayDataset }) {
     day: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
-    timeZone: isDesktop ? undefined : 'UTC',
+    timeZone: 'UTC',
     timeZoneName: 'short',
   });
 
@@ -940,36 +758,6 @@ export default function App({ dataset }: { dataset: MidwayDataset }) {
       <a href="#main-content" className="skip-link">
         Skip to main content
       </a>
-
-      {isDesktop && (
-        <div
-          data-tauri-drag-region
-          className="flex cursor-move select-none items-center justify-between border-b border-white/10 bg-[#0a080d] px-3 py-1.5 text-[11px] text-[#b3a8bf]"
-        >
-          <div data-tauri-drag-region className="flex items-center gap-1.5 font-semibold text-[#e6dff0]">
-            <GripHorizontal className="pointer-events-none h-3.5 w-3.5 text-[#b3a8bf]" />
-            <span className="pointer-events-none">Midway Oracle Desktop · Drag bar to move</span>
-          </div>
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => void minimizeDesktopWindow()}
-              aria-label="Minimize window"
-              className="flex h-6 w-6 items-center justify-center rounded border border-white/10 bg-white/5 text-[#d6cde0] hover:bg-white/15"
-            >
-              <Minus className="h-3.5 w-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => void closeDesktopWindow()}
-              aria-label="Close window"
-              className="flex h-6 w-6 items-center justify-center rounded border border-white/10 bg-white/5 text-[#d6cde0] hover:border-[#f43f5e]/50 hover:bg-[#f43f5e]/20 hover:text-[#fda4af]"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        </div>
-      )}
 
       <header className="border-b border-white/10 bg-[#0d0a11]/85">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
@@ -1007,7 +795,7 @@ export default function App({ dataset }: { dataset: MidwayDataset }) {
               className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[#e2b154]/45 bg-[#e2b154]/12 px-3 py-1.5 font-semibold text-[#ffe29a] transition hover:bg-[#e2b154]/22"
             >
               <Monitor className="h-3.5 w-3.5" />
-              <span>{isDesktop ? 'GSI & Hotkeys' : 'Desktop Overlay'}</span>
+              <span>Blood desktop</span>
             </button>
             <button
               type="button"
@@ -1126,7 +914,7 @@ export default function App({ dataset }: { dataset: MidwayDataset }) {
       )}
 
       <main id="main-content" tabIndex={-1} className="mx-auto max-w-6xl px-4 pt-5 sm:px-6">
-        {['guide','shop','draft'].includes(tab) && <HeroItems key={activeHero.id} dataset={dataset} hero={activeHero} targets={activeTrackedTargets} toggle={toggleTarget} />}
+        {['guide','shop','draft'].includes(tab) && <HeroItems hasShop={tab !== 'draft' && !!dataset.rounds.find(r=>r.round===ctx.round)?.hasShopkeeper} choose={heroInternalName => updateContext({heroInternalName})} dataset={dataset} hero={activeHero} targets={activeTrackedTargets} toggle={toggleTarget} />}
         {tab !== 'draft' && <RunJournal logShop={logShop} data={dataset} hero={activeHero} ctx={ctx} inventory={session.shopState.ownedComponents} offers={session.shopState.offeredSlots} onHistoryChange={setFinishedRuns} />}
         {(tab === 'guide' || tab === 'shop') && (
           <ItemBuildPlanner logShop={(id, choices) => logShop.current?.(id, choices)} key={activeHero.id} data={dataset} ctx={ctx} hero={activeHero} runs={finishedRuns}
@@ -1213,11 +1001,9 @@ export default function App({ dataset }: { dataset: MidwayDataset }) {
               dataset={dataset}
               ctx={ctx}
               activeHero={activeHero}
-              isDesktop={isDesktop}
               ocrResult={ocrResult}
               ocrScanning={ocrScanning}
               ocrStatus={ocrStatus}
-              onScanScreen={handleDesktopScreenScan}
               onScanImageFile={(file) => void handleScanImageSource(file)}
               onClearOcr={() => setOcrResult(null)}
               onOpenHudMode={() => setHudMode(true)}
@@ -1256,12 +1042,10 @@ export default function App({ dataset }: { dataset: MidwayDataset }) {
             />
           )}
         </div>
-        {!isDesktop && (
           <section className="mt-10 border-t border-white/10 pt-5">
             <h2 className="mb-2 text-lg font-bold text-[#ffe29a]">Midway of Madness guides</h2>
             <GuideLinks />
           </section>
-        )}
       </main>
 
       <footer className="mx-auto mt-14 max-w-6xl border-t border-white/10 px-4 pt-6 text-xs text-[#a99eb5] sm:px-6">
@@ -1314,11 +1098,7 @@ export default function App({ dataset }: { dataset: MidwayDataset }) {
       <HelpModal open={helpOpen} dataset={dataset} onClose={() => setHelpOpen(false)} />
       <DesktopModal
         open={desktopModalOpen}
-        isDesktop={isDesktop}
-        gsiStatus={gsiStatus}
-        gsiLive={gsiLive}
         onClose={() => setDesktopModalOpen(false)}
-        onInstallDesktopGsi={handleInstallDesktopGsi}
         onOpenHudMode={() => setHudMode(true)}
         onRunDemoGsi={runDemoGsi}
       />

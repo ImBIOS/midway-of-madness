@@ -33,7 +33,7 @@ function devGuides(): Plugin {
 
 export default defineConfig(async (env) => {
   // Importing the whole React tree into the dev config forces a server restart on every edit.
-  const site = env.command === 'build' && !process.env.TAURI_ENV_PLATFORM
+  const site = env.command === 'build'
     ? await loadConfigFromFile(env, 'scripts/site/build.config.tsx')
     : null;
   return {

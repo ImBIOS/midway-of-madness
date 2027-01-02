@@ -5,5 +5,4 @@ dist/
 .env
 .env.*
 public/data/.tmp-*
-src-tauri/target
 /service.js

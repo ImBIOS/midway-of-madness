@@ -15,17 +15,19 @@ export function indexes(catalog: Catalog, definitions: string) {
   }
   if (items.size !== names.size || new Set(items.values()).size !== names.size)
     throw Error('Incomplete or ambiguous Valve item IDs');
-  return { heroes, items };
+  return { heroes, items, names };
 }
 
 type Counts = { games: number; wins: number };
 type Stats = Counts & { durationSec: number; highRank: Counts; longRuns: Counts };
-type Hero = Stats & { items: Record<string, Stats>; pairs: Record<string, Counts> };
+type Hero = Stats & { purchases?: Record<string, Counts & {firstSeconds:number}>; items: Record<string, Stats>; pairs: Record<string, Counts> };
 export type Snapshot = {
   generatedAt: string;
   matches: number;
   heroes: Record<string, Hero>;
   sample: {
+    purchaseChecks?: number;
+    purchaseLogs?: number;
     source: string;
     valveCommitSha: string;
     throughMatchId: number;
@@ -68,7 +70,7 @@ export function add(snapshot: Snapshot, match: Match, lookup: ReturnType<typeof 
     if (!name) throw Error('Unknown hero ' + player.hero);
     const occupied = player.slots.filter(Boolean);
     const mapped = occupied.flatMap((id) => lookup.items.get(id) ?? []);
-    return { name, items: [...new Set(mapped)].sort(), occupied: occupied.length, mapped: mapped.length };
+    return { name, purchases:player.purchases, items: [...new Set(mapped)].sort(), occupied: occupied.length, mapped: mapped.length };
   });
   function record(c: Counts) {
     c.games++;
@@ -90,6 +92,20 @@ export function add(snapshot: Snapshot, match: Match, lookup: ReturnType<typeof 
     sample.unmappedSlots += player.occupied - player.mapped;
     const hero = (heroes[player.name] ??= { ...stats(), items: {}, pairs: {} });
     observe(hero);
+    if (player.purchases) {
+      sample.purchaseChecks = (sample.purchaseChecks ?? 0) + 1;
+      const first = new Map<string, number>();
+      for (const {id,time} of player.purchases) {
+        if (lookup.names.has(id)) first.set(id, Math.min(time, first.get(id) ?? Infinity));
+      }
+      if (first.size) sample.purchaseLogs = (sample.purchaseLogs ?? 0) + 1;
+      for (const [id,time] of first) {
+        const purchases = hero.purchases ??= {};
+        const stat = purchases[id] ??= {...counts(), firstSeconds:0};
+        record(stat);
+        stat.firstSeconds += time;
+      }
+    }
     for (const [index, item] of player.items.entries()) {
       observe((hero.items[item] ??= stats()));
       for (const other of player.items.slice(index + 1)) {

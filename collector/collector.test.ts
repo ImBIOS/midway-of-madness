@@ -132,3 +132,16 @@ test('resumes after interruption, publishes atomically, and advances past sample
     await rm(root, { recursive: true });
   }
 });
+
+test('keeps first timed purchase separately from repeated and held items',async ()=>{
+  const data = details(row);
+  Object.assign(data.players[0], {purchase_log:[
+    {time:80,key:'blink'}, {time:25,key:'item_blink'}, {time:-1,key:'dc_apex'}, {time:5,key:'invalid'},
+  ]});
+  const snapshot = empty(catalog.meta.valveCommitSha);
+  add(snapshot,extract(row,data)!,indexes(catalog,await definitions()));
+  expect(snapshot.sample.purchaseChecks).toBe(4);
+  expect(snapshot.sample.purchaseLogs).toBe(1);
+  expect(snapshot.heroes.hero_1.purchases).toEqual({item_blink:{games:1,wins:Number(row.radiant_win),firstSeconds:25}});
+  expect(snapshot.heroes.hero_1.items.item_dc_apex.games).toBe(1);
+});

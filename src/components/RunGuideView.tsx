@@ -2,7 +2,6 @@ import { useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
-  Camera,
   CheckCircle2,
   Coins,
   Compass,
@@ -29,11 +28,9 @@ interface Props {
   ctx: RunContext;
   activeHero: HeroEntry;
   shopState?: Parameters<typeof buildHeroGameplan>[3];
-  isDesktop: boolean;
   ocrResult: OcrScanResult | null;
   ocrScanning: boolean;
   ocrStatus: string;
-  onScanScreen: () => void;
   onScanImageFile: (file: File) => void;
   onClearOcr: () => void;
   onOpenHudMode: () => void;
@@ -62,11 +59,9 @@ export function RunGuideView({
   ctx,
   activeHero,
   shopState,
-  isDesktop,
   ocrResult,
   ocrScanning,
   ocrStatus,
-  onScanScreen,
   onScanImageFile,
   onClearOcr,
   onOpenHudMode,
@@ -155,26 +150,22 @@ export function RunGuideView({
             <ScanSearch className="h-4 w-4 shrink-0 text-[#2dd4bf]" />
             <span>
               <strong>Instant Shop / NPC Reader:</strong>{' '}
-              {isDesktop
-                ? 'Press Alt+F9 anywhere in Dota 2 or click Scan for advice.'
-                : 'Paste any Dota 2 screenshot (Ctrl+V) or upload one for instant local advice.'}
+              {'Paste any Dota 2 screenshot (Ctrl+V) or upload one for instant local advice.'}
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               disabled={ocrScanning}
-              onClick={isDesktop ? onScanScreen : () => fileInputRef.current?.click()}
+              onClick={() => fileInputRef.current?.click()}
               className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-[#2dd4bf] px-3 py-1.5 text-xs font-bold text-[#0c1415] transition hover:bg-[#5eead4] disabled:opacity-60"
             >
               {ocrScanning ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : isDesktop ? (
-                <Camera className="h-3.5 w-3.5" />
               ) : (
                 <Upload className="h-3.5 w-3.5" />
               )}
-              <span>{ocrScanning ? ocrStatus || 'Reading...' : isDesktop ? 'Scan Screen (Alt+F9)' : 'Scan Screenshot'}</span>
+              <span>{ocrScanning ? ocrStatus || 'Reading...' : 'Scan Screenshot'}</span>
             </button>
             <button
               type="button"

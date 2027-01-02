@@ -1,3 +1,4 @@
+import { rate } from '../engine/inventoryRanks';
 import type { ShopLogger } from './RunJournal';
 import { shopDecision } from '../engine/shopDecision';
 import { useMemo, useState } from 'react';
@@ -50,11 +51,11 @@ export function ItemBuildPlanner({ data, ctx, hero, shop, targets, runs, toggle,
       <div>{steps.join(' → ') || 'Save through the final round'}</div></>;
   };
   return (<>
-    {decision && <section className="carnival-panel mb-3 rounded-2xl border border-[#5eead4]/40 p-4 text-sm leading-relaxed text-[#cdc5d5]" aria-label="Shop decision">
+    {decision && <section className="carnival-panel mb-3 rounded-2xl border border-[#5eead4]/40 p-4 text-sm leading-relaxed text-[#cdc5d5]" id="shop-decision" tabIndex={-1} aria-label="Shop decision">
       <div className="text-xs font-semibold uppercase tracking-wider text-[#5eead4]">Shop decision · Round {ctx.round}</div>
       <h2 className="mt-1 text-xl font-bold text-[#ffe29a]">{decision.pick.name} · {gold(ctx.gold - decision.pick.cost)} left</h2>
       <p>{decision.reason} {gold(reserve)} reserved for a life.</p>
-      <p className="my-2 text-[#5eead4]">{decision.favorite ? 'Strongest observed record among entered choices.' : 'Highest win chance unknown. This is budget advice.'}</p>
+      <p className="my-2 text-[#5eead4]">{decision.favorite ? 'Strongest observed record among entered choices.' : 'No proven win-rate favorite. This choice uses build costs and available item records.'}</p>
       {round?.hasShopkeeper && <div className="mb-3 flex flex-wrap items-end gap-2">
         <label className="min-w-0">Regular offers · {offers.length}/{data.shopConfig.maxRegularItems}
           <select className={field} value="" disabled={offers.length >= data.shopConfig.maxRegularItems}
@@ -83,6 +84,9 @@ export function ItemBuildPlanner({ data, ctx, hero, shop, targets, runs, toggle,
         {decision.offers.map(o => <div key={o.id} className="min-w-0 rounded-lg border border-white/10 p-2 text-xs">
           <strong className="text-[#ffe29a]">{gold(o.cost)} · {o.cost > available ? gold(o.cost-available)+' short' : gold(available-o.cost)+' spare'}</strong>
           <ItemSummary dataset={data} item={o.item} />
+          {o.evidence ? <p className="my-1 text-[#5eead4]">#{o.evidence.rank} · {rate(o.evidence)} · {o.evidence.wins}/{o.evidence.games} final-inventory wins · {formatInterval(o.evidence.wins,o.evidence.games)}</p>
+            : <p>No final-inventory sample for this item.</p>}
+          {o.pair && <p>Most common held pair with {label(o.pair.id)} · {o.pair.wins}/{o.pair.games} wins · {formatInterval(o.pair.wins,o.pair.games)}</p>}
           <p>{o.fit}. {o.net > 0 && 'Net saving ' + gold(o.net) + '.'}</p>
         </div>)}
       </div>
@@ -100,7 +104,7 @@ export function ItemBuildPlanner({ data, ctx, hero, shop, targets, runs, toggle,
         {decision.records.map(r => <div key={r.id} className="my-1"><strong>{r.name}</strong> · {r.games ?
           r.wins+'/'+r.games+' wins · '+(100*r.wins/r.games).toFixed(1)+'% · '+formatInterval(r.wins,r.games) : 'No matching outcomes'}</div>)}
         <p>Use Run history → Shop action to record your choice and the alternatives above. We count the first matching choice per finished run with this hero, patch, difficulty, round, lives and all listed choices. Gold, teammates and inventory may differ. A favorite needs a lower 95% bound above every other upper bound. This cannot prove an item caused a win.</p>
-        <p className="mt-2">Otherwise we follow the build’s first confirmed purchase. We favor rerolling a full shop above 50% or any positive chance at the last shop. This is a judgment. Odds model weighted draws without replacement at post-roll gold, using held parts and skipped offers. They measure appearances, not wins.</p>
+        <p className="mt-2">Otherwise we take the highest-ranked confirmed purchase in this round’s plan. We favor rerolling a full shop above 50% or any positive chance at the last shop. This is a judgment. Odds model weighted draws without replacement at post-roll gold, using held parts and skipped offers. They measure appearances, not wins.</p>
       </details>
     </section>}
     <details className="carnival-panel mb-4 min-w-0 rounded-2xl border border-[#5eead4]/30 p-4 text-xs leading-relaxed text-[#cdc5d5]">
@@ -186,7 +190,7 @@ export function ItemBuildPlanner({ data, ctx, hero, shop, targets, runs, toggle,
       </div>}
       {!!best.completed && <p className="mb-2 text-[#5eead4]">To keep these purchase dates, collect at least {plan.minimumShare}% of each round’s pool at a constant rate. {best.gold === alternative.gold ? 'Both routes leave the same gold.' :
         'The recommended route leaves ' + gold(Math.abs(best.gold - alternative.gold)) + (best.gold > alternative.gold ? ' more.' : ' less.')}</p>}
-      <p>Compared {plan.tested} scenarios by tracked goals completed, total completions, earliest combined finish rounds, then least spent. Each order tests waiting versus buying what fits, with up to one offered component bought ahead. Gold pools are credited after each round at your chosen share. Other spending and rerolls are excluded.</p>
+      <p>Compared {plan.tested} scenarios by tracked goals completed, total completions, summed lower win bounds for completed goals, earliest combined finish rounds, then least spent. Each order tests waiting versus buying what fits, with up to one offered component bought ahead. Gold pools are credited after each round at your chosen share. Other spending and rerolls are excluded.</p>
       <h3 className="mt-4 text-sm font-semibold text-[#ffe29a]">Round-by-round forecast</h3>
       <p>Only entered regular offers count this round when supplied. Future offers, missing parts and scrolls are conditional. Recipe fees are budgeted even where the game charge is uncertain.</p>
       {best.ledger.map(({ round, opening, closing, purchases, income }) => (

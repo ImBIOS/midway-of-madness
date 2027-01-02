@@ -1,0 +1,27 @@
+name: Build Blood client
+description: Compile a tested Linux desktop with the current data snapshot
+runs:
+  using: composite
+  steps:
+    - name: Install native build tools
+      shell: bash
+      run: |
+        sudo apt-get update -qq
+        sudo apt-get install -y --no-install-recommends libgtk-3-0t64 clang-18 lld-18 jq
+        echo "/usr/lib/llvm-18/bin" >> "$GITHUB_PATH"
+        cd "$RUNNER_TEMP"
+        curl --fail --location --retry 3 -o blood.tgz https://github.com/anomalyco/blood/releases/download/v0.0.29/blood-0.0.29-linux-x86_64.tar.gz
+        echo '9b79537d6096747979ea1d63d92a14aacd4a041ab8e1b4c6e8e74329ab421083  blood.tgz' | sha256sum --check
+        mkdir -p blood-tools
+        tar xzf blood.tgz -C blood-tools
+        echo "$RUNNER_TEMP/blood-tools" >> "$GITHUB_PATH"
+    - name: Test and package the Linux client
+      shell: bash
+      run: |
+        bash desktop/build.sh
+        mkdir -p release
+        cp desktop/.build/midway release/midway
+        cd release
+        ./midway --summary
+        tar czf midway-linux-x86_64.tar.gz midway
+        sha256sum midway-linux-x86_64.tar.gz > SHA256SUMS

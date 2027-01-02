@@ -1,0 +1,376 @@
+namespace midway
+
+struct Window {
+    root: u64, hero: u64, round: u64, gold: u64, reserve: u64, rolls: u64,
+    target: u64, offers: Vec<u64>, owned: u64, clear: u64, above: u64,
+    ranking: u64, cohort: u64, discount: u64, sort: u64, metric: u64, subtitle: u64, verdict: u64, detail: u64, picks: u64, fee: u64,
+    file: u64, scan_button: u64, scan_note: u64, status: u64, record: u64, actual: u64, win: u64, loss: u64, receipt: u64, live: u64
+}
+
+fn field(parent: u64, name: str, widget: u64) needs { Gtk, std.mem.Arena } {
+    let col = stack(parent, 1, 4, 1)
+    let _ = label(col, name, c"muted", 0)
+    Gtk.pack(col, widget, 0, 1, 0)
+}
+
+fn selector(data: Catalog, hint: std.ffi.CStr) -> u64 needs { Gtk, std.mem.Arena } {
+    let combo = Gtk.editable()
+    let entry = Gtk.child(combo)
+    Gtk.placeholder(entry, hint)
+    Gtk.append(combo, c"")
+    for item in data.items { Gtk.append(combo, ctext(item.name)) }
+    let completion = Gtk.completion()
+    Gtk.source(completion, Gtk.model(combo))
+    Gtk.column(completion, 0)
+    Gtk.complete(entry, completion)
+    Gtk.release(completion)
+    combo
+}
+
+fn window(data: Catalog) -> Window needs { Gtk, std.mem.Arena } {
+    theme()
+    let root = Gtk.window(0)
+    let _ = Gtk.retain(root)
+    Gtk.title(root, c"Midway Oracle")
+    Gtk.size(root, 1000, 735)
+    Gtk.border(root, 20)
+    let body = Gtk.box_new(1, 14)
+    Gtk.add(root, body)
+    let head = stack(body, 0, 12, 0)
+    let _ = label(head, "Midway Oracle", c"brand", 1)
+    let status = label(head, "Manual", c"muted", 0)
+    let live = Gtk.check(c"Valve GSI")
+    Gtk.pack(head, live, 0, 1, 0)
+    let above = Gtk.check(c"Keep on top")
+    Gtk.pack(head, above, 0, 1, 0)
+    let pane = stack(body, 0, 24, 1)
+    let left = stack(pane, 1, 9, 0)
+    Gtk.request(left, 372, -1)
+    let hero = Gtk.combo()
+    for h in data.heroes { Gtk.append(hero, ctext(h.name)) }
+    Gtk.select(hero, 0)
+    Gtk.pack(left, hero, 0, 1, 0)
+    let _ = label(left, "FINAL INVENTORIES", c"section", 0)
+    let cohort = Gtk.combo()
+    Gtk.append(cohort, c"All runs")
+    Gtk.append(cohort, c"35+ minutes")
+    Gtk.append(cohort, c"Rank tier 70+")
+    Gtk.select(cohort, 0)
+    Gtk.pack(left, cohort, 0, 1, 0)
+    let sort = Gtk.combo()
+    Gtk.append(sort, c"Win rate · 95% Wilson lower bound")
+    Gtk.append(sort, c"Frequency · share of final inventories")
+    Gtk.append(sort, c"Win rate · observed")
+    Gtk.select(sort, 0)
+    Gtk.pack(left, sort, 0, 1, 0)
+    let subtitle = label(left, "", c"muted", 0)
+    let titles = stack(left, 0, 8, 0)
+    let _ = label(titles, "Pick an item to target it", c"muted", 1)
+    let metric = label(titles, "", c"muted", 0)
+    let scroll = Gtk.scroll(0, 0)
+    Gtk.policy(scroll, 2, 1)
+    Gtk.pack(left, scroll, 1, 1, 0)
+    let ranking = Gtk.list()
+    Gtk.add(scroll, ranking)
+    let _ = label(left, "Final builds show usage, not purchase order.", c"muted", 0)
+    let date = std.text.split(data.generated, "T")
+    let _ = label(left, "OpenDota · ${data.matches} matches · ${date[0]}", c"muted", 0)
+    let right = stack(pane, 1, 8, 1)
+    let card = stack(right, 1, 5, 0)
+    Gtk.name(card, c"advice")
+    let content = stack(card, 1, 6, 0)
+    Gtk.border(content, 14)
+    let verdict = label(content, "", c"verdict", 0)
+    let detail = label(content, "", c"normal", 0)
+    let picks = label(content, "", c"muted", 0)
+    for widget in [verdict, detail, picks] {
+        Gtk.wrap(widget, 1)
+        Gtk.width(widget, 50)
+    }
+    let numbers = stack(right, 0, 8, 0)
+    let round = Gtk.spin(1.0, 14.0, 1.0)
+    let gold = Gtk.spin(0.0, 999999.0, 50.0)
+    let reserve = Gtk.spin(0.0, 999999.0, 50.0)
+    let rolls = Gtk.spin(0.0, 100.0, 1.0)
+    field(numbers, "Round", round)
+    field(numbers, "Gold", gold)
+    field(numbers, "Reserve", reserve)
+    field(numbers, "Rolls used", rolls)
+    let fee = label(right, "", c"muted", 0)
+    let target = selector(data, c"Automatic · top 3 unowned items")
+    field(stack(right, 0, 0, 0), "Target", target)
+    let shops = stack(right, 0, 10, 0)
+    let _ = label(shops, "SHOP OFFERS", c"section", 1)
+    let discount = Gtk.combo()
+    Gtk.append(discount, c"No discount")
+    for i in 1..=3 { Gtk.append(discount, ctext("Offer $i · ${data.shop.discount}% off")) }
+    Gtk.select(discount, 0)
+    Gtk.pack(shops, discount, 0, 1, 0)
+    let clear = Gtk.toggle(c"Clear offers")
+    Gtk.pack(shops, clear, 0, 1, 0)
+    let offers = Vec.new<u64>()
+    for i in 0..2 {
+        let row = stack(right, 0, 8, 0)
+        for j in 0..2 {
+            let n = i * 2 + j + 1
+            let hint = if n == 4 { "Limited · ${data.shop.special}% off" } else { "Offer $n" }
+            let offer = selector(data, ctext(hint))
+            Gtk.pack(row, offer, 1, 1, 0)
+            offers.push(offer)
+        }
+    }
+    let owned = Gtk.entry()
+    Gtk.placeholder(owned, c"Owned items, separated by commas")
+    Gtk.pack(right, owned, 0, 1, 0)
+    let ocr = stack(right, 0, 8, 0)
+    let file = Gtk.chooser(c"Select a shop screenshot", 0)
+    Gtk.pack(ocr, file, 1, 1, 0)
+    let scan_button = Gtk.toggle(c"Scan screenshot")
+    Gtk.pack(ocr, scan_button, 0, 1, 0)
+    let scan_note = label(right, "Use a cropped shop image. OCR runs locally.", c"muted", 0)
+    let _ = label(right, "YOUR CHOICE  ·  LOCAL HISTORY", c"section", 0)
+    let log = stack(right, 0, 6, 0)
+    let actual = Gtk.combo()
+    Gtk.pack(log, actual, 1, 1, 0)
+    let record = Gtk.toggle(c"Log choice")
+    let win = Gtk.toggle(c"Win")
+    let loss = Gtk.toggle(c"Loss")
+    for control in [record, win, loss] { Gtk.pack(log, control, 0, 1, 0) }
+    let receipt = label(right, "", c"muted", 0)
+    Gtk.wrap(receipt, 1)
+    Gtk.width(receipt, 60)
+    Gtk.show(root)
+    Window { root, hero, round, gold, reserve, rolls, target, offers, owned, clear, above,
+        ranking, cohort, discount, sort, metric, subtitle, verdict, detail, picks, fee, file, scan_button, scan_note, status, record, actual, win, loss, receipt, live }
+}
+
+fn rankings(data: Catalog, ui: Window, hero: Sample, mode: Sort) needs { Gtk, std.mem.Arena } {
+    while Gtk.row(ui.ranking, 0) != 0 { Gtk.destroy(Gtk.row(ui.ranking, 0)) }
+    let column = match mode { .Wilson => "Lower", .Frequency => "Held", .Rate => "Rate" }
+    Gtk.text(ui.metric, ctext("$column     Won / held"))
+    if hero.games == 0 || hero.records.len() == 0 {
+        Gtk.text(ui.subtitle, c"No observations yet. Set a target manually.")
+        return
+    }
+    Gtk.text(ui.subtitle, ctext("${hero.games} games · ${hero.wins} wins · ${hero.records.len()} items"))
+    for i in 0..hero.records.len() {
+        let r = hero.records[i].clone()
+        let row = Gtk.box_new(0, 6)
+        let name = if item_index(data, r.id) is .Some(idx) { data.items[idx].name.clone() } else { r.id.clone() }
+        let rank = label(row, "${i + 1}", c"rank", 0)
+        Gtk.request(rank, 24, -1)
+        let _ = label(row, name, c"normal", 1)
+        let fraction = if mode == .Frequency { r.games.to_f64() / hero.games.to_f64() } else { score(r, mode) }
+        let held = label(row, percentage(fraction), c"count", 0)
+        Gtk.request(held, 56, -1)
+        let wins = label(row, "${r.wins}/${r.games}", c"count", 0)
+        Gtk.align(wins, 1.0)
+        Gtk.request(wins, 58, -1)
+        Gtk.add(ui.ranking, row)
+    }
+    Gtk.show(ui.ranking)
+}
+
+fn find_item(data: Catalog, name: str) -> Option<u64> {
+    let query = std.text.lower(std.text.trim(name))
+    for i in 0..data.items.len() {
+        if data.items[i].id == query || std.text.lower(data.items[i].name) == query { return .Some(i) }
+    }
+    .None
+}
+
+fn choice(data: Catalog, widget: u64, mut invalid: bool) -> Option<u64> needs { Gtk } {
+    let selected = Gtk.selected(widget)
+    if selected > 0 { return .Some(selected.to_u64() - 1) }
+    let name = Gtk.entry_text(Gtk.child(widget)).to_str() ?? ""
+    if name == "" { return .None }
+    let found = find_item(data, name)
+    if found is .None { invalid = true }
+    found
+}
+
+fn read_turn(data: Catalog, ui: Window, mut invalid: bool) -> Turn needs { Gtk } {
+    let offers = Vec.new<Offer>()
+    for i in 0..ui.offers.len() {
+        if choice(data, ui.offers[i], mut invalid) is .Some(index) {
+            if data.items[index].cost <= 0 { invalid = true }
+            offers.push(Offer { item: index, discount: Gtk.selected(ui.discount) == i.to_i32() + 1, special: i == 3 })
+        }
+    }
+    let owned = Vec.new<str>()
+    let text = Gtk.entry_text(ui.owned).to_str() ?? ""
+    for name in std.text.split(text, ",") {
+        if std.text.trim(name) == "" { continue }
+        if find_item(data, name) is .Some(index) { owned.push(data.items[index].id.clone()) }
+        else { invalid = true }
+    }
+    Turn { hero: Gtk.selected(ui.hero).to_u64(), cohort: Gtk.selected(ui.cohort).to_u64(), round: Gtk.value(ui.round).to_u64(),
+        gold: Gtk.value(ui.gold).to_i64(), reserve: Gtk.value(ui.reserve).to_i64(),
+        rolls: Gtk.value(ui.rolls).to_i64(), target: choice(data, ui.target, mut invalid), offers, owned }
+}
+
+fn refresh(history: History, data: Catalog, ui: Window, turn: Turn, invalid: bool) needs { Gtk, std.mem.Arena } {
+    let advice = recommend(history, data, turn)
+    let round = data.rounds[turn.round].clone()
+    let fee = reroll_cost(data.shop, round, turn.rolls)
+    let info = if round.shop { "${round.name} · ${round.maximum}g cap · next roll ${fee}g" } else { "${round.name} · shop closed" }
+    Gtk.text(ui.fee, ctext(info))
+    for offer in turn.offers {
+        if round.shop && !in_shop(round, data.items[offer.item], offer) {
+            Gtk.text(ui.fee, ctext("Ignored ${data.items[offer.item].name} above ${round.maximum}g cap · roll ${fee}g"))
+            break
+        }
+    }
+    if invalid {
+        Gtk.text(ui.verdict, c"Check item names")
+        Gtk.text(ui.detail, c"Choose priced offers from the list. Separate owned items with commas.")
+        Gtk.text(ui.picks, c"")
+        return
+    }
+    Gtk.text(ui.verdict, ctext(advice.title))
+    Gtk.text(ui.detail, ctext(advice.reason))
+    let names = Vec.new<str>()
+    for i in targets(data, turn) { names.push("${data.items[i].name} ${data.items[i].cost}g") }
+    Gtk.text(ui.picks, ctext(std.text.join(names, "  ·  ")))
+}
+
+fn clear_offers(ui: Window) needs { Gtk } {
+    for offer in ui.offers { Gtk.select(offer, 0) }
+    Gtk.select(ui.discount, 0)
+    Gtk.set_checked(ui.clear, 0)
+}
+
+fn run(mut data: Catalog) needs { Gtk, std.sys.Clock, std.sys.Env, std.sys.Fs, std.sys.Net, std.sys.Process } {
+    let ui = provide { std.mem.Arena } { window(data) }
+    defer Gtk.release(ui.root)
+    let gsi = server()
+    defer finish(move gsi)
+    let folder = directory()
+    let lock = lock_log(folder) ?? .None
+    let book = if lock is .Some(_) { open_book(folder) } else { Book { folder: "", history: empty_history() } }
+    defer unlock_log(move lock)
+    let previous: Option<Turn> = .None
+    let was_invalid = false
+    let above = 0
+    let mode = Sort.Wilson
+    while Gtk.visible(ui.root) != 0 {
+        while Gtk.pending() != 0 { let _ = Gtk.step(0) }
+        if Gtk.visible(ui.root) == 0 { break }
+        provide { std.mem.Arena } {
+            if Gtk.checked(ui.above) != above {
+                above = Gtk.checked(ui.above)
+                Gtk.above(ui.root, above)
+            }
+            if Gtk.checked(ui.clear) != 0 { clear_offers(ui) }
+            let selected = match Gtk.selected(ui.sort) { 1 => Sort.Frequency, 2 => Sort.Rate, _ => Sort.Wilson }
+            let resort = selected != mode
+            if resort {
+                mode = selected
+                for h in mut data.heroes { for sample in mut h.samples { rank(mut sample.records, mode) } }
+            }
+            let update = next_update(mut gsi, ui)
+            let inventory_post = if update is .Some(message) { apply_update(data, ui, message) } else { false }
+            let hero = Gtk.selected(ui.hero).to_u64()
+            let cohort = Gtk.selected(ui.cohort).to_u64()
+            let round = Gtk.value(ui.round).to_u64()
+            if previous is .Some(last) {
+                if last.round != round || last.hero != hero {
+                    clear_offers(ui)
+                    Gtk.change(ui.rolls, 0.0)
+                }
+                if last.hero != hero {
+                    Gtk.select(ui.target, 0)
+                    if update is .None { Gtk.entry_set(ui.owned, c"") }
+                }
+                if last.hero != hero || last.cohort != cohort || resort {
+                    rankings(data, ui, data.heroes[hero].samples[cohort], mode)
+                }
+            } else { rankings(data, ui, data.heroes[hero].samples[cohort], mode) }
+            let row = Gtk.selection(ui.ranking)
+            if row != 0 {
+                let r = Gtk.index(row).to_u64()
+                if item_index(data, data.heroes[hero].samples[cohort].records[r].id) is .Some(idx) {
+                    Gtk.select(ui.target, idx.to_i32() + 1)
+                }
+                Gtk.unselect(ui.ranking)
+            }
+            if Gtk.checked(ui.scan_button) != 0 {
+                let message = import_image(data, ui)
+                Gtk.text(ui.scan_note, ctext(message))
+                Gtk.set_checked(ui.scan_button, 0)
+            }
+            let invalid = false
+            let turn = read_turn(data, ui, mut invalid)
+            let changed = if previous is .Some(old) { old != turn || invalid != was_invalid || resort } else { true }
+            let finished = Gtk.checked(ui.win) != 0 || Gtk.checked(ui.loss) != 0
+            let menu_changed = if previous is .Some(old) {
+                changed && (invalid != was_invalid || comparable(data, old) != comparable(data, turn))
+            } else { true }
+            journal_controls(mut book, data, ui, turn, mode, Changes { changed: menu_changed, invalid, inventory_post })
+            if changed || finished {
+                refresh(book.history, data, ui, turn, invalid)
+                was_invalid = invalid
+            }
+            previous = .Some(move turn)
+        }
+        std.sys.Clock.sleep(std.time.millis(32))
+    }
+}
+
+@derive(Copy)
+struct Changes { changed: bool, invalid: bool, inventory_post: bool }
+
+fn journal_controls(mut book: Book, data: Catalog, ui: Window, turn: Turn, mode: Sort,
+    changes: Changes)
+    needs { Gtk, std.sys.Fs, std.sys.Clock, std.mem.Arena } {
+    let Changes { changed, invalid, inventory_post } = changes
+    let record = Gtk.checked(ui.record) != 0
+    let won = Gtk.checked(ui.win) != 0
+    let lost = Gtk.checked(ui.loss) != 0
+    if !changed && !record && !won && !lost && !inventory_post { return }
+    for control in [ui.record, ui.win, ui.loss] { Gtk.set_checked(control, 0) }
+    if book.folder == "" {
+        Gtk.text(ui.receipt, c"History unavailable. Close other copies or check runs.json.")
+        return
+    }
+    let context = comparable(data, turn)
+    let selected = Gtk.selected(ui.actual)
+    let at = std.time.format_rfc3339(std.sys.Clock.wall())
+    let dirty = false
+    let note = ""
+    if won || lost {
+        dirty = end_run(mut book.history, won)
+        note = if dirty { "Run saved." } else { "Log a choice first." }
+    } else if record {
+        if invalid || changed || selected < 1 || selected.to_u64() > context.actions.len() {
+            note = "Select the action you took."
+        } else {
+            let action = context.actions[selected.to_u64() - 1].clone()
+            dirty = log_choice(mut book.history, data, turn, mode, action, at)
+            note = if dirty { "Logged ${choice_name(data, action)}." } else { "Finish the previous hero's run first." }
+        }
+    }
+    if inventory_post && !invalid {
+        if observe(mut book.history, data, turn, at) { dirty = true }
+    }
+    if dirty && !persist(mut book) {
+        Gtk.text(ui.receipt, c"Could not save. Check local state folder permissions.")
+        return
+    }
+    if changed || record || won || lost {
+        Gtk.remove_all(ui.actual)
+        Gtk.append(ui.actual, c"Choose action · matched wins")
+        if !invalid {
+            for action in context.actions {
+                let rate = rate_text(book.history, context, action)
+                Gtk.append(ui.actual, ctext("${choice_name(data, action)} · $rate"))
+            }
+        }
+        Gtk.select(ui.actual, 0)
+    }
+    let n = book.history.active.decisions.len()
+    let status = if n == 0 { "Log an action to start a run." } else {
+        "Active · $n choices · ${book.history.active.observations.len()} GSI inventories."
+    }
+    Gtk.text(ui.receipt, ctext("$note $status ${book.history.finished.len()} finished."))
+}

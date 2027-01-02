@@ -43,8 +43,8 @@ describe('Run choices', () => {
   it('shows the alternative Antique and both next purchases in the guide', () => {
     const noop = () => {};
     const html = renderToStaticMarkup(
-      <RunGuideView dataset={dataset} activeHero={hero} ctx={ctx} isDesktop={false}
-        ocrResult={null} ocrScanning={false} ocrStatus="" onScanScreen={noop} onScanImageFile={noop}
+      <RunGuideView dataset={dataset} activeHero={hero} ctx={ctx}
+        ocrResult={null} ocrScanning={false} ocrStatus="" onScanImageFile={noop}
         onClearOcr={noop} onOpenHudMode={noop} onUpdateContext={noop} onTrackAndOpenShop={noop}
         onOpenShopCalc={noop} onOpenNpcs={noop} onOpenCodex={noop} />
     );

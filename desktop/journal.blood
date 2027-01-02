@@ -1,0 +1,202 @@
+namespace midway
+
+@derive(std.Json, Eq)
+struct Seen { id: str, price: i64 }
+
+@derive(std.Json, Eq)
+struct Context {
+    hero: str, patch: str, round: u64, offers: Vec<Seen>, actions: Vec<str>
+}
+
+@derive(std.Json)
+struct Entry {
+    at: str, mode: Sort, cohort: u64, snapshot_at: str, gold: i64, reserve: i64, rolls: i64,
+    context: Context, targets: Vec<str>, owned: Vec<str>, recommendation: Advice, chosen: str
+}
+
+@derive(std.Json)
+struct Observation { at: str, round: u64, gold: i64, inventory: Vec<str> }
+
+@derive(std.Json)
+struct Run { decisions: Vec<Entry>, observations: Vec<Observation>, won: bool }
+
+@derive(std.Json)
+struct History { active: Run, finished: Vec<Run> }
+
+fn empty_run() -> Run {
+    Run { decisions: Vec.new<Entry>(), observations: Vec.new<Observation>(), won: false }
+}
+
+fn empty_history() -> History {
+    History { active: empty_run(), finished: Vec.new<Run>() }
+}
+
+fn directory() -> str needs { std.sys.Env } {
+    if std.sys.Env.var_non_empty("XDG_STATE_HOME") is .Some(base) { return "$base/midway-oracle" }
+    if std.sys.Env.var_non_empty("HOME") is .Some(home) { return "$home/.local/state/midway-oracle" }
+    ""
+}
+
+fn lock_log(folder: str) -> Option<std.sys.Fs.Lock> needs { std.sys.Fs } fails { std.sys.IoError } {
+    if folder == "" { return .None }
+    if !std.sys.Fs.exists(folder)? {
+        let parent = std.path.parent(folder) ?? "."
+        std.sys.Fs.make_dir_all(parent)?
+        std.sys.Fs.create_dir_mode(folder, 448)?
+    }
+    std.sys.Fs.try_lock_path("$folder/runs.lock")?
+}
+
+fn unlock_log(move lock: Option<std.sys.Fs.Lock>) needs { std.sys.Fs } {
+    if move lock is .Some(held) { std.sys.Fs.Lock.release(move held) }
+}
+
+fn read_log(folder: str) -> History needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
+    let path = "$folder/runs.json"
+    if folder == "" || !std.sys.Fs.exists(path)? { return empty_history() }
+    std.json.decode<History>(std.sys.Fs.read_text(path)?)?
+}
+
+fn write_log(folder: str, history: History) needs { std.sys.Fs } fails { std.sys.IoError } {
+    std.sys.Fs.make_dir_all(folder)?
+    std.sys.Fs.write_atomic("$folder/runs.json", std.json.encode(history))?
+}
+
+fn comparable(data: Catalog, turn: Turn) -> Context {
+    let offers = Vec.new<Seen>()
+    let actions = Vec.new<str>()
+    let wallet = turn.gold - turn.reserve
+    let round = data.rounds[turn.round].clone()
+    if round.shop {
+        actions.push("save")
+        if reroll_cost(data.shop, round, turn.rolls) <= wallet { actions.push("roll") }
+        for offer in turn.offers {
+            if !in_shop(round, data.items[offer.item], offer) { continue }
+            let cost = price(data.items[offer.item], offer, data.shop)
+            let id = data.items[offer.item].id.clone()
+            offers.push(Seen { id: id.clone(), price: cost })
+            if cost <= wallet && !actions.contains(id) { actions.push(move id) }
+        }
+    }
+    offers.sort_by_key { o => (o.id.clone(), o.price) }
+    actions.sort_by_key { a => a.clone() }
+    Context { hero: data.heroes[turn.hero].id.clone(), patch: data.patch.clone(), round: turn.round, offers, actions }
+}
+
+fn choice_name(data: Catalog, action: str) -> str {
+    if action == "save" { return "Save" }
+    if action == "roll" { return "Reroll" }
+    if item_index(data, action) is .Some(i) { return "Buy ${data.items[i].name}" }
+    action.clone()
+}
+
+fn log_choice(mut history: History, data: Catalog, turn: Turn, mode: Sort, chosen: str, at: str) -> bool {
+    let context = comparable(data, turn)
+    if !context.actions.contains(chosen) { return false }
+    if history.active.decisions.len() > 0 && history.active.decisions[0].context.hero != context.hero { return false }
+    let ids = Vec.new<str>()
+    for i in targets(data, turn) { ids.push(data.items[i].id.clone()) }
+    let recommendation = recommend(history, data, turn)
+    history.active.decisions.push(Entry { at: at.clone(), mode, cohort: turn.cohort,
+        snapshot_at: data.generated.clone(), gold: turn.gold, reserve: turn.reserve,
+        rolls: turn.rolls, context, targets: ids, owned: turn.owned.clone(),
+        recommendation, chosen: chosen.clone() })
+    true
+}
+
+fn observe(mut history: History, data: Catalog, turn: Turn, at: str) -> bool {
+    if history.active.decisions.len() == 0 { return false }
+    if history.active.decisions[0].context.hero != data.heroes[turn.hero].id { return false }
+    let inventory = turn.owned.clone()
+    inventory.sort_by_key { id => id.clone() }
+    let size = history.active.observations.len()
+    if size > 0 && history.active.observations[size - 1].inventory == inventory { return false }
+    history.active.observations.push(Observation { at: at.clone(), round: turn.round, gold: turn.gold, inventory })
+    true
+}
+
+fn end_run(mut history: History, won: bool) -> bool {
+    if history.active.decisions.len() == 0 { return false }
+    history.active.won = won
+    let completed = std.mem.replace(mut history.active, empty_run())
+    history.finished.push(move completed)
+    true
+}
+
+fn evidence(history: History, context: Context, action: str) -> Record {
+    let record = Record { id: action.clone(), games: 0, wins: 0 }
+    for run in history.finished {
+        for decision in run.decisions {
+            if decision.context != context { continue }
+            if decision.chosen == action {
+                record.games = record.games + 1
+                if run.won { record.wins = record.wins + 1 }
+            }
+            break
+        }
+    }
+    record
+}
+
+struct Book { folder: str, history: History }
+
+fn open_book(folder: str) -> Book needs { std.sys.Fs } {
+    try {
+        let history = read_log(folder)?
+        Book { folder: folder.clone(), history }
+    } catch {
+        std.sys.IoError { .. } | std.Malformed { .. } | std.json.Bad { .. } =>
+            Book { folder: "", history: empty_history() }
+    }
+}
+
+fn persist(mut book: Book) -> bool needs { std.sys.Fs } {
+    if book.folder == "" { return false }
+    try {
+        write_log(book.folder, book.history)?
+        true
+    } catch {
+        std.sys.IoError { .. } => {
+            book.history = read_log(book.folder) ?? empty_history()
+            book.folder = ""
+            false
+        }
+    }
+}
+
+fn rate_text(history: History, context: Context, action: str) -> str {
+    let r = evidence(history, context, action)
+    if r.games == 0 { return "No matched runs" }
+    "${r.wins}/${r.games} wins · ${percentage(score(r, .Rate))}"
+}
+
+fn leader(history: History, context: Context) -> Option<Record> {
+    if context.actions.len() < 2 { return .None }
+    let records = Vec.new<Record>()
+    for action in context.actions {
+        let result = evidence(history, context, action)
+        if result.games == 0 { return .None }
+        records.push(move result)
+    }
+    rank(mut records, .Wilson)
+    let low = score(records[0], .Wilson)
+    for i in 1..records.len() {
+        let losses = Record { id: "", games: records[i].games, wins: records[i].games - records[i].wins }
+        if low <= 1.0 - score(losses, .Wilson) { return .None }
+    }
+    .Some(records[0].clone())
+}
+
+fn recommend(history: History, data: Catalog, turn: Turn) -> Advice {
+    let base = decide(data, turn)
+    if history.finished.len() == 0 || !complete_shop(data, turn) { return base }
+    let context = comparable(data, turn)
+    let .Some(best) = leader(history, context) else { return base }
+    let action = if best.id == "save" { Action.Save } else if best.id == "roll" { Action.Reroll } else { Action.Buy }
+    let cost = if action == .Reroll { reroll_cost(data.shop, data.rounds[turn.round], turn.rolls) } else { 0 }
+    for offer in context.offers {
+        if offer.id == best.id && (cost == 0 || offer.price < cost) { cost = offer.price }
+    }
+    Advice { action, title: choice_name(data, best.id), cost,
+        reason: "Your matched runs · ${best.wins}/${best.games} wins. The 95% intervals are separate." }
+}
