@@ -41,17 +41,33 @@ fn tree(data: Catalog, index: u64, label: str, cost: i64) -> str {
     out
 }
 
+fn item_record(data: Catalog, turn: Turn, index: u64) -> str {
+    let records = data.heroes[turn.hero].samples[turn.cohort].records.clone()
+    for i in 0..records.len() {
+        let r = records[i].clone()
+        if r.id == data.items[index].id && r.games > 0 {
+            let rate = percentage(score(r, .Rate))
+            let low = percentage(score(r, .Wilson))
+            return "#${i + 1} · ${r.wins}/${r.games} wins when held ($rate) · 95% lower bound $low"
+        }
+    }
+    "No final inventory observations for this selection."
+}
+
 fn recipe_text(data: Catalog, turn: Turn) -> str {
     let sections = Vec.new<str>()
     if turn.target is .Some(index) {
+        sections.push(item_record(data, turn, index))
         sections.push(tree(data, index, "Target", data.items[index].cost))
     } else {
         for index in targets(data, turn) {
+            sections.push(item_record(data, turn, index))
             sections.push(tree(data, index, "Target", data.items[index].cost))
         }
     }
     for offer in turn.offers {
         let title = if offer.special { "Limited" } else if offer.discount { "Discounted" } else { "Offer" }
+        sections.push(item_record(data, turn, offer.item))
         sections.push(tree(data, offer.item, title, price(data.items[offer.item], offer, data.shop)))
     }
     if sections.len() == 0 { return "Choose a target or enter a shop offer to see its components." }

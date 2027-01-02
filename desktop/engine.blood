@@ -33,7 +33,7 @@ fn targets(data: Catalog, turn: Turn) -> Vec<u64> {
         return picks
     }
     for record in data.heroes[turn.hero].samples[turn.cohort].records {
-        if record.games == 0 || turn.owned.contains(record.id) { continue }
+        if record.games == 0 || !data.heroes[turn.hero].pool.contains(record.id) || turn.owned.contains(record.id) { continue }
         if item_index(data, record.id) is .Some(i) {
             if data.items[i].cost > 0 { picks.push(i) }
         }

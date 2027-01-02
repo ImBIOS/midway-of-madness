@@ -11,6 +11,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
       - uses: ./.github/actions/blood
       - uses: actions/upload-artifact@v4
         with:

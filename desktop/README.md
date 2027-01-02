@@ -8,12 +8,14 @@ Install GTK 3. On Ubuntu 24.04 the package is `libgtk-3-0t64`. Extract the relea
 
 1. Pick your hero. Select all runs, runs of at least 35 minutes, or rank tier 70 and above.
 2. Choose the 95% Wilson lower bound, usage frequency or raw win rate. **Won / held** counts wins and games where the item appeared in a final inventory.
-3. Click a ranked item to target it. Clear **Target** to use the first three unowned, priced items in the selected ranking. If there are no observations, choose a target manually.
+3. Click a ranked item to target it. Clear **Target** to use the first three unowned, priced hero-pool items in the selected ranking. If there are no observations, choose a target manually.
 4. Enter the round, gold, reserve and rerolls already used this round. Type an item name in each offer field or pick one from the list. Select the discounted slot. The limited offer uses Valve's default limited discount.
 5. Separate owned item names with commas. A new round clears offers and rerolls. Changing heroes also clears your target and inventory.
 6. Open **Recipes** for the current targets and offers. Each tree lists nested components, repeated ingredients, alternative paths and known fees. Offer headings use the offered price. Components show their list prices.
 
 A final inventory shows what a player held when the run ended. It cannot establish when the player bought an item or whether the item caused a win. The default ranking uses the lower endpoint of a 95% Wilson win interval. Ties favor more observations, then item ID. The app excludes unobserved items.
+
+The **Recipes** tab also shows the selected cohort’s rank, win count, raw rate and lower confidence bound for every target and offer.
 
 ## Read the recommendation
 

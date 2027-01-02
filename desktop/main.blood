@@ -5,12 +5,12 @@ fn report(data: Catalog, query: str) -> u8 needs { std.sys.Stdio } fails { std.s
         if std.text.lower(hero.name) != std.text.lower(query) && query != hero.id { continue }
         let sample = hero.samples[0].clone()
         std.sys.Stdio.write_out("${hero.name} · ${sample.games} games · ${sample.wins} wins\n")?
-        std.sys.Stdio.write_out("Rank\tWilson low\tWon/Held\tItem\n")?
+        std.sys.Stdio.write_out("Rank\tWilson low\tWon/Held\tItem\tID\n")?
         for i in 0..sample.records.len() {
             let r = sample.records[i].clone()
             let .Some(index) = item_index(data, r.id) else { continue }
             let low = percentage(score(r, .Wilson))
-            std.sys.Stdio.write_out("${i + 1}\t$low\t${r.wins}/${r.games}\t${data.items[index].name}\n")?
+            std.sys.Stdio.write_out("${i + 1}\t$low\t${r.wins}/${r.games}\t${data.items[index].name}\t${r.id}\n")?
         }
         return 0
     }

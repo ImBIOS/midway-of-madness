@@ -23,3 +23,19 @@ test "a cycle stops only its own recipe branch" {
     assert std.text.contains(result, "Cycle at Daedalus")
     assert std.text.contains(result, "Demon Edge")
 }
+
+test "offer records respect cohorts and auto targets skip items outside the pool" {
+    let data = load()?
+    let turn = example(data)
+    let index = turn.target ?? 0
+    let records = Vec.new<Record>()
+    records.push(Record { id: data.items[index].id.clone(), games: 20, wins: 10 })
+    data.heroes[turn.hero].samples[0].records = records
+    assert std.text.contains(item_record(data, turn, index), "#1 · 10/20 wins when held (50.0%)")
+    turn.target = .None
+    data.heroes[turn.hero].pool = Vec.new<str>()
+    assert targets(data, turn).len() == 0
+    turn.cohort = 1
+    data.heroes[turn.hero].samples[1].records = Vec.new<Record>()
+    assert std.text.contains(item_record(data, turn, index), "No final inventory")
+}

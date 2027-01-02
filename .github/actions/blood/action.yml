@@ -19,6 +19,7 @@ runs:
       shell: bash
       run: |
         bash desktop/build.sh
+        bun scripts/verify-desktop.ts
         mkdir -p release
         cp desktop/.build/midway release/midway
         cd release
