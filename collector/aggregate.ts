@@ -20,7 +20,7 @@ export function indexes(catalog: Catalog, definitions: string) {
 
 type Counts = { games: number; wins: number };
 type Stats = Counts & { durationSec: number; highRank: Counts; longRuns: Counts };
-type Hero = Stats & { purchases?: Record<string, Counts & {firstSeconds:number}>; items: Record<string, Stats>; pairs: Record<string, Counts> };
+type Hero = Stats & { bags?: Record<string, number[]>; purchases?: Record<string, Counts & {firstSeconds:number}>; items: Record<string, Stats>; pairs: Record<string, Counts> };
 export type Snapshot = {
   generatedAt: string;
   matches: number;
@@ -70,7 +70,7 @@ export function add(snapshot: Snapshot, match: Match, lookup: ReturnType<typeof 
     if (!name) throw Error('Unknown hero ' + player.hero);
     const occupied = player.slots.filter(Boolean);
     const mapped = occupied.flatMap((id) => lookup.items.get(id) ?? []);
-    return { name, purchases:player.purchases, items: [...new Set(mapped)].sort(), occupied: occupied.length, mapped: mapped.length };
+    return { name, bag:mapped.length === 6 ? mapped.slice().sort().join('|') : null, purchases:player.purchases, items: [...new Set(mapped)].sort(), occupied: occupied.length, mapped: mapped.length };
   });
   function record(c: Counts) {
     c.games++;
@@ -92,6 +92,14 @@ export function add(snapshot: Snapshot, match: Match, lookup: ReturnType<typeof 
     sample.unmappedSlots += player.occupied - player.mapped;
     const hero = (heroes[player.name] ??= { ...stats(), items: {}, pairs: {} });
     observe(hero);
+    // Slot order is cosmetic. Keep repeats and exclude partial or unmapped inventories.
+    if (player.bag) {
+      const bins = (hero.bags ??= {})[player.bag] ??= [0,0,0,0,0,0];
+      for (const offset of [0, ...(match.duration >= 2100 ? [2] : []), ...((match.avg_rank_tier ?? 0) >= 70 ? [4] : [])]) {
+        bins[offset]++;
+        bins[offset+1] += Number(match.radiant_win);
+      }
+    }
     if (player.purchases) {
       sample.purchaseChecks = (sample.purchaseChecks ?? 0) + 1;
       const first = new Map<string, number>();

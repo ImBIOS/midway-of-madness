@@ -55,3 +55,21 @@ test('published item counts, cohorts, pairs and purchases fit their denominators
   expect(items).toBeLessThanOrEqual(sample.occupiedSlots-sample.unmappedSlots);
   expect(purchases).toBeGreaterThanOrEqual(logs);
 });
+
+test('each full inventory is mapped, ordered and counted within its cohort',()=>{
+  const {heroes}: Snapshot=JSON.parse(readFileSync('public/data/inventories.json','utf8'));
+  for(const hero of Object.values(heroes)){
+    const totals=[0,0,0,0,0,0];
+    for(const [key,bins] of Object.entries(hero.bags??{})){
+      const parts=key.split('|');
+      if(parts.length!==6 || parts.some(id=>!hero.items[id]) || parts.sort().join('|')!==key ||
+        bins.length!==6 || bins.some((v,i)=>!Number.isSafeInteger(v)||v<0||v>bins[i%2]||(i%2===1 && v>bins[i-1])))
+        throw Error('Invalid full inventory '+key);
+      bins.forEach((v,i)=>totals[i]+=v);
+    }
+    [hero,hero.longRuns,hero.highRank].forEach((total,i)=>{
+      expect(totals[i*2+1]).toBeLessThanOrEqual(total.wins);
+      expect(totals[i*2]-totals[i*2+1]).toBeLessThanOrEqual(total.games-total.wins);
+    });
+  }
+});

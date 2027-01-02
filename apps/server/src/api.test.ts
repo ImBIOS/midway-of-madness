@@ -30,3 +30,12 @@ it('checks shop facts at the API boundary and uses the discounted price',async (
   expect((await decide({...input,accountId:'private'})).status).toBe(400);
   expect(await (await decide({hero:input.hero,round:14,gold:0})).json()).toMatchObject({action:'no-shop'});
 });
+
+it('serves full inventories and cores under validated filters',async()=>{
+  const path='/heroes/windrunner/builds';
+  expect((await api.request(path+'?min=0')).status).toBe(400);
+  const result=await (await api.request(path+'?min=1&sort=popular')).json();
+  expect(result.full.length).toBeLessThanOrEqual(3);
+  for(const row of result.full) expect(row.ids).toHaveLength(6);
+  for(const row of result.four) expect(row.ids).toHaveLength(4);
+});

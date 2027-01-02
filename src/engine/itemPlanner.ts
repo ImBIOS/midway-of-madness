@@ -37,7 +37,14 @@ export function planBuild({ data, hero, ctx, shop, targets, runs, incomePct, res
   const owned = shop.ownedComponents;
   const items = data.items.filter(i => pool.has(i.id) && !i.eventOnly && i.cost > 0);
   const candidates = items.filter(i => !owned.includes(i.id));
-  const tracked = [...new Set(targets)].flatMap(id => candidates.filter(i => i.id === id));
+  const held=owned.slice();
+  const outstanding=targets.filter(id=>{
+    const index=held.indexOf(id);
+    if(index<0) return true;
+    held.splice(index,1);
+    return false;
+  });
+  const tracked=[...new Set(outstanding)].flatMap(id=>data.items.filter(i=>i.id===id && i.cost>0));
   const offers = shop.offeredSlots.filter(Boolean).slice(0, data.shopConfig.maxRegularItems);
   const share = Number.isFinite(incomePct) ? Math.min(100, Math.max(0, incomePct)) : 0;
   const cache = new Map<string, BuildCost>();
@@ -51,7 +58,7 @@ export function planBuild({ data, hero, ctx, shop, targets, runs, incomePct, res
     const now = round.round === ctx.round;
     const limited = now && shop.ltoType === 'item' && shop.ltoItemId === item.id;
     const listed = now && offers.includes(item.id);
-    const regular = (!now || !offers.length || listed) &&
+    const regular = (listed || (pool.has(item.id) && !item.eventOnly)) && (!now || !offers.length || listed) &&
       item.cost >= round.shopMinItemCost && item.cost <= round.shopMaxItemCost;
     if (!regular && !limited) return null;
     const discount = listed && shop.discountedId === item.id;
@@ -83,6 +90,10 @@ export function planBuild({ data, hero, ctx, shop, targets, runs, incomePct, res
       (!step.requiresScroll && !step.missing.length)) && step.cost + reserve <= ctx.gold;
   };
   const evidence = itemEvidence(data, hero);
+  // Keep confirmed purchases in the active four-goal window even for six-slot builds.
+  if (tracked.length>4) tracked.sort((a,b)=>Number(canBuyNow(b))-Number(canBuyNow(a)) ||
+    Number(pool.has(b.id))-Number(pool.has(a.id)) ||
+    (evidence.get(a.id)?.rank ?? Infinity)-(evidence.get(b.id)?.rank ?? Infinity));
   const extras = candidates.filter(i => !targets.includes(i.id) && i.id !== 'item_aghanims_shard');
   const signal = (item: ShopItemEntry) => {
     const row = history.get(item.id);

@@ -566,7 +566,7 @@ export default function App({ dataset }: { dataset: MidwayDataset }) {
     const saved = session.trackedTargetsByHero[activeHero.internalName];
     if (saved !== undefined) {
       return saved.filter(
-        (id) => activeHero.antiquePool.includes(id) || activeHero.itemPool.includes(id)
+        (id) => dataset.items.some(item=>item.id===id)
       );
     }
     return getDefaultTargetsForHero(dataset, activeHero);
@@ -590,6 +590,13 @@ export default function App({ dataset }: { dataset: MidwayDataset }) {
       rerollsUsedThisRound: 0,
     }));
     showToast('Reset run state to Round 1, 800g, 3/3 lives');
+  };
+
+  const trackBuild = (ids:string[]) => {
+    setSession(prev=>({...prev,trackedTargetsByHero:{...prev.trackedTargetsByHero,[activeHero.internalName]:ids}}));
+    setTab('shop');
+    showToast('Tracking '+ids.length+' slots for '+activeHero.name);
+    requestAnimationFrame(()=>document.getElementById('shop-decision')?.scrollIntoView({block:'center'}));
   };
 
   const toggleTarget = (itemId: string) => {
@@ -914,7 +921,7 @@ export default function App({ dataset }: { dataset: MidwayDataset }) {
       )}
 
       <main id="main-content" tabIndex={-1} className="mx-auto max-w-6xl px-4 pt-5 sm:px-6">
-        {['guide','shop','draft'].includes(tab) && <HeroItems hasShop={tab !== 'draft' && !!dataset.rounds.find(r=>r.round===ctx.round)?.hasShopkeeper} choose={heroInternalName => updateContext({heroInternalName})} dataset={dataset} hero={activeHero} targets={activeTrackedTargets} toggle={toggleTarget} />}
+        {['guide','shop','draft'].includes(tab) && <HeroItems trackBuild={trackBuild} owned={session.shopState.ownedComponents} hasShop={tab !== 'draft' && !!dataset.rounds.find(r=>r.round===ctx.round)?.hasShopkeeper} choose={heroInternalName => updateContext({heroInternalName})} dataset={dataset} hero={activeHero} targets={activeTrackedTargets} toggle={toggleTarget} />}
         {tab !== 'draft' && <RunJournal logShop={logShop} data={dataset} hero={activeHero} ctx={ctx} inventory={session.shopState.ownedComponents} offers={session.shopState.offeredSlots} onHistoryChange={setFinishedRuns} />}
         {(tab === 'guide' || tab === 'shop') && (
           <ItemBuildPlanner logShop={(id, choices, key) => logShop.current?.(id, choices, key)} key={activeHero.id} data={dataset} ctx={ctx} hero={activeHero} runs={finishedRuns}

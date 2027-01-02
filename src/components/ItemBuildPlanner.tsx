@@ -54,6 +54,7 @@ export function ItemBuildPlanner({ data, ctx, hero, shop, targets, runs, toggle,
     {decision && <section className="carnival-panel mb-3 rounded-2xl border border-[#5eead4]/40 p-4 text-sm leading-relaxed text-[#cdc5d5]" id="shop-decision" tabIndex={-1} aria-label="Shop decision">
       <div className="text-xs font-semibold uppercase tracking-wider text-[#5eead4]">Shop decision · Round {ctx.round}</div>
       <h2 className="mt-1 text-xl font-bold text-[#ffe29a]">{decision.pick.name} · {gold(ctx.gold - decision.pick.cost)} left</h2>
+      {targets.length>=3 && <p className="my-1 text-xs text-[#5eead4]">Following {targets.length} targets · {targets.map(label).join(' · ')}. Only hero-pool items count toward reroll odds.</p>}
       <p>{decision.reason} {gold(reserve)} reserved for a life.</p>
       <p className="my-2 text-[#5eead4]">{decision.favorite ? 'Strongest observed record among entered choices.' : 'No proven win-rate favorite. This choice uses build costs and available item records.'}</p>
       {round?.hasShopkeeper && <div className="mb-3 flex flex-wrap items-end gap-2">
@@ -108,7 +109,7 @@ export function ItemBuildPlanner({ data, ctx, hero, shop, targets, runs, toggle,
         {decision.records.map(r => <div key={r.id} className="my-1"><strong>{r.name}</strong> · {r.games ?
           r.wins+'/'+r.games+' wins · '+(100*r.wins/r.games).toFixed(1)+'% · '+formatInterval(r.wins,r.games) : 'No matching outcomes'}</div>)}
         <p>Use the buttons above to log a priced decision. We count the first matching choice per finished run with this hero, patch, difficulty, round, lives, offer prices, reroll fee and affordable choices. A favorite requires a full shop. Gold, teammates and inventory may differ. A favorite needs a lower 95% bound above every other upper bound. This cannot prove an item caused a win.</p>
-        <p className="mt-2">Otherwise we take the highest-ranked confirmed purchase in this round’s plan. We favor rerolling a full shop above 50% or any positive chance at the last shop. This is a judgment. Odds model weighted draws without replacement at post-roll gold, using held parts and skipped offers. They measure appearances, not wins.</p>
+        <p className="mt-2">Otherwise we favor tracked items among confirmed purchases in this round’s plan, then inventory rank. We favor rerolling a full shop above 50% or any positive chance at the last shop. This is a judgment. Odds model weighted draws without replacement at post-roll gold, using held parts and skipped offers. They measure appearances, not wins.</p>
       </details>
     </section>}
     <details className="carnival-panel mb-4 min-w-0 rounded-2xl border border-[#5eead4]/30 p-4 text-xs leading-relaxed text-[#cdc5d5]">
@@ -142,7 +143,7 @@ export function ItemBuildPlanner({ data, ctx, hero, shop, targets, runs, toggle,
       </div>
       <div className="my-3 flex flex-wrap items-center gap-2">
         <label><input type="checkbox" checked={fill} onChange={e => setFill(e.target.checked)} /> Suggest goals in open slots</label>
-        {targets.map(id => <button key={id} className={chip} onClick={() => toggle(id)}>Untrack {label(id)}{inventory.includes(id) ? ' ✓ owned' : ''} ×</button>)}
+        {targets.map((id,i) => <button key={i} className={chip} onClick={() => toggle(id)}>Untrack {label(id)}{inventory.includes(id) ? ' ✓ owned' : ''} ×</button>)}
       </div>
       {!!inventory.length && <div className="mb-3 flex flex-wrap items-center gap-2">Inventory
         {inventory.map((id, index) => <button key={index} className={chip} onClick={() => update({

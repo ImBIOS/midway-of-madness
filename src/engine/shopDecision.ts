@@ -6,7 +6,7 @@ import { compareChoices } from './runHistory';
 import { winInterval } from './draftStats';
 import { computeSingleItemWeight, getNextRerollCost, getRoundConfig, hasAnyComponent, shopHitChancePct } from './shopAdvisor';
 
-export function shopDecision({data, hero, ctx, shop, runs}: Omit<PlannerInput,'incomePct'>, plan: ReturnType<typeof planBuild>) {
+export function shopDecision({data, hero, ctx, shop, runs, targets}: Omit<PlannerInput,'incomePct'>, plan: ReturnType<typeof planBuild>) {
   const cfg = data.shopConfig;
   const round = getRoundConfig(data, ctx.round);
   if (!round.hasShopkeeper) return null;
@@ -19,7 +19,7 @@ export function shopDecision({data, hero, ctx, shop, runs}: Omit<PlannerInput,'i
   const listed = shop.offeredSlots.slice(0, cfg.maxRegularItems);
   const evidence = itemEvidence(data, hero);
   const sample = data.inventories?.heroes[hero.internalName];
-  const goals = plan.details.map(d => d.item);
+  const goals = [...plan.details.map(d => d.item), ...plan.overflow];
   const first = plan.best.ledger[0]?.purchases[0];
   const offers = data.items.filter(i => i.id === limited || (listed.includes(i.id) && eligible(i.cost))).map(item => {
     const regular = listed.includes(item.id) && eligible(item.cost)
@@ -75,7 +75,8 @@ export function shopDecision({data, hero, ctx, shop, runs}: Omit<PlannerInput,'i
   // A sequence of purchases in one shop is affordable as a set. Put the strongest
   // observed item first without changing what the ledger can finish.
   const buys = plan.best.ledger[0]?.purchases.filter(p => p.route === 'buy' && p.source !== 'conditional') ?? [];
-  const buy = offers.find(o => o.cost <= wallet && buys.some(p=>p.item.id===o.id && p.cost===o.cost));
+  const confirmed = offers.filter(o => o.cost <= wallet && buys.some(p=>p.item.id===o.id && p.cost===o.cost));
+  const buy = confirmed.find(o=>targets.includes(o.id)) ?? confirmed[0];
   const complete = offers.filter(o => Number.isFinite(o.regular)).length >= cfg.maxRegularItems;
   const lastShop = !data.rounds.some(r => r.hasShopkeeper && r.round > ctx.round);
   const ready = first?.route === 'craft' && !first.requiresScroll && !first.missing.length;

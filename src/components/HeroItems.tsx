@@ -1,3 +1,4 @@
+import { WinningBuilds } from './WinningBuilds';
 import { useState } from 'react';
 import type { HeroEntry, MidwayDataset } from '../types/midway';
 import { inventoryRanks, rate, selectCounts, type Cohort } from '../engine/inventoryRanks';
@@ -6,12 +7,13 @@ import { getItemDisplayName } from '../engine/itemRecipes';
 import { ItemRecipeTree } from './ItemRecipeTree';
 
 type Props = {
+  trackBuild?: (ids:string[])=>void; owned?: string[];
   choose: (id: string) => void;
   hasShop: boolean;
   dataset: MidwayDataset; hero: HeroEntry; targets: string[]; toggle: (id: string) => void;
 };
 
-export function HeroItems({ dataset, hero, targets, toggle, choose, hasShop }: Props) {
+export function HeroItems({ dataset, hero, targets, toggle, choose, hasShop, trackBuild, owned }: Props) {
   const [group, setGroup] = useState<Cohort>('all');
   const [sort, setSort] = useState('confidence');
   const [poolOnly, setPoolOnly] = useState(false);
@@ -25,7 +27,7 @@ export function HeroItems({ dataset, hero, targets, toggle, choose, hasShop }: P
   if (sort === 'popular') rows.sort((a,b) => b.games-a.games);
   const baseline = sample && selectCounts(sample, group);
   const select = 'max-w-full rounded-lg border border-white/15 bg-[#17121d] px-2 py-1.5 text-xs text-white';
-  return <section aria-label="Hero item rankings" className="carnival-panel mb-4 rounded-2xl p-4 text-xs leading-relaxed text-[#cdc5d5]">
+  return <><section aria-label="Hero item rankings" className="carnival-panel mb-4 rounded-2xl p-4 text-xs leading-relaxed text-[#cdc5d5]">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="text-base font-bold text-[#ffe29a]">{hero.name} · Item rankings</h2>
@@ -99,5 +101,7 @@ export function HeroItems({ dataset, hero, targets, toggle, choose, hasShop }: P
       {!sample?.purchases && <p>No timed records for {hero.name}.</p>}
     </details>}
     {snapshot && <span>Across {snapshot.matches.toLocaleString()} matches · {snapshot.generatedAt.slice(0,10)} UTC. {group !== 'all' && 'Filters apply to this table. The planner uses all runs. '}{sort === 'confidence' && 'The lower bound discounts small samples. '}Longer runs allow expensive items. Final inventory cannot prove a purchase caused a win.</span>}
-  </section>;
+  </section>
+  {trackBuild && <WinningBuilds dataset={dataset} hero={hero} cohort={group} targets={targets} owned={owned ?? []} track={trackBuild}/>}
+  </>;
 }
