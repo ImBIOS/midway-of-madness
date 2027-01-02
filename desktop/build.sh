@@ -21,6 +21,7 @@ fi
     cat .build/data.json
     printf '"# }\n'
 } > snapshot.blood
+if [[ ${1:-} == --snapshot-only ]]; then exit 0; fi
 # A distribution may ship only the versioned GTK runtime libraries.
 for lib in gtk-3 gdk-3 gobject-2.0 glib-2.0; do
     path=$(ldconfig -p | awk -v so="lib$lib.so.0" '$1 == so && !found { print $NF; found=1 }')

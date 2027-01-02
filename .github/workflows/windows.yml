@@ -1,0 +1,32 @@
+name: Windows desktop
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['desktop/**', 'public/data/*.json', 'scripts/verify-desktop.ts', '.github/workflows/windows.yml']
+permissions:
+  contents: read
+concurrency:
+  group: midway-windows
+  cancel-in-progress: false
+jobs:
+  package:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+      - shell: bash
+        run: bash desktop/build.sh --snapshot-only
+      - name: Build and test native Blood client
+        run: ./desktop/windows.ps1
+      - name: Compare every hero with the web engine
+        run: bun scripts/verify-desktop.ts release/MidwayOracle/bin/MidwayOracle.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: midway-windows
+          path: |
+            release/*.zip
+            release/*.sha256
+          if-no-files-found: error

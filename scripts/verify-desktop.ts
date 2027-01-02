@@ -10,7 +10,7 @@ let checked = 0;
 for (const hero of game.heroes) {
   const rows = inventoryRanks(game,hero);
   const output = execFileSync(executable, ['--rank', hero.internalName], {encoding:'utf8', timeout:10000});
-  const lines = output.trimEnd().split('\n').slice(2);
+  const lines = output.trimEnd().split(/\r?\n/);
   if (lines.length !== rows.length) throw Error(hero.name+' row count mismatch');
   for (const [i,row] of rows.entries()) {
     const [rank,low,record,,id] = lines[i].split('\t');

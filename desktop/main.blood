@@ -44,7 +44,7 @@ pub fn main() -> u8 fails { std.sys.IoError, std.json.Bad } {
         } else if Gtk.init(0, 0) != 0 {
             run(mut data)
         } else {
-            std.sys.Stdio.write_err_bytes("Open Midway Oracle in a graphical Linux session.\n")?
+            std.sys.Stdio.write_err_bytes("Open Midway Oracle in a graphical desktop session.\n")?
             return 1
         }
         0
