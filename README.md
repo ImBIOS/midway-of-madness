@@ -2,7 +2,7 @@
 
 [Midway Oracle](https://imbios.github.io/midway-of-madness/) is a free Dota 2 Midway of Madness guide and desktop companion. Compare heroes, plan your build and check prices while you play Dark Carnival Act II.
 
-[Open the draft tool](https://imbios.github.io/midway-of-madness/) · [Compact HUD](https://imbios.github.io/midway-of-madness/#hud) · [Linux x86-64 download](https://imbios.github.io/midway-of-madness/downloads/midway-linux-x86_64.tar.gz) · [SHA-256](https://imbios.github.io/midway-of-madness/downloads/SHA256SUMS)
+[Open the draft tool](https://imbios.github.io/midway-of-madness/) · [Compact HUD](https://imbios.github.io/midway-of-madness/#hud) · [Windows x64 download](https://github.com/ImBIOS/midway-of-madness/releases/latest/download/MidwayOracle-windows-x64.zip) · [Windows SHA-256](https://github.com/ImBIOS/midway-of-madness/releases/latest/download/MidwayOracle-windows-x64.zip.sha256) · [Linux x86-64 download](https://imbios.github.io/midway-of-madness/downloads/midway-linux-x86_64.tar.gz) · [SHA-256](https://imbios.github.io/midway-of-madness/downloads/SHA256SUMS)
 
 ## Midway of Madness guides
 
@@ -15,7 +15,7 @@
 
 - **Step-by-step Play Guide.** Pick your hero and follow a zero-setup round-by-round checklist from Round 1 to Round 14 (Cogliacci), including your #1 Antique bait component, core early/mid/late items, top Souvenirs and Ability Augments, and active-round Event NPC cheat sheet.
 - **Hero item rankings.** Compare final inventories by 95% Wilson lower bound, win rate or popularity. Filter to long games, high-rank teams or the hero’s shop pool. Expand an item for its complete recipe or compare pairs.
-- **Native Blood desktop.** The Linux client uses GTK 3, an embedded snapshot, an optional local GSI listener and a local run journal. See the [desktop guide](desktop/README.md) for supported features. Use the web HUD on other platforms.
+- **Native Blood desktop.** The Windows and Linux clients use GTK 3, an embedded snapshot, an optional local GSI listener and a local run journal. See the [desktop guide](desktop/README.md) for supported features. Use the web HUD on other platforms.
 - **Hero Picker & Team Synergy.** Compare OpenDota wins, sample sizes, dates and rank groups. The guide shows how teammate results, role balance and optional personal history contribute to each draft score.
 - **Item recipes.** Search the Codex by item or ingredient. Recipes expand inline down to base items, including duplicates, alternate paths, upgrade levels and recipe fees. Price differences and disabled recipes are marked.
 - **Shop Calculator & Event NPCs.** Estimates shop odds using Valve's weights and a model of draws without replacement. Each recommendation shows the relevant prices or offer values and explains the judgment behind it. Public matches do not report individual NPC choices.
@@ -80,7 +80,7 @@ curl -H 'Content-Type: application/json' -d '{"hero":"legion_commander","round":
 
 In Coolify, use the Dockerfile on the main branch, port 3000 and health path `/api/health`. Set the build argument `SITE_URL` to the deployment URL for canonical links. The production service starts from the image snapshot and checks the published daily files hourly. Both must match the same Valve revision and be at least as recent as the loaded versions. A failed refresh retains the last working data.
 
-Use `bun run build` for static hosting, then `bun run site:verify`. Use `bun run desktop:build` for the separate native Linux client.
+Use `bun run build` for static hosting, then `bun run site:verify`. Use `bun run desktop:build` on Linux. For Windows, see the [native build guide](desktop/README.md#build-and-test).
 
 ## Feedback and issues
 
