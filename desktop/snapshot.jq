@@ -24,7 +24,9 @@ then error("Invalid Midway snapshot") else . end |
     {id: .internalName, name, pool: (.itemPool + .antiquePool | unique),
      samples: [("all", "longRuns", "highRank") as $key | $stats | cohort($key; $ids)]}] | sort_by(.name),
   items: [.items[] | {id, name: display_name, cost: (.cost // 0), antique: .isAntique,
-    recipes: (if (.recipes | length) > 0 then [.recipes[].components] else [.components] end)}] | sort_by(.name),
+    recipes: (if (.recipes | length) > 0 then [.recipes[] | {parts: .components, fee: .recipeCost}]
+              elif (.components | length) > 0 then [{parts: .components, fee: null}]
+              else [] end)}] | sort_by(.name),
   rounds: [.rounds[] | {name, shop: .hasShopkeeper, minimum: .shopMinItemCost,
     maximum: .shopMaxItemCost, base: .rerollBaseCost}],
   shop: (.shopConfig | {discount: .priceDiscountPct, special: .limitedTimeDiscountPct,

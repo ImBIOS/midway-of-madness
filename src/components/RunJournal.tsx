@@ -10,7 +10,7 @@ import {
   type Choice, type Decision, type FinishedRun, type Journal,
 } from '../engine/runHistory';
 
-export type ShopLogger = (id: string, choices: Choice[]) => void;
+export type ShopLogger = (id: string, choices: Choice[], shopKey: string) => void;
 
 interface Props {
   logShop?: Ref<ShopLogger>;
@@ -195,7 +195,7 @@ export function RunJournal(props: Props) {
       setError('Could not save. Check available device storage and reload history.');
     }
   }
-  useImperativeHandle(props.logShop, () => (id: string, choices: Choice[]) => {
+  useImperativeHandle(props.logShop, () => (id: string, choices: Choice[], shopKey: string) => {
     const chosen = choices.find(c => c.id === id);
     if (!chosen) return;
     const at = Date.now();
@@ -204,7 +204,7 @@ export function RunJournal(props: Props) {
     try {
       save({ ...journal, active: logDecision(run, {
         at, context: ctx, category: 'Shop action', chosen, alternatives: choices.filter(c => c.id !== id),
-        inventory: props.inventory, offers: props.offers,
+        inventory: props.inventory, offers: props.offers, shopKey,
       }, patch) });
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not log this decision.');

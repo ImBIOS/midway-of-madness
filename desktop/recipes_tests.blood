@@ -1,0 +1,25 @@
+namespace midway
+
+test "target and offer trees include nested parts, fees and alternative paths" {
+    let data = load()?
+    let turn = example(data)
+    turn.target = item_index(data, "item_greater_crit")
+    turn.offers.push(Offer { item: item_index(data, "item_power_treads") ?? 0, discount: true })
+    let result = recipe_text(data, turn)
+    assert std.text.contains(result, "Target · Daedalus")
+    assert std.text.contains(result, "Crystalys")
+    assert std.text.contains(result, "Blades of Attack")
+    assert std.text.contains(result, "Recipe fee  200g")
+    assert std.text.contains(result, "Discounted · Power Treads  1120g")
+    assert std.text.contains(result, "Option 3")
+    assert std.text.split(result, "Boots of Speed").len() == 4
+}
+
+test "a cycle stops only its own recipe branch" {
+    let data = load()?
+    let index = item_index(data, "item_greater_crit") ?? 0
+    data.items[index].recipes[0].parts[0] = "item_greater_crit"
+    let result = tree(data, index, "Target", 5200)
+    assert std.text.contains(result, "Cycle at Daedalus")
+    assert std.text.contains(result, "Demon Edge")
+}

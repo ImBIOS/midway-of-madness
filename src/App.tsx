@@ -917,7 +917,7 @@ export default function App({ dataset }: { dataset: MidwayDataset }) {
         {['guide','shop','draft'].includes(tab) && <HeroItems hasShop={tab !== 'draft' && !!dataset.rounds.find(r=>r.round===ctx.round)?.hasShopkeeper} choose={heroInternalName => updateContext({heroInternalName})} dataset={dataset} hero={activeHero} targets={activeTrackedTargets} toggle={toggleTarget} />}
         {tab !== 'draft' && <RunJournal logShop={logShop} data={dataset} hero={activeHero} ctx={ctx} inventory={session.shopState.ownedComponents} offers={session.shopState.offeredSlots} onHistoryChange={setFinishedRuns} />}
         {(tab === 'guide' || tab === 'shop') && (
-          <ItemBuildPlanner logShop={(id, choices) => logShop.current?.(id, choices)} key={activeHero.id} data={dataset} ctx={ctx} hero={activeHero} runs={finishedRuns}
+          <ItemBuildPlanner logShop={(id, choices, key) => logShop.current?.(id, choices, key)} key={activeHero.id} data={dataset} ctx={ctx} hero={activeHero} runs={finishedRuns}
             shop={session.shopState} targets={activeTrackedTargets} toggle={toggleTarget} update={updateShopState} />
         )}
         <div

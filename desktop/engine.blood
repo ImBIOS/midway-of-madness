@@ -54,7 +54,7 @@ fn in_shop(round: Round, item: Item, offer: Offer) -> bool {
 fn weight(shop: Shop, item: Item, turn: Turn, after: i64) -> f64 {
     let w = if item.antique { shop.antique } else { 1.0 }
     for recipe in item.recipes {
-        if holds_part(recipe, turn.owned) {
+        if holds_part(recipe.parts, turn.owned) {
             w = w * (if item.antique { 1.0 + (shop.upgrade - 1.0) * shop.effectiveness } else { shop.upgrade })
             break
         }
@@ -174,7 +174,7 @@ fn component_offer(data: Catalog, turn: Turn, target: u64, budget: i64) -> Optio
     for recipe in data.items[target].recipes {
         let available = turn.owned.clone()
         let missing = Vec.new<str>()
-        for part in recipe {
+        for part in recipe.parts {
             let consumed = for i in 0..available.len() {
                 if available[i] == part {
                     available[i] = ""
@@ -183,7 +183,7 @@ fn component_offer(data: Catalog, turn: Turn, target: u64, budget: i64) -> Optio
             } else { false }
             if !consumed { missing.push(part.clone()) }
         }
-        let held = (recipe.len() - missing.len()).to_i64()
+        let held = (recipe.parts.len() - missing.len()).to_i64()
         if held < progress { continue }
         if held > progress {
             progress = held

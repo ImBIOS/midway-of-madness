@@ -32,6 +32,8 @@ Automatic suggestions aim for one Antique and fill remaining slots with core equ
 
 ## Compare your own choices
 
+Use **Log what you did** on the shop card to compare priced choices. A personal override requires a full shop, matching offer prices, reroll fee and affordable choices. Earlier entries without prices stay in Run history. The separate higher-rank estimate counts new items above your best affordable unowned offer that would fit the budget at list price after paying the reroll fee and protecting the reserve.
+
 Open **Run history** in Play Guide, Shop, NPC Offers or Codex. Pick an action and add the alternatives you actually had. Select **Start run and log choice** to save your first decision. Check the displayed hero, difficulty, round, lives and gold before each entry. The journal also records the inventory and shop offers currently entered in the app.
 
 Finish with a win or loss and enter the last round played. A run counts as clearing a round if you reached a later round or won. For a comparison, the app counts the first decision per finished run with the same hero, patch, difficulty, round, lives and selected options available. Gold, inventory and teammate differences can still affect the result.

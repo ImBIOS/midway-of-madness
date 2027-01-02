@@ -92,18 +92,22 @@ export function ItemBuildPlanner({ data, ctx, hero, shop, targets, runs, toggle,
       </div>
       <p className="mt-2">Reroll · {gold(decision.roll)} · {decision.remaining < 0 ? gold(-decision.remaining)+' short after reserve' :
         gold(decision.remaining)+' spendable afterward · '+decision.chance+'% estimated chance of a new affordable goal'}</p>
+      {decision.complete && decision.bestAffordable && decision.higherChance !== null && <p className="text-xs text-[#ffe29a]">
+        Best ranked new item you can afford now · {name(decision.bestAffordable.item)} (#{decision.bestAffordable.evidence?.rank}).
+        {' '}After the fee, {decision.higherChance}% estimated chance of a new higher-ranked item you can afford at list price. This excludes limited offers and future discounts.
+      </p>}
       {!!decision.hits.length && <p className="text-xs">{decision.hits.map(h => name(h.item)+' '+gold(h.item.cost)).join(' · ')}</p>}
       {logShop && decision.choices.length > 1 && <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
         <span>Log what you did</span>
         {decision.choices.map(c => <button key={c.id} className={chip} onClick={() =>
-          logShop(c.id, decision.choices.map(({id,name}) => ({id,name})))}>{c.name}</button>)}
+          logShop(c.id, decision.choices.map(({id,name}) => ({id,name})), decision.shopKey)}>{c.name}</button>)}
         <span>Records these alternatives locally. Finish the run in Run history.</span>
       </div>}
       <details className="mt-2 text-xs">
         <summary className="cursor-pointer text-[#ffe29a]">Compare wins and see how the decision was made</summary>
         {decision.records.map(r => <div key={r.id} className="my-1"><strong>{r.name}</strong> · {r.games ?
           r.wins+'/'+r.games+' wins · '+(100*r.wins/r.games).toFixed(1)+'% · '+formatInterval(r.wins,r.games) : 'No matching outcomes'}</div>)}
-        <p>Use Run history → Shop action to record your choice and the alternatives above. We count the first matching choice per finished run with this hero, patch, difficulty, round, lives and all listed choices. Gold, teammates and inventory may differ. A favorite needs a lower 95% bound above every other upper bound. This cannot prove an item caused a win.</p>
+        <p>Use the buttons above to log a priced decision. We count the first matching choice per finished run with this hero, patch, difficulty, round, lives, offer prices, reroll fee and affordable choices. A favorite requires a full shop. Gold, teammates and inventory may differ. A favorite needs a lower 95% bound above every other upper bound. This cannot prove an item caused a win.</p>
         <p className="mt-2">Otherwise we take the highest-ranked confirmed purchase in this round’s plan. We favor rerolling a full shop above 50% or any positive chance at the last shop. This is a judgment. Odds model weighted draws without replacement at post-roll gold, using held parts and skipped offers. They measure appearances, not wins.</p>
       </details>
     </section>}

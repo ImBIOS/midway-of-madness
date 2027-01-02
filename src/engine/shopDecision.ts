@@ -51,10 +51,21 @@ export function shopDecision({data, hero, ctx, shop, runs}: Omit<PlannerInput,'i
   const hits = weights.filter(w => w.hit);
   const chance = shopHitChancePct(hits.reduce((n,w) => n+w.weight,0),
     weights.filter(w => !w.hit).map(w => w.weight), cfg.maxRegularItems);
+  const bestAffordable = offers.find(o => o.evidence && o.cost <= wallet && !owned.has(o.id));
+  const benchmark = bestAffordable?.evidence;
+  // Hold the benchmark fixed before the draw. Only new, unowned items count.
+  const higher = weights.filter(({item}) => benchmark && !owned.has(item.id) &&
+    !offers.some(o => o.id === item.id) && item.cost <= remaining &&
+    (evidence.get(item.id)?.rank ?? Infinity) < benchmark.rank);
+  const higherChance = benchmark ? shopHitChancePct(higher.reduce((sum,w)=>sum+w.weight,0),
+    weights.filter(w=>!higher.includes(w)).map(w=>w.weight), cfg.maxRegularItems) : null;
   const save = {id:'save', name:'Save', cost:0};
   const reroll = {id:'roll', name:'Reroll', cost:roll};
   const choices = [save, ...offers.filter(o => o.cost <= wallet), ...(remaining >= 0 ? [reroll] : [])];
-  const records = compareChoices(runs, ctx, data.meta.patchLabel, 'Shop action', choices);
+  // A discount or a different affordable set changes the decision. Ignore slot order.
+  const shopKey = JSON.stringify([roll, offers.map(o=>[o.id,o.cost,o.regular]).sort(),
+    choices.map(c=>c.id).sort()]);
+  const records = compareChoices(runs, ctx, data.meta.patchLabel, 'Shop action', choices, shopKey);
   const ranked = records.flatMap(row => {
     const bounds = winInterval(row.wins, row.games);
     return bounds ? [{...row, ...bounds}] : [];
@@ -69,7 +80,7 @@ export function shopDecision({data, hero, ctx, shop, runs}: Omit<PlannerInput,'i
   const lastShop = !data.rounds.some(r => r.hasShopkeeper && r.round > ctx.round);
   const ready = first?.route === 'craft' && !first.requiresScroll && !first.missing.length;
   const rollPreferred = !ready && complete && chance > 0 && (chance > 50 || lastShop);
-  const favorite = choices.find(c => c.id === leader?.id && (c.id !== 'roll' || complete));
+  const favorite = complete ? choices.find(c => c.id === leader?.id) : undefined;
   const pick = favorite ?? buy ?? (rollPreferred ? reroll : save);
   const reason = favorite ? 'Your matched win record favors this choice.' :
     buy ? buy.fit + '. ' + (buy.evidence
@@ -80,5 +91,5 @@ export function shopDecision({data, hero, ctx, shop, runs}: Omit<PlannerInput,'i
     !complete ? 'Enter the remaining offers before spending gold on a reroll.' :
     rollPreferred ? (lastShop ? 'Last shop with a chance to buy a missing goal.' : 'An affordable new goal is more likely than a miss.') :
     chance === 0 ? 'No new build goal fits the budget after a reroll.' : 'A miss is at least as likely as an affordable new goal.';
-  return {pick, reason, choices, records, offers, chance, hits, roll, remaining, favorite, complete};
+  return {pick, reason, choices, records, shopKey, bestAffordable, higherChance, offers, chance, hits, roll, remaining, favorite, complete};
 }

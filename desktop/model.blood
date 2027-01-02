@@ -10,7 +10,10 @@ struct Sample { games: i64, wins: i64, records: Vec<Record> }
 struct Hero { id: str, name: str, pool: Vec<str>, samples: Vec<Sample> }
 
 @derive(std.Json)
-struct Item { id: str, name: str, cost: i64, antique: bool, recipes: Vec<Vec<str>> }
+struct Recipe { parts: Vec<str>, fee: Option<i64> }
+
+@derive(std.Json)
+struct Item { id: str, name: str, cost: i64, antique: bool, recipes: Vec<Recipe> }
 
 @derive(std.Json)
 struct Round { name: str, shop: bool, minimum: i64, maximum: i64, base: i64 }

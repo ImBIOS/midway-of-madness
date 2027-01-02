@@ -158,14 +158,16 @@ describe('single shop decision', () => {
     expect(decide({...params,shop:input.shop})?.pick.id).toBe('save');
   });
   it('requires all feasible alternatives and separated intervals for an outcome override', () => {
-    const choices = decide(setup)!.choices;
+    const {choices,shopKey} = decide(setup)!;
     const runs = choices.flatMap((chosen,i) => Array.from({length:12},(_,j)=>({
       hero: hero.internalName, patch:data.meta.patchLabel, difficulty:0, started:100*i+j,ended:100*i+j+1,
-      won:chosen.id==='save', lastRound:14, decisions:[{at:j,category:'Shop action',context:input.ctx,
+      won:chosen.id==='save', lastRound:14, decisions:[{at:j,shopKey,category:'Shop action',context:input.ctx,
         chosen,alternatives:choices.filter(c=>c.id!==chosen.id),offers,inventory:[]}],
     })));
     expect(decide({...setup,runs:runs.slice(0,12)})?.favorite).toBeUndefined();
     expect(decide({...setup,runs})?.favorite?.id).toBe('save');
+    expect(decide({...setup,runs,shop:{...setup.shop,discountedId:fury}})?.favorite).toBeUndefined();
+    expect(decide({...setup,runs,shop:{...setup.shop,offeredSlots:[...offers].reverse()}})?.favorite?.id).toBe('save');
     expect(decide({...setup,runs,ctx:{...input.ctx,lives:2}})?.favorite).toBeUndefined();
   });
 });
@@ -175,10 +177,16 @@ it('uses observed evidence when two current purchases fit, independent of slot o
   const counts = (wins: number) => ({ wins, games:20, durationSec:48000, highRank:{wins:0,games:0},longRuns:{wins,games:20} });
   const inventories = {generatedAt:'2027-01-01',matches:20,sample:{valveCommitSha:'abc',firstStart:1,lastStart:2,occupiedSlots:100,unmappedSlots:0},
     heroes:{[hero.internalName]:{...counts(18),items:{[a]:counts(18),[fury]:counts(10)},pairs:{}}}};
+  const alternative = {...input,data:{...data,inventories},hero:{...hero,itemPool:[fury,a],antiquePool:[]},
+    ctx:{...input.ctx,gold:9000},shop:{...input.shop,offeredSlots:[fury,'item_harpoon','item_satanic']}};
+  expect(shopDecision(alternative,planBuild(alternative))!.higherChance).toBe(100);
+  const low = {...alternative,ctx:input.ctx};
+  expect(shopDecision(low,planBuild(low))!.higherChance).toBe(0);
   for (const offeredSlots of [[a,fury],[fury,a]]) {
     const params = {...input, data:{...data,inventories},targets:[fury,a],ctx:{...input.ctx,gold:9000},shop:{...input.shop,offeredSlots}};
     const result = shopDecision(params,planBuild(params))!;
     expect(result.pick.id).toBe(a);
+    expect(result.higherChance).toBe(0);
     expect(result.offers[0].evidence?.wins).toBe(18);
     expect(result.favorite).toBeUndefined();
   }

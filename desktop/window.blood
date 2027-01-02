@@ -3,7 +3,7 @@ namespace midway
 struct Window {
     root: u64, hero: u64, round: u64, gold: u64, reserve: u64, rolls: u64,
     target: u64, offers: Vec<u64>, owned: u64, clear: u64, above: u64,
-    ranking: u64, cohort: u64, discount: u64, sort: u64, metric: u64, subtitle: u64, verdict: u64, detail: u64, picks: u64, fee: u64,
+    ranking: u64, recipes: u64, cohort: u64, discount: u64, sort: u64, metric: u64, subtitle: u64, verdict: u64, detail: u64, picks: u64, fee: u64,
     file: u64, scan_button: u64, scan_note: u64, status: u64, record: u64, actual: u64, win: u64, loss: u64, receipt: u64, live: u64
 }
 
@@ -50,29 +50,42 @@ fn window(data: Catalog) -> Window needs { Gtk, std.mem.Arena } {
     for h in data.heroes { Gtk.append(hero, ctext(h.name)) }
     Gtk.select(hero, 0)
     Gtk.pack(left, hero, 0, 1, 0)
-    let _ = label(left, "FINAL INVENTORIES", c"section", 0)
+    let tabs = Gtk.notebook()
+    Gtk.pack(left, tabs, 1, 1, 0)
+    let ranks = Gtk.box_new(1, 8)
+    let _ = Gtk.page(tabs, ranks, Gtk.label(c"Final inventories"))
+    let parts = Gtk.scroll(0, 0)
+    Gtk.policy(parts, 2, 1)
+    let _ = Gtk.page(tabs, parts, Gtk.label(c"Recipes"))
+    let recipes = Gtk.label(c"")
+    Gtk.name(recipes, c"tree")
+    Gtk.align(recipes, 0.0)
+    Gtk.valign(recipes, 0.0)
+    Gtk.width(recipes, 40)
+    Gtk.wrap(recipes, 1)
+    Gtk.add(parts, recipes)
     let cohort = Gtk.combo()
     Gtk.append(cohort, c"All runs")
     Gtk.append(cohort, c"35+ minutes")
     Gtk.append(cohort, c"Rank tier 70+")
     Gtk.select(cohort, 0)
-    Gtk.pack(left, cohort, 0, 1, 0)
+    Gtk.pack(ranks, cohort, 0, 1, 0)
     let sort = Gtk.combo()
     Gtk.append(sort, c"Win rate · 95% Wilson lower bound")
     Gtk.append(sort, c"Frequency · share of final inventories")
     Gtk.append(sort, c"Win rate · observed")
     Gtk.select(sort, 0)
-    Gtk.pack(left, sort, 0, 1, 0)
-    let subtitle = label(left, "", c"muted", 0)
-    let titles = stack(left, 0, 8, 0)
+    Gtk.pack(ranks, sort, 0, 1, 0)
+    let subtitle = label(ranks, "", c"muted", 0)
+    let titles = stack(ranks, 0, 8, 0)
     let _ = label(titles, "Pick an item to target it", c"muted", 1)
     let metric = label(titles, "", c"muted", 0)
     let scroll = Gtk.scroll(0, 0)
     Gtk.policy(scroll, 2, 1)
-    Gtk.pack(left, scroll, 1, 1, 0)
+    Gtk.pack(ranks, scroll, 1, 1, 0)
     let ranking = Gtk.list()
     Gtk.add(scroll, ranking)
-    let _ = label(left, "Final builds show usage, not purchase order.", c"muted", 0)
+    let _ = label(ranks, "Final builds show usage, not purchase order.", c"muted", 0)
     let date = std.text.split(data.generated, "T")
     let _ = label(left, "OpenDota · ${data.matches} matches · ${date[0]}", c"muted", 0)
     let right = stack(pane, 1, 8, 1)
@@ -141,7 +154,7 @@ fn window(data: Catalog) -> Window needs { Gtk, std.mem.Arena } {
     Gtk.width(receipt, 60)
     Gtk.show(root)
     Window { root, hero, round, gold, reserve, rolls, target, offers, owned, clear, above,
-        ranking, cohort, discount, sort, metric, subtitle, verdict, detail, picks, fee, file, scan_button, scan_note, status, record, actual, win, loss, receipt, live }
+        ranking, recipes, cohort, discount, sort, metric, subtitle, verdict, detail, picks, fee, file, scan_button, scan_note, status, record, actual, win, loss, receipt, live }
 }
 
 fn rankings(data: Catalog, ui: Window, hero: Sample, mode: Sort) needs { Gtk, std.mem.Arena } {
@@ -210,6 +223,7 @@ fn read_turn(data: Catalog, ui: Window, mut invalid: bool) -> Turn needs { Gtk }
 }
 
 fn refresh(history: History, data: Catalog, ui: Window, turn: Turn, invalid: bool) needs { Gtk, std.mem.Arena } {
+    Gtk.text(ui.recipes, ctext(recipe_text(data, turn)))
     let advice = recommend(history, data, turn)
     let round = data.rounds[turn.round].clone()
     let fee = reroll_cost(data.shop, round, turn.rolls)

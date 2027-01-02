@@ -14,6 +14,7 @@ export interface Decision {
   alternatives: Choice[];
   inventory: string[];
   offers: string[];
+  shopKey?: string;
 }
 
 export interface ActiveRun {
@@ -52,7 +53,7 @@ function validRun(run: ActiveRun) {
     Array.isArray(run.decisions) && run.decisions.every((d: Decision) =>
       d && Number.isFinite(d.at) && typeof d.category === 'string' && choice(d.chosen) &&
       Array.isArray(d.alternatives) && d.alternatives.every(choice) &&
-      strings(d.inventory) && strings(d.offers) && d.context?.heroInternalName === run.hero &&
+      (d.shopKey === undefined || typeof d.shopKey === 'string') && strings(d.inventory) && strings(d.offers) && d.context?.heroInternalName === run.hero &&
       d.context.difficulty === run.difficulty &&
       [d.context.round, d.context.lives, d.context.gold, d.context.maxLives, d.context.rerollsUsedThisRound].every(Number.isFinite));
 }
@@ -89,12 +90,13 @@ export function finishRun(journal: Journal, won: boolean, lastRound: number, end
 }
 
 // Use the first comparable decision per run so repeated rerolls cannot inflate the sample.
-export function compareChoices(runs: FinishedRun[], context: RunContext, patch: string, category: string, choices: Choice[]) {
+export function compareChoices(runs: FinishedRun[], context: RunContext, patch: string, category: string, choices: Choice[], shopKey?: string) {
   const rows = choices.map(c => ({ ...c, games: 0, wins: 0, cleared: 0 }));
   if (choices.length < 2) return rows;
   for (const run of runs) {
     if (!sameRun(run, context, patch)) continue;
     const decision = run.decisions.find(d => {
+      if (shopKey !== undefined && d.shopKey !== shopKey) return false;
       if (d.category !== category || d.context.round !== context.round || d.context.lives !== context.lives) return false;
       const available = new Set([d.chosen, ...d.alternatives].map(c => c.id));
       return choices.some(c => c.id === d.chosen.id) && choices.every(c => available.has(c.id));

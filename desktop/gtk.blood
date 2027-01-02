@@ -2,6 +2,9 @@ namespace midway
 
 // GTK owns its child widgets. The top-level window keeps a reference until the loop exits.
 extern service Gtk {
+    fn notebook() -> u64 = "gtk_notebook_new"
+    fn page(book: u64, body: u64, label: u64) -> i32 = "gtk_notebook_append_page"
+    fn valign(label: u64, y: f32) = "gtk_label_set_yalign"
     fn chooser(title: std.ffi.CStr, action: i32) -> u64 = "gtk_file_chooser_button_new"
     fn filename(widget: u64) -> Option<std.ffi.CStr> = "gtk_file_chooser_get_filename"
     fn free(ptr: u64) = "g_free"
@@ -85,7 +88,12 @@ fn label(parent: u64, text: str, style: std.ffi.CStr, expand: i32) -> u64 needs 
 fn theme() needs { Gtk, std.mem.Arena } {
     let provider = Gtk.style()
     let rules = r#"
-    window, viewport, list { background: #121922; }
+    window, viewport, list, notebook, notebook > header, notebook stack { background: #121922; }
+    notebook, notebook > header { border: none; }
+    notebook tab { padding: 6px 12px; }
+    notebook tab:checked { box-shadow: inset 0 -2px #8fe0c7; }
+    notebook tab:checked label { color: #8fe0c7; }
+    #tree { font: 14px Sans; color: #dce9ea; }
     label, checkbutton, entry, spinbutton, button { color: #eef2ec; font: 14px Sans; }
     button, entry, spinbutton {
         background: #222e3a; border: 1px solid #394755;

@@ -1,0 +1,59 @@
+namespace midway
+
+// The path belongs to one branch. A sibling may legitimately need the same part again.
+fn expand(data: Catalog, index: u64, path: Vec<u64>, indent: str, mut out: str) {
+    if path.contains(index) {
+        out.push("${indent}↳ Cycle at ${data.items[index].name}\n")
+        return
+    }
+    if path.len() >= 16 || out.len() > 64000 {
+        out.push("${indent}↳ Remaining branches omitted\n")
+        return
+    }
+    let ancestors = path.clone()
+    ancestors.push(index)
+    let branches = data.items[index].recipes.len()
+    let pad = if branches > 1 { "$indent    " } else { indent.clone() }
+    for i in 0..branches {
+        let recipe = data.items[index].recipes[i].clone()
+        if branches > 1 { out.push("${indent}Option ${i + 1}\n") }
+        for id in recipe.parts {
+            let .Some(part) = item_index(data, id) else {
+                out.push("${pad}· $id (unknown price)\n")
+                continue
+            }
+            out.push("${pad}· ${data.items[part].name}  ${data.items[part].cost}g\n")
+            expand(data, part, ancestors, "$pad    ", mut out)
+        }
+        if recipe.fee is .Some(fee) {
+            if fee > 0 { out.push("${pad}+ Recipe fee  ${fee}g\n") }
+        } else { out.push("${pad}Recipe fee unavailable\n") }
+    }
+}
+
+fn tree(data: Catalog, index: u64, label: str, cost: i64) -> str {
+    let out = "$label · ${data.items[index].name}  ${cost}g\n"
+    if data.items[index].recipes.len() == 0 {
+        out.push("    No listed components\n")
+    } else {
+        expand(data, index, Vec.new<u64>(), "    ", mut out)
+    }
+    out
+}
+
+fn recipe_text(data: Catalog, turn: Turn) -> str {
+    let sections = Vec.new<str>()
+    if turn.target is .Some(index) {
+        sections.push(tree(data, index, "Target", data.items[index].cost))
+    } else {
+        for index in targets(data, turn) {
+            sections.push(tree(data, index, "Target", data.items[index].cost))
+        }
+    }
+    for offer in turn.offers {
+        let title = if offer.special { "Limited" } else if offer.discount { "Discounted" } else { "Offer" }
+        sections.push(tree(data, offer.item, title, price(data.items[offer.item], offer, data.shop)))
+    }
+    if sections.len() == 0 { return "Choose a target or enter a shop offer to see its components." }
+    std.text.join(sections, "\n")
+}
