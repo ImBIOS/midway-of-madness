@@ -1,3 +1,4 @@
+import { HeroItems } from './components/HeroItems';
 import { ItemBuildPlanner } from './components/ItemBuildPlanner';
 import type { FinishedRun } from './engine/runHistory';
 import { RunJournal, type ShopLogger } from './components/RunJournal';
@@ -1125,6 +1126,7 @@ export default function App({ dataset }: { dataset: MidwayDataset }) {
       )}
 
       <main id="main-content" tabIndex={-1} className="mx-auto max-w-6xl px-4 pt-5 sm:px-6">
+        {['guide','shop','draft'].includes(tab) && <HeroItems key={activeHero.id} dataset={dataset} hero={activeHero} targets={activeTrackedTargets} toggle={toggleTarget} />}
         {tab !== 'draft' && <RunJournal logShop={logShop} data={dataset} hero={activeHero} ctx={ctx} inventory={session.shopState.ownedComponents} offers={session.shopState.offeredSlots} onHistoryChange={setFinishedRuns} />}
         {(tab === 'guide' || tab === 'shop') && (
           <ItemBuildPlanner logShop={(id, choices) => logShop.current?.(id, choices)} key={activeHero.id} data={dataset} ctx={ctx} hero={activeHero} runs={finishedRuns}

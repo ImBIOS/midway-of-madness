@@ -1,3 +1,4 @@
+import { itemEvidence, rate } from './inventoryRanks';
 import type {
   AugmentEntry,
   HeroEntry,
@@ -248,16 +249,28 @@ export function buildHeroGameplan(
 
   const owned = shopState?.ownedComponents ?? [];
   const itemIndex = new Map(dataset.items.map(i => [i.id, i]));
+  const evidence = itemEvidence(dataset, hero);
   const rankedAntiques = getHeroAntiques(dataset, hero)
     .filter(plan => !owned.includes(plan.item.id))
-    .map((plan) => scoreAntiqueForHero(hero, plan))
+    .map(plan => {
+      const row = evidence.get(plan.item.id);
+      if (!row) return scoreAntiqueForHero(hero, plan);
+      return { plan, score: 100 + row.interval.low,
+        why: `OpenDota final inventories for ${hero.name} · ${row.wins}/${row.games} wins (${rate(row)}). Ranked by the lower 95% bound.` };
+    })
     .sort((a, b) => b.score - a.score || a.plan.item.cost - b.plan.item.cost);
 
   const primaryAntique = rankedAntiques[0] ? buildAntiqueFocus(dataset, hero, ctx, rankedAntiques[0]) : null;
   const backupAntique = rankedAntiques[1] ? buildAntiqueFocus(dataset, hero, ctx, rankedAntiques[1]) : null;
 
   const pool = corePool(dataset, hero);
-  const coreItems = pickCoreItems(dataset, pool);
+  const observed = pool.filter(i => evidence.has(i.id) && !owned.includes(i.id))
+    .sort((a,b) => evidence.get(a.id)!.rank - evidence.get(b.id)!.rank);
+  const coreItems = observed.length ? observed.slice(0,3).map((item, i): CoreItemPick => {
+    const record = evidence.get(item.id)!;
+    return {phase: (['Early','Mid','Late'] as const)[i], item, unlockRound: getEarliestShopRound(dataset, item.cost),
+      reason: `#${record.rank} in final inventories · ${record.wins}/${record.games} wins (${rate(record)}).`};
+  }) : pickCoreItems(dataset, pool);
   const lifeReserve = shouldPrioritizeLife(ctx, lifePrice) ? lifePrice : 0;
   const afterRefill = ctx.gold - lifeReserve;
   const nextCoreChoices = pool.flatMap((item) => {

@@ -147,14 +147,14 @@ export function ItemBuildPlanner({ data, ctx, hero, shop, targets, runs, toggle,
         <ItemSummary item={best.component.item} dataset={data} />
         <div>Without this purchase · {summarize(plan.baseline)}</div>
       </div>}
-      <p>Tracked goals come first. The guide’s default Antique is a role-based judgment. Suggestions aim for one Antique. Within each group we rank by personal comparisons won minus lost, then affordable known offers or ready recipes, then remaining cost. These preferences do not predict win rates.</p>
+      <p>Tracked goals come first. Default Antiques use final-inventory evidence when available and role fit otherwise. Suggestions aim for one Antique. Within each group we rank by personal comparisons won minus lost, then affordable known offers or ready recipes, then final-inventory rank, then remaining cost. These preferences do not predict win rates.</p>
       <div className="my-3 grid gap-3 md:grid-cols-2">
-        {details.map(({ item, estimate, current, record, signal, availableNow }) => {
+        {details.map(({ item, estimate, current, record, signal, availableNow, publicRecord }) => {
           const odds = analyzeTargetItemOdds(data, hero, ctx, item.id, inventory);
           const cost = current?.cost ?? estimate.cost;
           return <div key={item.id} className="min-w-0 rounded-xl border border-white/10 bg-black/15 p-3">
             <div className="mb-2 flex items-center justify-between text-[#5eead4]">
-              {targets.includes(item.id) ? 'Tracked' : signal ? 'Personal comparison ' + (signal > 0 ? '+' : '') + signal : availableNow ? 'Available now' : 'Budget suggestion'}
+              {targets.includes(item.id) ? 'Tracked' : signal ? 'Personal comparison ' + (signal > 0 ? '+' : '') + signal : availableNow ? 'Available now' : publicRecord ? 'Inventory rank #' + publicRecord.rank : 'Budget suggestion'}
               {!targets.includes(item.id) && <button className={chip} onClick={() => toggle(item.id)}>Track</button>}
             </div>
             <ItemSummary dataset={data} item={item} />
@@ -162,6 +162,7 @@ export function ItemBuildPlanner({ data, ctx, hero, shop, targets, runs, toggle,
             {estimate.route === 'craft' && <p>Recipe estimate {gold(estimate.cost)} including {gold(estimate.fees)} {estimate.inferred ? 'estimated' : 'listed'} fees.
               {' '}Use {estimate.used.map(label).join(', ') || 'no held parts'} · Need {estimate.missing.map(label).join(', ') || 'no more parts'}{estimate.requiresScroll && ' + shop scroll'}.</p>}
             {odds?.eligibleThisRound && <p>Estimated shop chance at current gold · {odds.hasOwnedComponent ? odds.chanceWithBaitPct : odds.chanceNormalShopPct}%</p>}
+            {publicRecord && <p>OpenDota · #{publicRecord.rank} · {publicRecord.wins}/{publicRecord.games} wins · {formatInterval(publicRecord.wins,publicRecord.games)}</p>}
             {record ? <div>{record.wins}/{record.games} wins · {formatInterval(record.wins, record.games)} · {record.cleared} cleared the round
               {record.evidence.map(line => <p key={line}>{line}</p>)}</div> : <p>No matching personal outcomes.</p>}
           </div>;

@@ -1,3 +1,4 @@
+import { itemEvidence } from './inventoryRanks';
 import type { HeroEntry, MidwayDataset, RunContext, ShopItemEntry } from '../types/midway';
 import type { ShopSessionState } from '../App';
 import type { FinishedRun } from './runHistory';
@@ -81,6 +82,7 @@ export function planBuild({ data, hero, ctx, shop, targets, runs, incomePct, res
     return !!step && step.source !== 'conditional' && (step.source !== 'recipe' ||
       (!step.requiresScroll && !step.missing.length)) && step.cost + reserve <= ctx.gold;
   };
+  const evidence = itemEvidence(data, hero);
   const extras = candidates.filter(i => !targets.includes(i.id) && i.id !== 'item_aghanims_shard');
   const signal = (item: ShopItemEntry) => {
     const row = history.get(item.id);
@@ -92,6 +94,7 @@ export function planBuild({ data, hero, ctx, shop, targets, runs, incomePct, res
     if (!fill) return goals;
     const sorted = extras.slice().sort((a, b) => (personal ? signal(b) - signal(a) : 0) ||
       (personal ? Number(canBuyNow(b)) - Number(canBuyNow(a)) : 0) ||
+      (personal ? (evidence.get(a.id)?.rank ?? Infinity) - (evidence.get(b.id)?.rank ?? Infinity) : 0) ||
       price(a) - price(b) || a.id.localeCompare(b.id));
     const antique = sorted.find(i => i.isAntique);
     if (antique && !goals.some(i => i.isAntique) && goals.length < 4) goals.push(antique);
@@ -188,7 +191,7 @@ export function planBuild({ data, hero, ctx, shop, targets, runs, incomePct, res
   const baseline = plans.find(p => !p.component)!;
   const details = goals.map(item => ({
     item, estimate: quote(item, owned), current: rounds[0] ? purchase(item, owned, rounds[0]) : null,
-    availableNow: canBuyNow(item), signal: signal(item), record: history.get(item.id),
+    publicRecord: evidence.get(item.id), availableNow: canBuyNow(item), signal: signal(item), record: history.get(item.id),
   }));
   return { best, buyNow, baseline, alternative, different, swap, minimumShare: low, details, items, reserve, lifePrice, tested: plans.length,
     overflow: tracked.slice(4), history };

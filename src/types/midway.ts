@@ -220,6 +220,7 @@ export interface PatchNote {
 }
 
 export interface MidwayDataset {
+  inventories?: import("../engine/inventoryRanks").Inventories;
   meta: DatasetMeta;
   heroes: HeroEntry[];
   synergies: PairSynergy[];

@@ -49,6 +49,13 @@ async function start(keepDraft: boolean) {
     const app = <StrictMode><App dataset={dataset} /></StrictMode>;
     if (keepDraft && matchesPublishedDraft(dataset)) root = hydrateRoot(container, app);
     else clientRoot().render(app);
+    // Keep the guide usable while downloading the independent evidence snapshot.
+    void fetch(import.meta.env.BASE_URL + 'data/inventories.json', {cache:'no-cache'})
+      .then(r => r.ok ? r.json() : null)
+      .then(inventories => {
+        if (!inventories?.matches || !inventories.heroes || inventories.sample?.valveCommitSha !== dataset.meta.valveCommitSha) return;
+        clientRoot().render(<StrictMode><App dataset={{...dataset, inventories}} /></StrictMode>);
+      }).catch(() => console.warn('No final-inventory sample available.'));
   } catch (error) {
     clientRoot().render(
       <main className="flex min-h-screen items-center justify-center p-6">
