@@ -49,15 +49,14 @@ $env:Path = $cleanPath
 Set-Location $release
 $exe = "$app\bin\MidwayOracle.exe"
 & $exe --summary
-$process = Start-Process -FilePath $exe -PassThru
+$process = Start-Process -FilePath $exe -NoNewWindow -PassThru
 try {
-    if (!$process.WaitForInputIdle(20000)) { throw 'GTK startup timed out' }
     for ($i=0; $i -lt 30 -and !$process.HasExited; $i++) {
         $process.Refresh()
         if ($process.MainWindowTitle -like '*Midway*') { break }
         Start-Sleep -Milliseconds 500
     }
-    if ($process.HasExited -or $process.MainWindowTitle -notlike '*Midway*') { throw 'No Midway window' }
+    if ($process.HasExited -or $process.MainWindowTitle -notlike '*Midway*') { throw "No Midway window. Exit code $($process.ExitCode), title $($process.MainWindowTitle)" }
     Write-Host "Verified $($process.MainWindowTitle) (PID $($process.Id))"
     [void]$process.CloseMainWindow()
     if (!$process.WaitForExit(10000) -or $process.ExitCode -ne 0) { throw 'Unclean shutdown' }

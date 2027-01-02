@@ -30,3 +30,31 @@ jobs:
             release/*.zip
             release/*.sha256
           if-no-files-found: error
+
+  publish:
+    if: github.ref == 'refs/heads/main'
+    needs: package
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: midway-windows
+      - run: sha256sum -c MidwayOracle-windows-x64.zip.sha256
+      - uses: actions/github-script@v8
+        with:
+          script: |
+            const fs = require('node:fs');
+            const repo = context.repo;
+            const tag = 'windows-' + context.sha.slice(0,12);
+            const {data: release} = await github.rest.repos.createRelease({
+              ...repo, tag_name: tag, target_commitish: context.sha, draft: true,
+              name: 'Midway Oracle · Windows x64 · ' + context.sha.slice(0,7),
+              body: 'Extract the entire ZIP and open MidwayOracle/bin/MidwayOracle.exe. GTK is included. See desktop/README.md for setup and data sources.'
+            });
+            const target = {...repo, release_id:release.id};
+            for (const name of ['MidwayOracle-windows-x64.zip','MidwayOracle-windows-x64.zip.sha256']) {
+              await github.rest.repos.uploadReleaseAsset({...target, name, data:fs.readFileSync(name)});
+            }
+            await github.rest.repos.updateRelease({...target, draft:false, make_latest:'true'});

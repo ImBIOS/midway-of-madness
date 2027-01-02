@@ -1,10 +1,12 @@
-# Midway Oracle for Linux
+# Midway Oracle for Windows and Linux
 
 The x86-64 desktop companion runs offline. Blood calls GTK 3 directly and embeds the public game and inventory snapshots in the executable. You can use the shop calculator without Dota or a server.
 
 ## Run the app
 
-Install GTK 3. On Ubuntu 24.04 the package is `libgtk-3-0t64`. Extract the release archive and run `./midway` in a graphical session. Use **Keep on top** to keep the window visible over a windowed game. There is no Windows build.
+**Windows 10 or 11 x64** — Extract the entire ZIP, then open `MidwayOracle\bin\MidwayOracle.exe`. Keep the DLLs and the `share` directory with the program. The archive includes GTK. If Windows reports a missing Visual C++ runtime, install the [Microsoft x64 redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe). Windows saves your journal in `%LOCALAPPDATA%\MidwayOracle\runs.json`. To update, close the app and extract the new archive into a fresh directory.
+
+**Linux x86-64** — Install GTK 3. On Ubuntu 24.04 the package is `libgtk-3-0t64`. Extract the release archive and run `./midway` in a graphical session. Use **Keep on top** to keep the window visible over a windowed game.
 
 1. Pick your hero. Select all runs, runs of at least 35 minutes, or rank tier 70 and above.
 2. Choose the 95% Wilson lower bound, usage frequency or raw win rate. **Won / held** counts wins and games where the item appeared in a final inventory.
@@ -29,7 +31,7 @@ Choose the action you actually took under **Your choice**. Click **Log choice** 
 
 The action menu shows wins and total runs for each comparable action. A match requires the same hero, patch, round, priced offers and affordable actions. Only the first matching decision in each completed run counts. Gold, owned items, difficulty and teammates can still differ. With all regular offers entered, personal results take precedence only if every available action has evidence and the leading 95% Wilson interval sits above every alternative.
 
-The app stores choices, recommendations, outcomes and inventory observations in `$XDG_STATE_HOME/midway-oracle/runs.json`, defaulting to `~/.local/state/midway-oracle/runs.json`. Only one instance can write this history. The app sends no history or screenshots to a server.
+On Linux the app stores choices, recommendations, outcomes and inventory observations in `$XDG_STATE_HOME/midway-oracle/runs.json`, defaulting to `~/.local/state/midway-oracle/runs.json`. Only one instance can write this history. The app sends no history or screenshots to a server.
 
 ## Connect Valve Game State Integration
 
@@ -41,9 +43,11 @@ The feed can update hero, gold and recognized inventory slots. Enter the round a
 
 ## Scan a screenshot
 
-Install `tesseract-ocr` and `tesseract-ocr-eng`. Select a cropped English shop image and click **Scan screenshot**. Check the recognized names and set the discount yourself. The scanner fills empty regular slots only. It can miss stylized text or match unrelated names visible in a full screenshot. It does not capture your desktop.
+On Windows, put Tesseract with English language data on PATH. On Linux, install `tesseract-ocr` and `tesseract-ocr-eng`. Select a cropped English shop image and click **Scan screenshot**. Check the recognized names and set the discount yourself. The scanner fills empty regular slots only. It can miss stylized text or match unrelated names visible in a full screenshot. It does not capture your desktop.
 
 ## Build and test
+
+Windows builds use PowerShell 7, Git Bash, jq, 7-Zip, LLVM, Visual Studio C++ tools, a Windows SDK and Bun. From the project root run `bash desktop/build.sh --snapshot-only`, then `./desktop/windows.ps1` in PowerShell. The build verifies pinned Blood and GTK archives, tests the engine and launches the packaged GUI. Run `bun scripts/verify-desktop.ts release/MidwayOracle/bin/MidwayOracle.exe` to check every ranking against the web app. See [the Windows workflow](../.github/workflows/windows.yml).
 
 Use Blood 0.0.29 with Clang 18, LLD, jq, Bash and GTK 3 on Linux x86-64. Put `blood`, `clang` and `ld.lld` on your path. Run these commands at the repository root.
 
