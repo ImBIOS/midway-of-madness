@@ -26,3 +26,17 @@ If the Valve revision changes, the collector stops before combining different ve
 Run `bun test collector/collector.test.ts` for offline checks.
 
 When OpenDota supplies a purchase log, the collector keeps the earliest nonnegative timestamp per mapped item per hero appearance. Purchases are separate from final possessions. The coverage denominator counts only player records checked by this collector version, excluding older cache entries. Missing logs supply no purchase evidence.
+
+## Check how rankings carry over
+
+The following example fixes each hero’s top three using 250 matches. It subtracts those initial counts from a larger snapshot from the same sample to score the remaining 1,000 matches. Use a checkout with the matching Valve catalog.
+
+```sh
+git show 809d21b:public/data/inventories.json > /tmp/midway-training.json
+git show c890f32:public/data/inventories.json > /tmp/midway-combined.json
+bun scripts/check-ranking-sample.ts /tmp/midway-training.json /tmp/midway-combined.json
+```
+
+In that check, 1,853 of 2,849 held-out appearances of lower-bound picks came from winning teams (65.0%). The raw-rate sort yielded 718 of 1,124 (63.9%), and frequency yielded 2,678 of 4,228 (63.3%). Every lower-bound pick appeared again. Five raw-rate picks had no further observations.
+
+Each selected hero–item pair present at the end counts once per player. Several pairs can share a match and outcome. This is a descriptive check on one sampling window. Different methods cover different items, and survival affects what players can afford. These results cannot establish a purchase advantage or predict the outcome of a shop decision.
