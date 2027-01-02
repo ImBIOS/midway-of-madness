@@ -1,0 +1,3 @@
+{
+  "extends": "@midway-fs/config/tsconfig.base.json"
+}

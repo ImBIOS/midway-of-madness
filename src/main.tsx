@@ -42,7 +42,7 @@ async function start(keepDraft: boolean) {
   }
 
   try {
-    const res = await fetch(`${import.meta.env.BASE_URL}data/midway-data.json?schema=2`, { cache: 'no-cache' });
+    const res = await fetch(import.meta.env.VITE_FULLSTACK ? '/api/game' : `${import.meta.env.BASE_URL}data/midway-data.json?schema=2`, { cache: 'no-cache' });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const dataset: MidwayDataset = await res.json();
     if (!dataset?.heroes?.length) throw new Error('The daily dataset has no heroes.');
@@ -50,7 +50,7 @@ async function start(keepDraft: boolean) {
     if (keepDraft && matchesPublishedDraft(dataset)) root = hydrateRoot(container, app);
     else clientRoot().render(app);
     // Keep the guide usable while downloading the independent evidence snapshot.
-    void fetch(import.meta.env.BASE_URL + 'data/inventories.json', {cache:'no-cache'})
+    void fetch(import.meta.env.VITE_FULLSTACK ? '/api/inventories' : import.meta.env.BASE_URL + 'data/inventories.json', {cache:'no-cache'})
       .then(r => r.ok ? r.json() : null)
       .then(inventories => {
         if (!inventories?.matches || !inventories.heroes || inventories.sample?.valveCommitSha !== dataset.meta.valveCommitSha) return;

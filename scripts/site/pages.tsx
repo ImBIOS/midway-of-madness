@@ -4,7 +4,7 @@ import { GuideLinks, guideSections, heroPath, type GuideSection } from '../../sr
 import type { HeroEntry, MidwayDataset } from '../../src/types/midway';
 import { HeroGuide, HeroTable, ItemGuide, NpcGuide, ShopGuide } from './guides';
 
-export const siteUrl = 'https://imbios.github.io/midway-of-madness/';
+export const siteUrl = process.env.SITE_URL || 'https://imbios.github.io/midway-of-madness/';
 
 export interface Page {
   path: string;

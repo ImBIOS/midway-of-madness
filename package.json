@@ -15,7 +15,13 @@
     "desktop:dev": "tauri dev",
     "desktop:build": "tauri build",
     "data:update": "bun scripts/fetch-midway-data.mjs",
-    "data:verify": "bun scripts/verify-data.mjs"
+    "data:verify": "bun scripts/verify-data.mjs",
+    "start": "bun apps/server/src/index.ts",
+    "dev:server": "bun --hot apps/server/src/index.ts",
+    "check:server": "tsc --noEmit -p apps/server/tsconfig.json",
+    "data:items": "bun collector/collect.ts",
+    "build:server": "bun build apps/server/src/index.ts --target bun --outfile service.js",
+    "build:full": "bun run check:server && VITE_FULLSTACK=1 bun run build && bun run build:server && bun run site:verify"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",
@@ -37,6 +43,18 @@
     "tailwindcss": "^4.0.0",
     "typescript": "^5.7.2",
     "vite": "^6.0.7",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "@types/bun": "catalog:"
+  },
+  "workspaces": {
+    "packages": [
+      "apps/*",
+      "packages/*"
+    ],
+    "catalog": {
+      "dotenv": "^17.4.2",
+      "zod": "^4.6.5",
+      "@types/bun": "^1.4.2"
+    }
   }
 }
